@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { db } from './firebase';
 import { collection, onSnapshot, query, doc, updateDoc, addDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import './Dashboard.css';
+import ReporteMinutasModal from './components/ReporteMinutasModal';
+import logoSago from './logosago.png';
 
 function Dashboard({ alSalir }) {
   const [seccionActiva, setSeccionActiva] = useState('Todas las Minutas');
   const [minutasDatos, setMinutasDatos] = useState([]);
   const [usuariosDatos, setUsuariosDatos] = useState([]);
   const [clientesDatos, setClientesDatos] = useState([]);
+  const [mostrarReportes, setMostrarReportes] = useState(false);
 
   // Filtros de búsqueda
   const [filtroCliente, setFiltroCliente] = useState('');
@@ -225,7 +228,7 @@ function Dashboard({ alSalir }) {
 
       {/* Contenido Principal */}
       <main className="main-content">
-        <header className="header-panel">
+        <header className="header-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
           <div>
             <h1 style={{ margin: 0, fontSize: '1.8rem' }}>{seccionActiva}</h1>
             <p style={{ margin: '5px 0 0 0', color: '#888e93' }}>
@@ -236,6 +239,22 @@ function Dashboard({ alSalir }) {
                 : 'Control y validación de reportes de llantas'}
             </p>
           </div>
+
+          <button
+            onClick={() => setMostrarReportes(true)}
+            style={{
+              backgroundColor: '#8B141A',
+              color: '#ffffff',
+              padding: '10px 18px',
+              borderRadius: '8px',
+              border: '1px solid rgba(255,255,255,0.1)',
+              cursor: 'pointer',
+              fontWeight: '600',
+              fontSize: '0.95rem'
+            }}
+          >
+            📄 Generar Reporte PDF
+          </button>
         </header>
 
         {seccionActiva === 'Control de Clientes' ? (
@@ -585,6 +604,14 @@ function Dashboard({ alSalir }) {
               </div>
             </div>
           </div>
+        )}
+
+        {/* MODAL GENERADOR DE REPORTES PDF / CSV */}
+        {mostrarReportes && (
+          <ReporteMinutasModal
+            minutas={minutasDatos}
+            onClose={() => setMostrarReportes(false)}
+          />
         )}
       </main>
     </div>

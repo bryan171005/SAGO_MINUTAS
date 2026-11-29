@@ -6,6 +6,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
@@ -28,6 +32,7 @@ fun PantallaLoginSAGO(onLoginSuccess: () -> Unit) {
 
     var nombreUsuario by remember { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var cargando by remember { mutableStateOf(false) }
 
     Column(
@@ -95,15 +100,30 @@ fun PantallaLoginSAGO(onLoginSuccess: () -> Unit) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // CAMPO: CONTRASEÑA
+        // CAMPO: CONTRASEÑA CON BOTÓN DE OJO
         OutlinedTextField(
             value = contrasena,
             onValueChange = { contrasena = it },
             label = { Text("Contraseña") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            trailingIcon = {
+                val icono = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
+                val descripcion = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña"
+
+                IconButton(
+                    onClick = { passwordVisible = !passwordVisible },
+                    enabled = !cargando
+                ) {
+                    Icon(
+                        imageVector = icono,
+                        contentDescription = descripcion,
+                        tint = Color(0xFF5D6367)
+                    )
+                }
+            },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Color(0xFFE21C24),
                 focusedLabelColor = Color(0xFFE21C24),
