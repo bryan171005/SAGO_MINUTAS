@@ -13,6 +13,7 @@ import com.sago.minutas.minutas.data.remote.dto.MetaDto
 import com.sago.minutas.minutas.data.remote.dto.MinutaDto
 import com.sago.minutas.minutas.data.remote.dto.MinutaEnvelope
 import com.sago.minutas.minutas.data.remote.dto.NuevaMinutaDto
+import com.sago.minutas.minutas.data.remote.dto.ResumenRequestDto
 import com.sago.minutas.minutas.domain.Actividades
 import com.sago.minutas.minutas.domain.FiltroMinutas
 import com.sago.minutas.minutas.domain.NuevaMinuta
@@ -337,6 +338,13 @@ private class FakeMinutaDao : MinutaDao {
         filas.value = filas.value + (id to actual.copy(errorSync = null, fotoPendiente = true))
     }
 
+    override suspend fun guardarResumen(id: String, resumen: String?, resumenAt: String?) {
+        val actual = filas.value[id] ?: return
+        filas.value = filas.value + (
+            id to actual.copy(resumenIA = resumen, resumenIAAt = resumenAt)
+        )
+    }
+
     override suspend fun incrementarIntentos(id: String) {
         val actual = filas.value[id] ?: return
         filas.value = filas.value + (id to actual.copy(intentosSync = actual.intentosSync + 1))
@@ -364,8 +372,12 @@ private class FakeMinutaApi : MinutaApi {
     var subirFotoResultado: () -> Response<MinutaEnvelope> = {
         Response.success(MinutaEnvelope(minutaDto("m-1")))
     }
+    var generarResumenResultado: () -> Response<MinutaEnvelope> = {
+        Response.success(MinutaEnvelope(minutaDto("m-1", resumenIA = "Resumen de prueba")))
+    }
 
     var ultimoCambio: CambioEstatusDto? = null
+    var ultimoResumen: ResumenRequestDto? = null
 
     override suspend fun listar(
         page: Int,
@@ -393,6 +405,14 @@ private class FakeMinutaApi : MinutaApi {
         id: String,
         foto: MultipartBody.Part,
     ): Response<MinutaEnvelope> = subirFotoResultado()
+
+    override suspend fun generarResumen(
+        id: String,
+        body: ResumenRequestDto,
+    ): Response<MinutaEnvelope> {
+        ultimoResumen = body
+        return generarResumenResultado()
+    }
 }
 
 private fun lista(vararg items: MinutaDto): ListaMinutasDto = ListaMinutasDto(
@@ -405,6 +425,7 @@ private fun minutaDto(
     estatus: String = "Pendiente",
     vendedor: String = "Juan Perez",
     fotoUrl: String? = null,
+    resumenIA: String? = null,
 ): MinutaDto = MinutaDto(
     id = id,
     cliente = "Acme",
@@ -423,6 +444,7 @@ private fun minutaDto(
     ubicacion = null,
     createdAt = "2026-12-02T20:15:00.000Z",
     updatedAt = "2026-12-02T20:15:00.000Z",
+    resumenIA = resumenIA,
 )
 
 private fun entidad(

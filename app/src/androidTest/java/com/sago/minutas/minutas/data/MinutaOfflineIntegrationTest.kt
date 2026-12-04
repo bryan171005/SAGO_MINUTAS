@@ -19,6 +19,7 @@ import com.sago.minutas.minutas.data.remote.dto.MetaDto
 import com.sago.minutas.minutas.data.remote.dto.MinutaDto
 import com.sago.minutas.minutas.data.remote.dto.MinutaEnvelope
 import com.sago.minutas.minutas.data.remote.dto.NuevaMinutaDto
+import com.sago.minutas.minutas.data.remote.dto.ResumenRequestDto
 import com.sago.minutas.minutas.domain.Actividades
 import com.sago.minutas.minutas.domain.FiltroMinutas
 import com.sago.minutas.minutas.domain.NuevaMinuta
@@ -236,6 +237,11 @@ private class FakeMinutaApi : MinutaApi {
     override suspend fun subirFoto(
         id: String,
         foto: MultipartBody.Part,
+    ): Response<MinutaEnvelope> = throw UnsupportedOperationException()
+
+    override suspend fun generarResumen(
+        id: String,
+        body: ResumenRequestDto,
     ): Response<MinutaEnvelope> = throw UnsupportedOperationException()
 }
 
