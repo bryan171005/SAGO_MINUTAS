@@ -23,9 +23,9 @@ Los WP20–WP23a llegaron a `CopiaHugo` en 5 commits de Jonathan (`32421`…`912
 | WP21 | **Hecho en código** | `POST /minutas/{id}/resumen` con caché/`forzar`/`502`, OpenAPI `0.5.0-fase5`, tests (9/9) | Deploy, `GEMINI_API_KEY`, llamada real y `wp21-resumen.json` |
 | WP22 | **Hecho en código** | `amqplib`, productor/consumidor, `/eventos`, índice, fallback Firestore, tests (14/14) | CloudAMQP, `RABBITMQ_URL` y `EVENTOS_MODO=rabbitmq` en Render, índice desplegado y flujo real |
 | WP23 | **Hecho en código y probado en el emulador** | DTO/dominio, Room v3 (`3.json`), `MinutaApi.generarResumen`, DAO `guardarResumen`, `MinutaRepository.generarResumen` (persiste en Room), `GenerarResumenUseCase`, ViewModel, tarjeta «Resumen IA», strings, tests unitarios e instrumentados y migración v2→v3 verificada | **En vivo:** deploy de Render con `GEMINI_API_KEY` y `wp23-resumen.json`; el emulador solo pudo probar el error `404` de Render |
-| WP24 | **Pendiente** | Evidencia de Fase 3 reutilizable (`login-real-google.txt`, `logout.txt`, `401.txt`) | `docs/evidencias/fase-5/google-signin.md` y repetición con capturas |
-| WP25 | **Pendiente** | — | `docs/AI_USAGE.md` |
-| WP26 | **Pendiente** | — | Postman/newman, README de evidencias, re-verificación completa y actualización de rúbrica |
+| WP24 | **Hecho** | `docs/evidencias/fase-5/google-signin.md` + `wp24-*.png` + `wp24-logcat.txt`: login real, `/auth/me` tras `force-stop`, `401` con token invalidado y logout, repetidos en `Pixel_10` el 2026-12-04 | Nada de código; el `403` de inactivo sigue cubierto por `backend/tests/auth.test.ts` (no se desactiva la única cuenta real) |
+| WP25 | **Hecho** | `docs/AI_USAGE.md`: política, 8 casos con commit real, sección Gemini (prompt, límites, PII), errores detectados y checklist de revisión | Que Jonathan y Bryan añadan 2 prompts propios con su commit antes de la entrega |
+| WP26 | **Hecho en local** | Postman con **29 requests** (resumen, `/eventos` y negativo `403` de operador), `docs/evidencias/fase-5/README.md`, `tests.txt`, rúbrica/`MODELO_DATOS`/`FASE_0_PLAN` actualizados | newman contra Render y deploy; el tag `v0.5.0-fase5` espera confirmación del usuario |
 
 Verificación local del 2026-12-04 tras integrar:
 
@@ -401,6 +401,13 @@ backend; las capturas existen y no hay tokens en el repo.
 
 **Evidencia:** `docs/evidencias/fase-5/google-signin.md` + `wp24-*.png`.
 
+**Resultado (2026-12-04):** hecho. `POST /auth/google` `200`, `GET /auth/me` `200` tras `force-stop`,
+`401` con la firma del token invalidada (una sola petición, sin bucle) y logout con DataStore de 1328
+a 0 bytes. Cinco capturas (`wp24-01…05`) y `wp24-logcat.txt` filtrado, sin `Authorization` ni `eyJ…`.
+No se repitió el `403` de usuario inactivo: exige editar Firestore y no hay endpoint para reactivar la
+cuenta; queda cubierto por los tests de backend y el `403` de rol de Fase 3
+(`docs/evidencias/fase-3/a3-operador-runtime.txt`).
+
 ---
 
 ### WP25 — `docs/AI_USAGE.md` (0.5 día) · **C** · revisor **B**
@@ -426,6 +433,13 @@ la funcionalidad de Gemini del WP21.
 
 **Evidencia:** el propio `docs/AI_USAGE.md` + capturas de las herramientas.
 
+**Resultado (2026-12-04):** `docs/AI_USAGE.md` escrito solo con peticiones y commits que ocurrieron
+(los casos 1–8, con `db4f6ad`, `014f1`/`wp13-build-fix.txt`, `4f8c1`, `46013`, `0d961`, `aee76`,
+`6f56d`, `14fe8` y `fb320`). Cada caso separa «resultado de la IA» de «decisión humana». La sección
+de Gemini documenta el prompt de sistema textual, la entrada sin PII, la caché, los límites y el
+`502 AI_UNAVAILABLE`, y repite que **no hubo llamada en vivo**. Queda un aviso explícito para que
+Jonathan y Bryan añadan sus propios prompts con commit real; no se rellenan por ellos.
+
 ---
 
 ### WP26 — QA, evidencias y cierre de Fase 5 (0.5 día) · **C** · revisor **B**
@@ -448,6 +462,16 @@ la funcionalidad de Gemini del WP21.
 
 **Criterio de salida:** Checkpoint 5 completo y reproducible; nada de secretos, `logcat` crudo,
 `.idea/misc.xml` ni `.env` en el commit.
+
+**Resultado (2026-12-04):** hecho todo lo que no depende del panel de Render.
+Postman pasó de 24 a **29 requests**: `POST /minutas/{{minutaId}}/resumen` y `GET /eventos` (de
+WP21/WP22) más `GET /eventos` con `tokenOperador` → `403`, con pre-request que exige el token.
+Verificación completa en `docs/evidencias/fase-5/tests.txt`: backend 138/138, Android 68 unitarias +
+32 instrumentadas (estas últimas ejecutadas antes de este commit, sin cambios de código desde
+entonces), `lintDebug` 0 errores/37 warnings y web `lint`+`build` en verde. Índice en
+`docs/evidencias/fase-5/README.md`. **No se ejecutó newman contra Render** porque los endpoints
+nuevos devolverían `404` hasta el deploy; queda como paso posterior. El tag `v0.5.0-fase5` no se
+creó: requiere confirmación del usuario.
 
 ---
 

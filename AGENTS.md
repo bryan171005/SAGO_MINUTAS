@@ -41,7 +41,7 @@ and were fixed here, and Render was still serving `0.3.0-fase2` afterwards.
 | Fase 2 — business API + secure Firestore | **Done**, tag `v0.3.0-fase2`: WP6–WP9 + audit fixes, `migrar:apply`, QA newman 24/24, `storage.rules` y `firestore.rules`/índices desplegados (cliente directo `403`). Nota: capturas de consola y reviews formales pendientes | `docs/FASE_2_PLAN.md`, `docs/MODELO_DATOS.md`, `docs/evidencias/fase-2/README.md` |
 | Fase 3 — Android refactor | **Closing (WP14 pending)**. Verified on the emulator against Render: gerente (A2) and operador + `403` (A3), see `docs/evidencias/fase-3/`. Previous status: WP10–WP13 delivered (WP13 arrived from `sagochapu`/`CopiaHugo` at tip `014f1` on 2026-12-02): Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential Manager, Firebase Auth, `auth/` flow, minutas CRUD (`listar`, `obtener`, `crear`, `cambiarEstatus`, `subirFoto`), `clientes` catálogo + `ClienteDropdown`, navegación por rol (operador → lista, gerente → bandeja `Pendiente`), detalle de minuta con subida de foto, y el `minutascreen.kt` legacy con Firestore **eliminado**. Ojo: `014f1` **no compilaba**; se corrigió el 2026-12-02 (imports `LaunchedEffect`/`height`, `LocalActivity`, `RequestBody` y el fake del test Compose) y se verificó en esta máquina: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (28 tests, 0 fallos) y `lintDebug` (0 errores, 34 warnings) en verde. WP14 (DoD final, más tests de UI Compose y ejecutar el test instrumentado nuevo) pending | `docs/FASE_3_PLAN.md`, `docs/evidencias/fase-3/README.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 | Fase 4 — offline + Room + foto | **Done** (tag `v0.4.0-fase4` on `c0e08`, pushed 2026-12-04). F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`), **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red), **WP18** (foto real offline + Coil 3.4.0; verificado el 2026-12-04: dos minutas creadas sin red con foto y sin `POST`, subida automática al volver la red con `fotoUrl` `200`, reinicio sin red con la foto local, captura con cámara y reintento visible) y **WP19** (demo y cierre; verificado el 2026-12-04: C sin foto y D con foto creadas sin red, `force-stop` + reapertura sin red, sincronización automática con `POST` `201` + foto `200`, `GET /minutas` y Firestore, `fotoUrl` `200 image/jpeg`; desviación: el catálogo sin caché obliga a un instante de red entre las dos creaciones) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/README.md`, `docs/evidencias/fase-4/room-schema.md`, `wp16-offline.md`, `wp17-sincronizacion.md`, `sync-modo-avion.txt`, `wp17-errorsync.txt`, `wp18-foto.md`, `wp18-sync-log.txt`, `wp19-demo.md`, `wp19-verificacion.txt`, `wp19-sync-log.txt`, `wp19-tests.txt`, `wp19-0*.png`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
-| Fases 5–7 — extra, web, docs | **Fase 5 in progress; 6–7 not started.** Fase 5 plan in `docs/FASE_5_PLAN.md` (3rd party + Gemini + RabbitMQ, reparto entre 3). WP20–WP22 backend implementados y con tests (Gemini y colas), **sin verificación en vivo ni deploy**; **WP23 completo en código y verificado en local** (repositorio, caso de uso, ViewModel, tarjeta «Resumen IA», 68 tests unitarios, 32 instrumentados y migración v2→v3 en `Pixel_10`), pero **sin generar un resumen real** porque Render sigue en `0.3.0-fase2`; WP24–WP26 pendientes | `docs/FASE_5_PLAN.md`, `docs/evidencias/fase-5/gemini.md`, `colas.md`, `wp23.md`, `wp23-tests.txt`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
+| Fases 5–7 — extra, web, docs | **Fase 5 cerrada en código y probada en local; 6–7 not started.** Fase 5 plan in `docs/FASE_5_PLAN.md` (3rd party + Gemini + RabbitMQ, reparto entre 3). **WP20–WP22** backend implementados y con tests (Gemini y colas), **sin verificación en vivo ni deploy**; **WP23 completo y verificado en local** (repositorio, caso de uso, ViewModel, tarjeta «Resumen IA», 68 unitarios, 32 instrumentados y migración v2→v3), pero **sin generar un resumen real** porque Render sigue en `0.3.0-fase2`. **WP24** cerrado con evidencia runtime de Google Sign-In (login, `/auth/me`, `401`, logout) y **WP25** con `docs/AI_USAGE.md`; **WP26** hecho en local (Postman 29 requests, `tests.txt`, índice, rúbrica/modelo/plan): falta newman contra Render y el tag `v0.5.0-fase5` | `docs/FASE_5_PLAN.md`, `docs/AI_USAGE.md`, `docs/evidencias/fase-5/README.md`, `gemini.md`, `colas.md`, `google-signin.md`, `wp23.md`, `tests.txt`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` §12 |
 
 WP6–WP9 of `docs/FASE_2_PLAN.md` are implemented. WP6 adds
 `backend/src/config/storage.ts`, `firestore.rules`, `storage.rules`, `firebase.json`,
@@ -220,6 +220,15 @@ On Windows with PowerShell execution policy blocking `npm.ps1`, use `npm.cmd` / 
   `npm test` (7 files, 138 tests). **Render still serves `0.3.0-fase2`** (checked 2026-12-04:
   `/api/v1/eventos` → `404`), so the endpoints, the `GEMINI_API_KEY`/`RABBITMQ_URL` secrets,
   `EVENTOS_MODO=rabbitmq` and the index are **not live** yet.
+- Fase 5 Android and QA (2026-12-04): WP24 evidence in `docs/evidencias/fase-5/google-signin.md`
+  (runtime login `200`, `/auth/me` `200` after `force-stop`, invalid token `401` with DataStore wiped,
+  logout; five `wp24-*.png` and `wp24-logcat.txt` filtered, no tokens). WP25 is `docs/AI_USAGE.md`
+  (policy, 8 real cases with commits, Gemini section, detected mistakes). WP26: the Postman
+  collection has 29 requests (adds `POST /minutas/{id}/resumen`, `GET /eventos` and the operator
+  `403`), `docs/evidencias/fase-5/README.md` indexes the phase, and `tests.txt` records the closure
+  run (Android 68 unit + 32 instrumented, backend 138, lint 0 errors, web lint/build). Note:
+  `connectedDebugAndroidTest` uninstalls `com.sago.minutas`, so the emulator ends with the APK
+  reinstalled and no session; the seeded WP23 row is gone.
 - Credentials come **only** from environment variables (Firebase service account as base64). The real
   service account JSON lives outside the repo. Never add `.env`, IDs, tokens or keys to git.
 - WP6 adds optional `FIREBASE_STORAGE_BUCKET`: when empty, `nombreBucket()` uses
@@ -368,13 +377,16 @@ from the API in parallel, keeping pending rows untouched.
   `dd/mm/yyyy`, `fechaISO` `yyyy-mm-dd`, `hora` `HH:mm:ss`); `Minuta.ubicacion` is explicitly nullable.
 - `docs/API_CONTRACT.md` documents Fase 1 and Fase 2 in prose (17 endpoints, roles, payloads,
   pagination, error codes and models); `openapi.yaml` always wins on discrepancies.
-- `backend/postman/SAGO.postman_collection.json` is the exported collection: 6 folders
-  (Health, Auth, Minutas, Catalogos, Metricas, Negativos), 24 requests, variables `baseUrl`,
+- `backend/postman/SAGO.postman_collection.json` is the exported collection: 7 folders
+  (Health, Auth, Minutas, Catalogos, Metricas, Eventos, Negativos), **29 requests**, variables `baseUrl`,
   `token`, `tokenOperador`, `minutaId`, `clienteId`, `usuarioUid` and `fixturesDir`; tokens stay
-  empty. `backend/postman/fixtures/foto-valida.png` is attached by the photo request and
-  `backend/postman/fixtures/svg-rechazado.svg` backs the `415` negative test. Both `src` fields use
-  `{{fixturesDir}}`, relative to the CWD; run newman from the repo root or override the variable.
-  Executed against Render on 2026-11-30 with real tokens (24/24, 48/48). The pre-request scripts use
+  empty. Fase 5 adds `POST /api/v1/minutas/{{minutaId}}/resumen`, `GET /api/v1/eventos?limit=5` and
+  the negative `GET /api/v1/eventos` with `tokenOperador` → `403`. `backend/postman/fixtures/foto-valida.png`
+  is attached by the photo request and `backend/postman/fixtures/svg-rechazado.svg` backs the `415`
+  negative test. Both `src` fields use `{{fixturesDir}}`, relative to the CWD; run newman from the
+  repo root or override the variable. The full collection last ran against Render on 2026-11-30 with
+  real tokens (24/24, 48/48); the Fase 5 requests exist but **newman has not been run live** for
+  them because Render still serves `0.3.0-fase2`. The pre-request scripts use
   `pm.variables.get(...)`, so `--env-var` / `-e` works (before they read only `pm.collectionVariables`
   and the documented command failed with 21 pre-request errors).
 - `docs/EVIDENCIAS.md` indexes Fase 1 evidence and links the Fase 2 and Fase 3 indexes. Two Fase 1
@@ -384,7 +396,9 @@ from the API in parallel, keeping pending rows untouched.
   newman run against Render (`newman-produccion.txt`), the applied migration and the deployed rules
   (`reglas-desplegadas.txt`: `storage.rules` and `firestore.rules`/indexes, anonymous client `403`);
   the console screenshots remain pending. WP10 evidence is `docs/evidencias/fase-3/` (`README.md`,
-  `tests.txt`); real Google Sign-In remains pending. Don't fake them.
+  `tests.txt`). Real Google Sign-In **was verified** on 2026-12-01 (`login-real-google.txt`,
+  `logout.txt`, `401.txt`) and repeated for Fase 5 on 2026-12-04
+  (`docs/evidencias/fase-5/google-signin.md` + `wp24-*.png`). Don't fake them.
 
 ## Git reality
 

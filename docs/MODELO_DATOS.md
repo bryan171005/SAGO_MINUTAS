@@ -38,11 +38,20 @@ clientes/{id}   { nombre, direccion, contacto, activo }
 minutas/{id}    { vendedorId, vendedorNombre, clienteId, clienteNombre,
                   fecha, hora, actividades, detalles,
                   estatus: "Pendiente"|"Autorizado"|"Rechazado",
-                  fotoUrl, ubicacion?, createdAt, updatedAt, syncOrigen? }
-eventos/{id}    { tipo, minutaId, payload, consumidoEn, createdAt }  # Fase 5, no se crea aqui
+                  fotoUrl, ubicacion?, createdAt, updatedAt, syncOrigen?,
+                  resumenIA?, resumenIAAt?, resumenIAModelo? }
+eventos/{id}    { id, tipo: "minuta.creada"|"minuta.autorizada"|"minuta.rechazada",
+                  minutaId, origen: "rabbitmq"|"firestore",
+                  payload: { cliente, vendedor, estatus, fecha, hora }, createdAt }
 ```
 
-`resumenIA` y `eventos` quedan para la Fase 5: no se crean ni se rellenan en esta fase.
+`resumenIA` y `eventos` se implementaron en Fase 5 (WP20–WP22). El resumen lo escribe el backend con
+Gemini (`POST /api/v1/minutas/{id}/resumen`), se cachea en el documento y Android lo copia a Room v3.
+Los eventos usan un id determinista `<tipo>:<minutaId>`, de modo que una reentrega no duplica, y
+`origen` indica si llegaron por RabbitMQ o por el fallback directo a Firestore. El payload **no**
+incluye `uid`, email, foto ni ubicación. Falta desplegar el índice compuesto de `eventos`
+(`tipo` ASC, `createdAt` DESC) y cargar las variables de Fase 5 en Render; ver
+`docs/evidencias/fase-5/colas.md` y `gemini.md`.
 
 ## Adaptadores de compatibilidad
 

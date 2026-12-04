@@ -554,15 +554,21 @@ En GitHub → Settings → Rules/Branches:
 - [ ] API REST propia desplegada con URL pública.
 - [ ] `/docs` Swagger UI funcional y `/openapi.json` válido.
 - [ ] Firestore en la nube con reglas cerradas, índices y modelo documentado (no SQLite).
-- [ ] Google Sign-In funcionando y token verificado por el backend.
+- [x] Google Sign-In funcionando y token verificado por el backend. Verificado 2026-12-04:
+      `docs/evidencias/fase-5/google-signin.md` (login, `/auth/me`, `401` y logout).
 - [ ] 3 integrantes con commits, ramas `feature/*` y PRs aprobados; `main` sin pushes directos.
 - [ ] Diapositivas ≤ 5 min y demo ≤ 15 min ensayadas.
 - [ ] Vestimenta formal confirmada.
 
 ### Extra
-- [ ] Firestore NoSQL documentado (+3).
-- [ ] RabbitMQ con evento real productor → consumidor (+3).
-- [ ] `docs/AI_USAGE.md` con prompts y Gemini en producción (+3).
+- [x] Firestore NoSQL documentado (+3). `docs/MODELO_DATOS.md`, reglas e índices desplegados
+      (`docs/evidencias/fase-2/reglas-desplegadas.txt`).
+- [ ] RabbitMQ con evento real productor → consumidor (+3). **Implementado y probado con broker
+      simulado** (14 tests); falta CloudAMQP, `RABBITMQ_URL`, `EVENTOS_MODO=rabbitmq`, el índice
+      `eventos` y el deploy para la prueba real (`docs/evidencias/fase-5/colas.md`).
+- [ ] `docs/AI_USAGE.md` con prompts y Gemini en producción (+3). El documento existe
+      (`docs/AI_USAGE.md`) y Gemini está implementado con 15 tests; **falta `GEMINI_API_KEY` y el
+      deploy** para una llamada real (`docs/evidencias/fase-5/gemini.md`).
 - [x] Room + WorkManager + demo offline (+3). Verificado 2026-12-04:
       `docs/evidencias/fase-4/wp19-demo.md`.
 - [ ] 3 workflows de GitHub Actions verdes **y** app en español/inglés con selector (+3).
@@ -610,6 +616,32 @@ npm i -D typescript tsx vitest supertest @types/express @types/node
 # 4. Primer feature branch
 git checkout -b feature/backend-api
 ```
+
+---
+
+## 12. Estado real al cierre de Fase 5 (2026-12-04)
+
+Las tablas de §1 son el **análisis inicial del 12/11/2026** y se conservan como historia. El estado
+real hoy, con evidencia en `docs/evidencias/`, es:
+
+| Criterio | Estado real | Evidencia |
+|---|---|---|
+| **Arquitectura (15)** | Capas por feature (`data/domain/ui`), Hilt, ViewModels, repositorios, casos de uso y Room | `AGENTS.md` §arquitectura; `app/src/main/java/com/sago/minutas/` |
+| **Problema real (15)** | Roles, foto en Storage, offline con Room/WorkManager, métricas y resumen IA | Fases 3–5; `docs/evidencias/fase-4/README.md` |
+| **API + Swagger (15)** | API propia en Render con `/docs`; contrato `0.5.0-fase5` (14 paths) | `backend/openapi.yaml`; snapshot en `docs/evidencias/fase-2/api/openapi.json` |
+| **BD Cloud (10)** | Firestore con reglas cerradas e índices desplegados; modelo documentado | `docs/evidencias/fase-2/reglas-desplegadas.txt`; `docs/MODELO_DATOS.md` |
+| **3rd Party (15)** | Google Sign-In verificado en runtime (login, `/auth/me`, `401`, logout) + Gemini implementado y probado con `fetch` simulado | `docs/evidencias/fase-5/google-signin.md`, `gemini.md` |
+| **Git (15)** | 3 autores, ramas `feature/*`, PRs #6 y #7 y tags por fase | `git shortlog -sne`; `git tag` |
+
+**Extras:** NoSQL (+3) confirmado, Room (+3) confirmado. **IA documentada (+3)** y **Colas (+3)** están
+implementadas y con tests, pero **no se marcan como ganadas** hasta que Render sirva `0.5.0-fase5` con
+`GEMINI_API_KEY` y `RABBITMQ_URL`: hoy `/openapi.json` responde `0.3.0-fase2` y `/api/v1/eventos`
+`404`. CI/CD y traducciones siguen en Fase 6.
+
+**Pendiente para cerrar de verdad Fase 5 (solo con el panel de Render):** cargar secretos,
+desplegar `CopiaHugo`, desplegar el índice `eventos`, ejecutar newman y guardar `wp21-resumen.json`,
+`wp22-eventos.json`, captura de CloudAMQP y `newman.txt`. Después, tag `v0.5.0-fase5` con
+confirmación del usuario.
 
 ---
 

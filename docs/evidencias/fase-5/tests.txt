@@ -1,0 +1,78 @@
+# WP26 — Verificación completa al cierre de Fase 5 (2026-12-04)
+
+Máquina: Windows, `JAVA_HOME=C:\Program Files\Android\Android Studio\jbr`, Node 26.
+Rama: `CopiaHugo`, commit de código `fb320` (desde entonces solo cambian documentación y la
+colección Postman; el APK y el backend son los mismos que se probaron en WP23).
+API de referencia para runtime: `https://sago-api.onrender.com` (`0.3.0-fase2`).
+
+## Android
+
+```powershell
+.\gradlew.bat assembleDebug
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat lintDebug
+```
+
+```
+BUILD SUCCESSFUL in 6s     (assembleDebug)
+BUILD SUCCESSFUL in 3s     (testDebugUnitTest)
+BUILD SUCCESSFUL in 3s     (lintDebug)
+0 errors, 37 warnings
+```
+
+Recuento desde `app/build/test-results/testDebugUnitTest/*.xml` (16 archivos):
+
+```
+unit tests=68 failures=0 errors=0 skipped=0
+```
+
+Instrumentadas (`connectedDebugAndroidTest`): **32 tests en 8 clases, 0 fallos** en `Pixel_10`
+(API 37) el 2026-12-04, incluido el caso v2→v3 de WP23 (`docs/evidencias/fase-5/wp23.md`). Ese
+runner **desinstala la app** al terminar; no se repitió después para no volver a borrar el estado del
+emulador que usó WP24, y desde aquella ejecución no hay cambios de código Android.
+
+## Backend
+
+```powershell
+cd backend
+npm run typecheck
+npm run typecheck:scripts
+npm run build
+npm test
+```
+
+```
+EXIT typecheck=0
+EXIT typecheck:scripts=0
+EXIT build=0
+Test Files  7 passed (7)
+Tests       138 passed (138)
+EXIT test=0
+```
+
+Detalle de Fase 5: `wp20-tests.txt` (6/6 Gemini), `wp21-tests.txt` (9/9 endpoint de resumen) y
+`wp22-tests.txt` (14/14 colas y `/eventos`), todos con proveedores simulados.
+
+## Web
+
+```powershell
+cd app\web
+npm run lint
+npm run build
+```
+
+```
+EXIT lint=0
+✓ built in 627ms
+EXIT build=0
+```
+
+`vite` avisa de un chunk de 678 kB (> 500 kB). Es un aviso previo a la Fase 6 y no rompe el build.
+
+## Postman
+
+`backend/postman/SAGO.postman_collection.json` tiene **29 requests** en 7 carpetas:
+`POST /minutas/{{minutaId}}/resumen` y `GET /eventos` (añadidos en WP21/WP22) y el negativo
+`GET /eventos` con `tokenOperador` → `403` (añadido en WP26). **No se ejecutó newman contra Render**
+para los endpoints nuevos porque Render sigue en `0.3.0-fase2` y devolverían `404`; se ejecutará tras
+el deploy.

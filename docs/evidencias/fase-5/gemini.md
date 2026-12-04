@@ -67,3 +67,20 @@ Validación estructural de `openapi.yaml`: **134 `$ref`, 0 roto** (script local 
 
 3. Guardar `docs/evidencias/fase-5/wp21-resumen.json` con la respuesta real saneada.
 4. Capturas de la app: dependen de WP23 (botón «Generar resumen» en el detalle).
+
+---
+
+## Nota de estado al cierre de Fase 5 (2026-12-04)
+
+Esta ficha es la evidencia **histórica** de WP20/WP21 y no se reescribe; solo se anotan los cambios
+posteriores para que no induzca a error:
+
+- La UI de WP23 **ya existe**: repositorio, GenerarResumenUseCase, MinutaDetailViewModel, tarjeta
+  «Resumen IA» y Room v3. Ver `docs/evidencias/fase-5/wp23.md`.
+- El total de tests del backend es **138** (7 archivos), no 123: se sumaron los de WP22 y WP23.
+- `backend/.env` **sí existe** en esta máquina, pero **sin** `GEMINI_API_KEY` ni
+  `RABBITMQ_URL`; por eso sigue sin haber llamada real a Gemini.
+- `POST /api/v1/minutas/{id}/resumen` ya está en la colección Postman y el snapshot
+  `docs/evidencias/fase-2/api/openapi.json` está regenerado en `0.5.0-fase5` (14 paths).
+- Render **sigue sirviendo `0.3.0-fase2`** (comprobado el 2026-12-04: `/api/v1/eventos` → `404`),
+  así que `wp21-resumen.json` continúa pendiente de deploy y de `GEMINI_API_KEY`.

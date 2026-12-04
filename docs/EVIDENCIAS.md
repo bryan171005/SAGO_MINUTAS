@@ -103,3 +103,23 @@ en runtime el **logout explícito** (`logout.txt`: DataStore 1328 → 0 bytes,
 vuelta a login y sin auto-entrada al reabrir) y el **camino `401`** (`401.txt` + `401-pantalla.png`:
 `GET /auth/me` → `401`, sesión borrada y vuelta a login en una sola petición, sin crash). No se
 capturaron tokens ni contenido de DataStore.
+
+## 8. Fase 4
+
+Las evidencias de la Fase 4 (Room, UI local-first, `idLocal`, foto offline y demo en modo avión) viven
+en [`evidencias/fase-4/README.md`](evidencias/fase-4/README.md). Incluyen los logs filtrados de
+sincronización, la verificación en API/Firestore de las minutas creadas sin red y la ejecución de
+tests instrumentados en `Pixel_10`.
+
+## 9. Fase 5
+
+Las evidencias de la Fase 5 viven en
+[`evidencias/fase-5/README.md`](evidencias/fase-5/README.md): Google Sign-In repetido en runtime
+(`google-signin.md` + `wp24-*.png`), Gemini y colas con sus tests (`gemini.md`, `colas.md`), el
+resumen IA en la app (`wp23.md`), la verificación completa de cierre (`tests.txt`) y el snapshot
+`0.5.0-fase5` del contrato. Lo que depende de Render (llamada real a Gemini, CloudAMQP, newman de los
+endpoints nuevos) está marcado como pendiente de deploy, sin capturas inventadas.
+
+El uso de IA en el proyecto y dentro del producto se documenta en
+[`AI_USAGE.md`](AI_USAGE.md), con la política del equipo, los casos reales con su commit y la sección
+de Gemini (prompt, límites, privacidad y errores detectados).

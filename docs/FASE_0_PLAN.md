@@ -409,11 +409,11 @@ Reglas de convivencia:
 - `F4-03` Foto persistida en Storage
 - `F4-04` Demo en modo avión
 
-**Fase 5 — 3rd party, IA y colas**
-- `F5-01` Google Sign-In en Android
-- `F5-02` Resumen con Gemini desde el backend
-- `F5-03` Productor/consumidor RabbitMQ
-- `F5-04` Endpoint `/eventos` y evidencia
+**Fase 5 — 3rd party, IA y colas** — *cerrada en código el 2026-12-04; verificada en vivo pendiente de deploy*
+- `F5-01` Google Sign-In en Android — **hecho** (`docs/evidencias/fase-5/google-signin.md`)
+- `F5-02` Resumen con Gemini desde el backend — **hecho y probado con proveedor simulado**; falta `GEMINI_API_KEY` en Render
+- `F5-03` Productor/consumidor RabbitMQ — **hecho y probado con broker simulado**; falta CloudAMQP en Render
+- `F5-04` Endpoint `/eventos` y evidencia — **hecho** (contrato y tests); falta el flujo real (`wp22-eventos.json`)
 
 **Fase 6 — Web, CI/CD e i18n**
 - `F6-01` Panel web contra la API REST
