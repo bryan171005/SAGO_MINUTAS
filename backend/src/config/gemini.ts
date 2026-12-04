@@ -17,7 +17,7 @@ export interface GeneradorResumen {
 const PROMPT_SISTEMA =
   "Redacta un resumen profesional en espanol, en un solo parrafo de maximo 90 palabras, " +
   "usando unicamente los datos proporcionados. No inventes clientes, fechas ni actividades. " +
-  "No incluyas datos personales ni correos.";
+  "No incluyas correos, telefonos ni identificadores internos.";
 
 const MAX_CARACTERES_RESUMEN = 1200;
 
@@ -54,6 +54,8 @@ function extraerTextoRespuesta(payload: unknown): string | null {
   const textos = parts
     .map((part) => {
       if (typeof part !== "object" || part === null) return null;
+      // Gemini 2.5 puede devolver partes de "thinking"; no forman parte del resumen.
+      if ((part as { thought?: unknown }).thought === true) return null;
       const text = (part as { text?: unknown }).text;
       return typeof text === "string" ? text.trim() : null;
     })
@@ -86,7 +88,8 @@ export function crearGeneradorGemini(opciones: OpcionesGemini): GeneradorResumen
             contents: [{ role: "user", parts: [{ text: construirPromptResumen(entrada) }] }],
             generationConfig: {
               temperature: 0.3,
-              maxOutputTokens: 256,
+              // Margen para el "thinking" de Gemini 2.5; el resumen final se valida aparte.
+              maxOutputTokens: 1024,
             },
           }),
           signal: controlador.signal,

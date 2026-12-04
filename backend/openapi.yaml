@@ -205,6 +205,9 @@ paths:
                       texto: "CDMX"
                     createdAt: "2026-11-24T15:30:00.000Z"
                     updatedAt: "2026-11-24T15:30:00.000Z"
+                    resumenIA: null
+                    resumenIAAt: null
+                    resumenIAModelo: null
                 meta:
                   page: 1
                   limit: 20

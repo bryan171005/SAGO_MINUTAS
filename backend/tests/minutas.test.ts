@@ -691,6 +691,31 @@ describe("adaptadores y helpers puros", () => {
 });
 
 describe("POST /api/v1/minutas/:id/resumen", () => {
+  it("sin token responde 401", async () => {
+    const { generador, llamadas } = crearGeneradorFalso();
+    const { app } = crearApp({ minutas: [minutaBase("m1")], generador });
+
+    const res = await request(app).post("/api/v1/minutas/m1/resumen").send({});
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe("UNAUTHORIZED");
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("forzar con un tipo invalido responde 400", async () => {
+    const { generador, llamadas } = crearGeneradorFalso();
+    const { app } = crearApp({ minutas: [minutaBase("m1")], generador });
+
+    const res = await request(app)
+      .post("/api/v1/minutas/m1/resumen")
+      .set(BEARER)
+      .send({ forzar: "si" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(llamadas).toHaveLength(0);
+  });
+
   it("genera y persiste el resumen en la primera llamada", async () => {
     const { generador, llamadas } = crearGeneradorFalso();
     const { app, docs } = crearApp({ minutas: [minutaBase("m1")], generador });

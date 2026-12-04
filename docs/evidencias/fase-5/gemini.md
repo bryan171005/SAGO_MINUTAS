@@ -16,7 +16,7 @@
 | `backend/src/minutas/minuta.adapter.ts` | Lee los tres campos con compatibilidad (`null` en documentos viejos) y `serializarResumenIA(...)`. |
 | `backend/src/minutas/minutas.repository.ts` | `guardarResumenIA` transaccional, mismo patrón que foto/estatus. |
 | `backend/.env.example`, `backend/render.yaml` | Variables documentadas; `GEMINI_API_KEY` y `RABBITMQ_URL` con `sync: false`. |
-| `backend/tests/gemini.test.ts` | Pruebas puras con `fetch` simulado: respuesta válida, respuesta vacía, timeout y key ausente. |
+| `backend/tests/gemini.test.ts` | Pruebas puras con `fetch` simulado: respuesta válida, respuesta vacía, timeout, key ausente y descarte de las partes de *thinking*. |
 
 ### WP21 — endpoint de resumen
 
@@ -27,7 +27,7 @@
 | `backend/src/minutas/minutas.controller.ts` | Handler `resumir` → `200 { minuta }`. |
 | `backend/src/minutas/minutas.routes.ts` | `POST /api/v1/minutas/:id/resumen` con `exigirRol("operador", "gerente")`. |
 | `backend/src/middlewares/error.ts` | Código de error `AI_UNAVAILABLE`. |
-| `backend/tests/minutas.test.ts` | 7 pruebas nuevas: éxito, caché, `forzar`, 404, fallo del generador, texto vacío y resumen previo. |
+| `backend/tests/minutas.test.ts` | 9 pruebas nuevas: 401, 400, éxito, caché, `forzar`, 404, fallo del generador, texto vacío y resumen previo. |
 | `backend/openapi.yaml` | Versión `0.4.0-fase5`, path `/api/v1/minutas/{id}/resumen`, esquemas `ResumenRequest`/`ResumenResponse`, campos nuevos en `Minuta` y respuesta `502 AIUnavailable`. |
 | `docs/evidencias/fase-2/api/openapi.json` | Regenerado desde la definición (`0.4.0-fase5`, 13 paths). |
 | `backend/postman/SAGO.postman_collection.json` | Petición `POST /api/v1/minutas/{{minutaId}}/resumen` en la carpeta Minutas. |
@@ -39,10 +39,12 @@ cd backend
 npm.cmd run typecheck        # OK
 npm.cmd run typecheck:scripts # OK
 npm.cmd run build            # OK
-npm.cmd test                 # 6 archivos, 120 tests, 0 fallos
+npm.cmd test                 # 6 archivos, 123 tests, 0 fallos
 ```
 
-Pruebas específicas del endpoint (`wp21-tests.txt`): **7/7** en verde.
+Pruebas específicas del endpoint (`wp21-tests.txt`): **9/9** en verde.
+Generador Gemini (`wp20-tests.txt`): **6/6** en verde, incluido el descarte de partes de
+*thinking* para que el razonamiento interno no se filtre al resumen.
 
 Validación estructural de `openapi.yaml`: **134 `$ref`, 0 roto** (script local con `js-yaml`).
 
