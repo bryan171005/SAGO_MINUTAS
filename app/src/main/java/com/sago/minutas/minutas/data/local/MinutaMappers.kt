@@ -34,6 +34,7 @@ fun MinutaEntity.toDomain(): Minuta = Minuta(
     pendienteSync = pendienteSync,
     errorSync = errorSync,
     fotoLocal = fotoLocal,
+    fotoPendiente = fotoPendiente,
 )
 
 fun Minuta.toEntity(

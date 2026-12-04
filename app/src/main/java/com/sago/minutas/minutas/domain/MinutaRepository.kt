@@ -24,6 +24,12 @@ interface MinutaRepository {
     /** Reintento manual de las minutas pendientes. */
     suspend fun reintentarPendientes()
 
+    /** Deja constancia de la foto local; el worker la subira cuando la minuta exista en la API. */
+    suspend fun registrarFotoLocal(id: String, ruta: String)
+
+    /** Reintento manual de la foto de una minuta ya sincronizada. */
+    suspend fun reintentarFoto(id: String)
+
     // --- Operaciones contra la API (se conservan de WP13) ---
 
     suspend fun listar(

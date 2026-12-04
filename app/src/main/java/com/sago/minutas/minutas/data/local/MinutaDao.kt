@@ -54,7 +54,7 @@ interface MinutaDao {
     suspend fun marcarError(id: String, error: String)
 
     /** Reintento manual: las filas con error vuelven a la cola del sincronizador. */
-    @Query("UPDATE minutas SET errorSync = NULL WHERE pendienteSync = 1")
+    @Query("UPDATE minutas SET errorSync = NULL WHERE errorSync IS NOT NULL")
     suspend fun limpiarErrores()
 
     /**
@@ -77,6 +77,21 @@ interface MinutaDao {
 
     @Query("UPDATE minutas SET fotoUrl = :url, fotoPendiente = 0 WHERE id = :id")
     suspend fun marcarFotoSubida(id: String, url: String)
+
+    /** Deja constancia de la foto local: se pinta de inmediato y el worker la subira. */
+    @Query("UPDATE minutas SET fotoLocal = :ruta, fotoPendiente = 1, errorSync = NULL WHERE id = :id")
+    suspend fun registrarFotoLocal(id: String, ruta: String)
+
+    /** Filas ya sincronizadas cuya foto aun no esta en el servidor (WP18). */
+    @Query(
+        "SELECT * FROM minutas WHERE pendienteSync = 0 AND fotoPendiente = 1 " +
+            "AND fotoLocal IS NOT NULL AND errorSync IS NULL ORDER BY createdAt ASC",
+    )
+    suspend fun fotosPendientes(): List<MinutaEntity>
+
+    /** Reintento manual de la foto: limpia el error y vuelve a encolarla. */
+    @Query("UPDATE minutas SET errorSync = NULL, fotoPendiente = 1 WHERE id = :id")
+    suspend fun reintentarFoto(id: String)
 
     @Query("UPDATE minutas SET intentosSync = intentosSync + 1 WHERE id = :id")
     suspend fun incrementarIntentos(id: String)

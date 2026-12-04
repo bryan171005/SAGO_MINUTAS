@@ -17,6 +17,8 @@ import com.sago.minutas.core.session.sagoSessionDataStore
 import com.sago.minutas.clientes.data.ClienteRepositoryImpl
 import com.sago.minutas.clientes.domain.ClienteRepository
 import com.sago.minutas.minutas.data.MinutaRepositoryImpl
+import com.sago.minutas.minutas.data.local.AlmacenFotos
+import com.sago.minutas.minutas.data.local.AlmacenFotosLocal
 import com.sago.minutas.minutas.data.sync.MinutaApiRemotaSync
 import com.sago.minutas.minutas.data.sync.MinutaRemotaSync
 import com.sago.minutas.minutas.data.sync.SincronizadorWorkManager
@@ -61,6 +63,10 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindMinutaRepository(impl: MinutaRepositoryImpl): MinutaRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAlmacenFotos(impl: AlmacenFotosLocal): AlmacenFotos
 
     @Binds
     @Singleton

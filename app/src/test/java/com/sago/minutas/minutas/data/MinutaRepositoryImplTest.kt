@@ -287,7 +287,7 @@ private class FakeMinutaDao : MinutaDao {
 
     override suspend fun limpiarErrores() {
         filas.value = filas.value.mapValues { (_, fila) ->
-            if (fila.pendienteSync) fila.copy(errorSync = null) else fila
+            if (fila.errorSync != null) fila.copy(errorSync = null) else fila
         }
     }
 
@@ -316,6 +316,25 @@ private class FakeMinutaDao : MinutaDao {
     override suspend fun marcarFotoSubida(id: String, url: String) {
         val actual = filas.value[id] ?: return
         filas.value = filas.value + (id to actual.copy(fotoUrl = url, fotoPendiente = false))
+    }
+
+    override suspend fun registrarFotoLocal(id: String, ruta: String) {
+        val actual = filas.value[id] ?: return
+        filas.value = filas.value + (
+            id to actual.copy(fotoLocal = ruta, fotoPendiente = true, errorSync = null)
+        )
+    }
+
+    override suspend fun fotosPendientes(): List<MinutaEntity> =
+        filas.value.values
+            .filter {
+                !it.pendienteSync && it.fotoPendiente && it.fotoLocal != null && it.errorSync == null
+            }
+            .sortedBy { it.createdAt ?: "" }
+
+    override suspend fun reintentarFoto(id: String) {
+        val actual = filas.value[id] ?: return
+        filas.value = filas.value + (id to actual.copy(errorSync = null, fotoPendiente = true))
     }
 
     override suspend fun incrementarIntentos(id: String) {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Archivos temporales de la camara (WP18); se comparten con la app de camara por FileProvider. -->
+<paths>
+    <cache-path name="fotos_temporales" path="fotos/" />
+</paths>

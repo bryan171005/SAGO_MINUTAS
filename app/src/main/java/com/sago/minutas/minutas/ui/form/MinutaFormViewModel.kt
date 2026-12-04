@@ -3,9 +3,11 @@ package com.sago.minutas.minutas.ui.form
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sago.minutas.minutas.domain.Actividades
+import com.sago.minutas.minutas.domain.AdjuntarFotoUseCase
 import com.sago.minutas.minutas.domain.CrearMinutaUseCase
 import com.sago.minutas.minutas.domain.Minuta
 import com.sago.minutas.minutas.domain.NuevaMinuta
+import com.sago.minutas.minutas.domain.OrigenFoto
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class MinutaFormViewModel @Inject constructor(
     private val crearMinutaUseCase: CrearMinutaUseCase,
+    private val adjuntarFotoUseCase: AdjuntarFotoUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MinutaFormUiState())
@@ -38,6 +41,7 @@ class MinutaFormViewModel @Inject constructor(
         semaforear: Boolean = false,
         recolectarDesecho: Boolean = false,
         recolectarRenovado: Boolean = false,
+        foto: OrigenFoto? = null,
     ) {
         if (_uiState.value.isLoading) return
         _uiState.value = _uiState.value.copy(isLoading = true, error = null)
@@ -60,6 +64,17 @@ class MinutaFormViewModel @Inject constructor(
                         ),
                     )
                 )
+                if (foto != null) {
+                    // La minuta ya esta en Room: la foto se guarda local y el worker la sube
+                    // junto con la minuta (offline, WP18).
+                    try {
+                        adjuntarFotoUseCase(minuta.id, foto)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // La minuta ya se creo; si la foto falla, se puede reintentar en el detalle.
+                    }
+                }
                 _uiState.update { estado ->
                     estado.copy(isLoading = false, minutaCreada = minuta)
                 }

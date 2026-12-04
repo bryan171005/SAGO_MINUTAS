@@ -7,11 +7,14 @@ import com.sago.minutas.minutas.data.remote.MinutaApi
 import com.sago.minutas.minutas.data.remote.dto.NuevaMinutaDto
 import com.sago.minutas.minutas.data.remote.dto.toDomain
 import com.sago.minutas.minutas.domain.Minuta
+import okhttp3.MultipartBody
 import javax.inject.Inject
 
-/** Creacion en el servidor de una minuta local; separado de Retrofit para poder probarlo. */
+/** Operaciones remotas de sincronizacion; separadas de Retrofit para poder probarlas. */
 interface MinutaRemotaSync {
     suspend fun crear(dto: NuevaMinutaDto): ApiResult<Minuta>
+
+    suspend fun subirFoto(id: String, foto: MultipartBody.Part): ApiResult<Minuta>
 }
 
 class MinutaApiRemotaSync @Inject constructor(
@@ -20,4 +23,7 @@ class MinutaApiRemotaSync @Inject constructor(
 
     override suspend fun crear(dto: NuevaMinutaDto): ApiResult<Minuta> =
         safeApiCall { minutaApi.crear(body = dto) }.map { it.minuta.toDomain() }
+
+    override suspend fun subirFoto(id: String, foto: MultipartBody.Part): ApiResult<Minuta> =
+        safeApiCall { minutaApi.subirFoto(id = id, foto = foto) }.map { it.minuta.toDomain() }
 }

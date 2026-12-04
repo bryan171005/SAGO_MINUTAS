@@ -24,4 +24,6 @@ data class Minuta(
     val errorSync: String? = null,
     /** Ruta local de la foto capturada en el dispositivo (se usa desde WP18). */
     val fotoLocal: String? = null,
+    /** `true` mientras la foto local existe pero aun no se ha subido al servidor. */
+    val fotoPendiente: Boolean = false,
 )

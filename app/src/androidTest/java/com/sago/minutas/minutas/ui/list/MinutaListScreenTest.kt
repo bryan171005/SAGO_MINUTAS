@@ -133,6 +133,10 @@ private class FakeMinutaRepository : MinutaRepository {
 
     override suspend fun reintentarPendientes() = Unit
 
+    override suspend fun registrarFotoLocal(id: String, ruta: String) = Unit
+
+    override suspend fun reintentarFoto(id: String) = Unit
+
     override suspend fun listar(
         page: Int,
         limit: Int,

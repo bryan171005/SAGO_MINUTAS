@@ -130,6 +130,17 @@ class MinutaRepositoryImpl @Inject constructor(
         sincronizador.reintentarPendientes()
     }
 
+    override suspend fun registrarFotoLocal(id: String, ruta: String) {
+        // El encolado lo decide AdjuntarFotoUseCase: si la minuta ya existe en la API se
+        // intenta subir en la misma llamada y solo se encola si esa subida falla.
+        minutaDao.registrarFotoLocal(id, ruta)
+    }
+
+    override suspend fun reintentarFoto(id: String) {
+        minutaDao.reintentarFoto(id)
+        sincronizador.encolarSincronizacion()
+    }
+
     // --- Operaciones contra la API (se conservan de WP13) ---
 
     override suspend fun listar(
@@ -188,6 +199,7 @@ class MinutaRepositoryImpl @Inject constructor(
         }
         if (result is ApiResult.Success) {
             guardarRespuestaServidor(result.data)
+            result.data.fotoUrl?.let { url -> minutaDao.marcarFotoSubida(id, url) }
         }
         return result
     }

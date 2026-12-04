@@ -1,22 +1,19 @@
 package com.sago.minutas.minutas.ui.detail
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,15 +21,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.sago.minutas.R
-import com.sago.minutas.core.ui.mensajeError
 import com.sago.minutas.core.ui.BadgeSinSincronizar
+import com.sago.minutas.core.ui.mensajeError
+import com.sago.minutas.core.ui.rememberCamaraLauncher
+import com.sago.minutas.core.ui.rememberGaleriaLauncher
 import com.sago.minutas.core.ui.theme.SagoInk
+import com.sago.minutas.minutas.domain.OrigenFoto
+import java.io.File
 
 @Composable
 fun MinutaDetailScreen(
@@ -48,12 +51,12 @@ fun MinutaDetailScreen(
         }
     }
 
-    val capturarFotoLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.subirFoto(minutaId, uri)
-        }
+    // WP18: la foto se guarda comprimida en el dispositivo antes de intentar la subida.
+    val lanzarCamara = rememberCamaraLauncher { archivo ->
+        viewModel.adjuntarFoto(minutaId, OrigenFoto.Archivo(archivo))
+    }
+    val lanzarGaleria = rememberGaleriaLauncher { uri ->
+        viewModel.adjuntarFoto(minutaId, OrigenFoto.Galeria(uri))
     }
 
     Column(
@@ -141,7 +144,7 @@ fun MinutaDetailScreen(
                     )
                 }
 
-                // Foto de la minuta
+                // Foto de la minuta: primero el archivo local (se ve sin red), luego la URL.
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -151,42 +154,83 @@ fun MinutaDetailScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (minuta.fotoUrl != null) {
-                        Card(
+
+                    val modeloFoto: Any? = minuta.fotoLocal?.let(::File) ?: minuta.fotoUrl
+                    if (modeloFoto != null) {
+                        AsyncImage(
+                            model = modeloFoto,
+                            contentDescription = stringResource(R.string.minuta_foto),
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(200.dp),
-                        ) {
-                            androidx.compose.foundation.layout.Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "Foto: ${minuta.fotoUrl}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    textAlign = TextAlign.Center,
-                                    color = SagoInk,
-                                )
-                            }
-                        }
-                    }
-                    Button(
-                        onClick = { capturarFotoLauncher.launch(arrayOf("image/*")) },
-                        enabled = !state.subiendoFoto && state.minuta?.pendienteSync == false,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(R.string.minuta_subir_foto))
-                    }
-
-                    if (minuta.pendienteSync) {
+                                .height(220.dp),
+                        )
+                    } else {
                         Text(
-                            text = stringResource(R.string.minuta_foto_espera_sync),
-                            style = MaterialTheme.typography.labelMedium,
+                            text = stringResource(R.string.minuta_foto_vacia),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
 
-                    state.fotoError?.let { errorKey ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Button(
+                            onClick = lanzarCamara,
+                            enabled = !state.subiendoFoto,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(text = stringResource(R.string.minuta_capturar_foto))
+                        }
+                        OutlinedButton(
+                            onClick = lanzarGaleria,
+                            enabled = !state.subiendoFoto,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(text = stringResource(R.string.minuta_elegir_galeria))
+                        }
+                    }
+
+                    if (state.subiendoFoto) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                            Text(
+                                text = stringResource(R.string.minuta_foto_subiendo),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+
+                    if (minuta.fotoPendiente) {
+                        if (minuta.pendienteSync) {
+                            Text(
+                                text = stringResource(R.string.minuta_foto_espera_sync),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.minuta_foto_pendiente),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(
+                                onClick = { viewModel.reintentarFoto(minutaId) },
+                                enabled = !state.subiendoFoto,
+                            ) {
+                                Text(text = stringResource(R.string.minuta_reintentar_foto))
+                            }
+                        }
+                    }
+
+                    val errorFoto = state.fotoError
+                        ?: minuta.errorSync?.takeIf { minuta.fotoPendiente }
+                    errorFoto?.let { errorKey ->
                         Text(
                             text = stringResource(R.string.error_al_subir_foto, mensajeError(errorKey)),
                             style = MaterialTheme.typography.bodyMedium,

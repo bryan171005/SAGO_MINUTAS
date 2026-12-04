@@ -81,6 +81,8 @@ class FakeMinutaRepository : MinutaRepository {
     var refrescarResult: ApiResult<Unit> = ApiResult.Success(Unit)
     var refrescarLlamadas = 0
     var reintentosLlamadas = 0
+    var registrarFotoLlamadas = 0
+    var reintentarFotoLlamadas = 0
     var crearLocalResult: Minuta? = null
     var ultimoFiltro: FiltroMinutas? = null
 
@@ -111,6 +113,18 @@ class FakeMinutaRepository : MinutaRepository {
 
     override suspend fun reintentarPendientes() {
         reintentosLlamadas++
+        bloqueo?.await()
+    }
+
+    override suspend fun registrarFotoLocal(id: String, ruta: String) {
+        registrarFotoLlamadas++
+        ultimoId = id
+        bloqueo?.await()
+    }
+
+    override suspend fun reintentarFoto(id: String) {
+        reintentarFotoLlamadas++
+        ultimoId = id
         bloqueo?.await()
     }
 

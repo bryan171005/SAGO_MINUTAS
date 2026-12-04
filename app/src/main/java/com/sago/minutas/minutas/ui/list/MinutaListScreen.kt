@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,17 +23,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.sago.minutas.R
 import com.sago.minutas.core.ui.mensajeError
 import com.sago.minutas.core.ui.BadgeSinSincronizar
 import com.sago.minutas.auth.ui.SessionUiState
 import com.sago.minutas.core.session.Rol
 import com.sago.minutas.core.ui.theme.SagoInk
+import java.io.File
 
 @Composable
 fun MinutaListScreen(
@@ -152,35 +158,53 @@ fun MinutaListScreen(
                         .fillMaxWidth()
                         .clickable { onMinutaClick(minuta.id) },
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = minuta.cliente ?: stringResource(R.string.minuta_sin_cliente),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = SagoInk,
-                        )
-                        Text(
-                            text = "${stringResource(R.string.minuta_campo_vendedor)}: " +
-                                (minuta.vendedor ?: "—"),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        Text(
-                            text = "${stringResource(R.string.minuta_estatus)}: ${minuta.estatus}",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        if (minuta.pendienteSync) {
-                            BadgeSinSincronizar()
-                        }
-                        minuta.errorSync?.let { motivo ->
-                            Text(
-                                text = stringResource(R.string.minuta_error_sync, motivo),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.error,
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        // Miniatura: primero la foto local (se ve sin red), luego la URL (WP18).
+                        val modeloFoto: Any? = minuta.fotoLocal?.let(::File) ?: minuta.fotoUrl
+                        if (modeloFoto != null) {
+                            AsyncImage(
+                                model = modeloFoto,
+                                contentDescription = stringResource(R.string.minuta_foto),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
                             )
                         }
-                        Text(
-                            text = "${stringResource(R.string.minuta_fecha)}: ${minuta.fecha} ${minuta.hora}",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                        Column {
+                            Text(
+                                text = minuta.cliente ?: stringResource(R.string.minuta_sin_cliente),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = SagoInk,
+                            )
+                            Text(
+                                text = "${stringResource(R.string.minuta_campo_vendedor)}: " +
+                                    (minuta.vendedor ?: "—"),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            Text(
+                                text = "${stringResource(R.string.minuta_estatus)}: ${minuta.estatus}",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            if (minuta.pendienteSync) {
+                                BadgeSinSincronizar()
+                            }
+                            minuta.errorSync?.let { motivo ->
+                                Text(
+                                    text = stringResource(R.string.minuta_error_sync, motivo),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                            Text(
+                                text = "${stringResource(R.string.minuta_fecha)}: ${minuta.fecha} ${minuta.hora}",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                     }
                 }
             }

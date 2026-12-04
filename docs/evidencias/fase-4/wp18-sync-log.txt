@@ -1,0 +1,40 @@
+WP18 - registro filtrado de la sincronizacion (Pixel_10(AVD) - 17)
+2026-12-03 23:26-23:29 hora local (UTC-6); en UTC, 2026-12-04.
+Solo metodo, URL, codigo y duracion. Sin cabeceras, sin cuerpos y sin tokens.
+
+Ciclo 2: minuta «WP18 Foto Final» creada SIN RED con foto de galeria y sincronizada al volver la red.
+Mientras el modo avion estuvo activo no aparece ningun POST: el primer POST es a las 23:29:26,
+justo despues de desactivarlo.
+
+--- Con red, antes de apagar (formulario y catalogos) ---
+12-03 23:26:53.178 --> GET https://sago-api.onrender.com/api/v1/auth/me
+12-03 23:26:55.180 <-- 200 https://sago-api.onrender.com/api/v1/auth/me (2000ms)
+12-03 23:26:55.785 --> GET https://sago-api.onrender.com/api/v1/minutas?page=1&limit=100&vendedor=bryan171005
+12-03 23:26:56.142 <-- 200 https://sago-api.onrender.com/api/v1/minutas?page=1&limit=100&vendedor=bryan171005 (356ms)
+12-03 23:27:07.275 --> GET https://sago-api.onrender.com/api/v1/clientes
+12-03 23:27:07.642 <-- 200 https://sago-api.onrender.com/api/v1/clientes (367ms)
+
+--- Modo avion activo: minuta y foto creadas en local (sin POST) ---
+
+--- Red reactivada (23:29:26) ---
+12-03 23:29:26.215 --> POST https://sago-api.onrender.com/api/v1/minutas
+12-03 23:29:27.215 <-- 201 https://sago-api.onrender.com/api/v1/minutas (996ms)
+12-03 23:29:27.230 --> POST https://sago-api.onrender.com/api/v1/minutas/acdd51cb-610c-4663-81de-1989bb304c11/foto
+12-03 23:29:28.650 <-- 200 https://sago-api.onrender.com/api/v1/minutas/acdd51cb-610c-4663-81de-1989bb304c11/foto (1414ms)
+
+El POST de la foto lleva el id local de la minuta: el worker sube primero la minuta (201) y solo
+despues la foto (200). El orden importa porque la API valida que la minuta exista.
+
+--- Ciclo 1: extracto observado en la misma sesion ---
+12-03 23:20:51.498 <-- HTTP FAILED: java.net.UnknownHostException: Unable to resolve host "sago-api.onrender.com": No address associated with hostname
+12-03 23:20:52.036 <-- HTTP FAILED: java.net.UnknownHostException: Unable to resolve host "sago-api.onrender.com": No address associated with hostname
+    (reinicio de la app con modo avion: fallan los GET, no hay POST)
+
+12-03 23:21:35.969 <-- 200 https://sago-api.onrender.com/api/v1/minutas/138712d5-ae7e-47fc-95da-e58cb6dfdb23 (1071ms)
+    (refresco del detalle; la API ya tenia la minuta creada a las 23:20:18, con su foto)
+
+12-03 23:23:30.121 --> POST https://sago-api.onrender.com/api/v1/minutas/138712d5-ae7e-47fc-95da-e58cb6dfdb23/foto
+    (reemplazo de foto con modo avion: la peticion falla por red y la foto queda pendiente)
+
+12-03 23:23:52.672 <-- 200 https://sago-api.onrender.com/api/v1/minutas/138712d5-ae7e-47fc-95da-e58cb6dfdb23/foto (2092ms)
+    (al volver la red, el worker sube la foto pendiente sin intervencion del usuario)

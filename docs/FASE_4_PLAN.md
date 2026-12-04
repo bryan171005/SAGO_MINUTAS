@@ -306,8 +306,10 @@ cachea (ver hallazgo en la evidencia); ese caso lo cubre el test instrumentado.
    tope de 5 MB (el backend devuelve `413` por encima).
 3. Room: `fotoLocal` (ruta), `fotoPendiente` (bool). Al crear offline con foto, la foto se guarda
    local y se sube cuando la minuta ya está sincronizada.
-4. Coil 3 (`io.coil-kt.coil3:coil-compose:3.6.3`): `AsyncImage` en detalle y miniatura en la tarjeta,
-   con `model = fotoLocal?.let(::File) ?: fotoUrl`.
+4. Coil 3 (`io.coil-kt.coil3:coil-compose`): `AsyncImage` en detalle y miniatura en la tarjeta,
+   con `model = fotoLocal?.let(::File) ?: fotoUrl`. **Implementado con 3.4.0**, no con 3.6.3: los
+   AAR de 3.6.3 declaran `minCompileSdk=37` y el proyecto compila con `compileSdk 36.1`; 3.4.0
+   declara `minCompileSdk=35`.
 5. Manejo de error: `fotoError` ya existe; añadir "Reintentar subida" y no perder la foto local.
 6. Test: `MinutaDetailViewModelTest` (subida OK actualiza `fotoUrl`; `error_foto` cuando el
    `ContentResolver` no puede leer).
@@ -316,6 +318,22 @@ cachea (ver hallazgo en la evidencia); ese caso lo cubre el test instrumentado.
 en el navegador y la miniatura en la lista tras reiniciar la app.
 
 **Evidencia:** capturas antes/después y la URL pública de la foto.
+
+**Implementado y verificado el 2026-12-03** (ver `docs/evidencias/fase-4/wp18-foto.md`):
+
+- Cámara con `TakePicture` + `FileProvider` (`cache/fotos/`) y galería con `OpenDocument`; la foto
+  se guarda siempre como JPEG en `filesDir/fotos/<minutaId>.jpg` (1280 px, calidad 80, bajando
+  hasta 40 si supera 5 MB, rotación EXIF aplicada y origen limitado a 25 MB).
+- `AdjuntarFotoUseCase`: minuta pendiente → guarda y encola; minuta sincronizada → sube en el acto
+  y solo encola si falla. `SincronizadorPendientes` sube minutas y después fotos, con las mismas
+  reglas de reintento de WP17.
+- Detalle con captura/galería, `AsyncImage` (local primero), aviso de pendiente y «Reintentar
+  subida»; formulario con foto opcional; miniatura de 64 dp en la lista.
+- Verificación: `assembleDebug` OK, 61 tests unitarios / 16 clases, 31 instrumentados / 8 clases,
+  `lintDebug` 0 errores / 36 warnings (los 2 nuevos son avisos de versión de Coil).
+- Prueba real: dos minutas creadas sin red con foto (sin `POST`), sincronizadas al volver la red
+  con `fotoUrl` `200`; reinicio sin red con la foto local visible; captura con cámara y reemplazo
+  de foto sin red con reintento automático del worker.
 
 ---
 
@@ -361,12 +379,13 @@ Rama sugerida: `feature/android-room` (la rúbrica la nombra como ejemplo), con 
 - [x] Room persiste minutas y el esquema está exportado en `app/schemas/` (`1.json` y `2.json`).
 - [x] Crear sin red deja la minuta en Room con "Sin sincronizar" y **sin** `POST` en el log.
 - [x] Al recuperar red, `SyncPendientesWorker` sube las pendientes con el mismo `idLocal` y no duplica.
-- [ ] La foto se captura, se guarda, se sube y se ve con Coil en lista y detalle. (WP18)
-- [x] Reiniciar la app sin red sigue mostrando las minutas locales.
+- [x] La foto se captura, se guarda, se sube y se ve con Coil en lista y detalle. (WP18)
+- [x] Reiniciar la app sin red sigue mostrando las minutas locales (y su foto).
 - [x] Cuatro comandos de verificación en verde (`assembleDebug`, `testDebugUnitTest`, `lintDebug`,
-      `connectedDebugAndroidTest`): 49 unitarias, 29 instrumentadas, lint 0 errores / 34 warnings.
+      `connectedDebugAndroidTest`): 61 unitarias en 16 clases, 31 instrumentadas en 8 clases,
+      lint 0 errores / 36 warnings (2026-12-03).
 - [x] Evidencias en `docs/evidencias/fase-4/` con capturas reales: `wp17-sincronizacion.md`,
-      `sync-modo-avion.txt` y `wp17-0*.png`.
+      `sync-modo-avion.txt`, `wp17-0*.png`, `wp18-foto.md`, `wp18-sync-log.txt` y `wp18-0*.png`.
 
 ---
 

@@ -20,11 +20,16 @@ import com.sago.minutas.clientes.domain.ListaClientes
 import com.sago.minutas.clientes.ui.ClienteListViewModel
 import com.sago.minutas.clientes.ui.createClienteListViewModel
 import com.sago.minutas.core.network.ApiResult
+import com.sago.minutas.minutas.data.local.AlmacenFotos
 import com.sago.minutas.minutas.domain.Actividades
+import com.sago.minutas.minutas.domain.AdjuntarFotoUseCase
 import com.sago.minutas.minutas.domain.CrearMinutaUseCase
 import com.sago.minutas.minutas.domain.Minuta
 import com.sago.minutas.minutas.domain.MinutaRepository
 import com.sago.minutas.minutas.domain.NuevaMinuta
+import com.sago.minutas.minutas.domain.Sincronizador
+import android.net.Uri
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class MinutaFormScreenTest {
@@ -37,7 +42,7 @@ class MinutaFormScreenTest {
         val fakeRepo = FakeMinutaRepository()
 
         val clienteViewModel = createClienteListViewModel(FakeClienteRepository())
-        val formViewModel = MinutaFormViewModel(CrearMinutaUseCase(fakeRepo))
+        val formViewModel = MinutaFormViewModel(CrearMinutaUseCase(fakeRepo), fakeAdjuntar(fakeRepo))
 
         composeRule.setContent {
             MinutaFormScreen(
@@ -81,7 +86,7 @@ class MinutaFormScreenTest {
         var creada: Minuta? = null
 
         val clienteViewModel = createClienteListViewModel(FakeClienteRepository())
-        val formViewModel = MinutaFormViewModel(CrearMinutaUseCase(fakeRepo))
+        val formViewModel = MinutaFormViewModel(CrearMinutaUseCase(fakeRepo), fakeAdjuntar(fakeRepo))
 
         composeRule.setContent {
             MinutaFormScreen(
@@ -110,7 +115,7 @@ class MinutaFormScreenTest {
         val useCase = CrearMinutaUseCase(fakeRepo)
 
         val clienteViewModel = createClienteListViewModel(FakeClienteRepository())
-        val formViewModel = MinutaFormViewModel(useCase)
+        val formViewModel = MinutaFormViewModel(useCase, fakeAdjuntar(fakeRepo))
 
         composeRule.setContent {
             MinutaFormScreen(
@@ -213,4 +218,23 @@ private class FakeMinutaRepository : MinutaRepository {
     }
 
     override suspend fun reintentarPendientes() = Unit
+
+    override suspend fun registrarFotoLocal(id: String, ruta: String) = Unit
+
+    override suspend fun reintentarFoto(id: String) = Unit
+}
+
+/** Use case real con dependencias falsas: los tests de UI no adjuntan foto. */
+private fun fakeAdjuntar(repo: MinutaRepository): AdjuntarFotoUseCase =
+    AdjuntarFotoUseCase(FakeAlmacenFotos(), repo, FakeSincronizador())
+
+private class FakeAlmacenFotos : AlmacenFotos {
+    override suspend fun guardar(id: String, uri: Uri): String? = null
+    override suspend fun guardar(id: String, origen: File): String? = null
+    override fun archivo(id: String): File = File(id)
+}
+
+private class FakeSincronizador : Sincronizador {
+    override fun encolarSincronizacion() = Unit
+    override fun reintentarPendientes() = Unit
 }

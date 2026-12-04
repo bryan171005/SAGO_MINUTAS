@@ -146,6 +146,34 @@ class MinutaDaoTest {
     }
 
     @Test
+    fun la_foto_local_entra_a_la_cola_solo_si_la_minuta_ya_se_sincronizo() = runBlocking {
+        dao.upsertAll(
+            listOf(
+                entity(id = "subida", pendienteSync = false),
+                entity(id = "local", pendienteSync = true),
+            ),
+        )
+
+        dao.registrarFotoLocal("subida", "/datos/subida.jpg")
+        dao.registrarFotoLocal("local", "/datos/local.jpg")
+
+        val fila = dao.obtenerPorId("subida")!!
+        assertTrue(fila.fotoPendiente)
+        assertEquals("/datos/subida.jpg", fila.fotoLocal)
+        // La minuta local todavia no existe en la API: primero la sube WP17.
+        assertEquals(listOf("subida"), dao.fotosPendientes().map { it.id })
+
+        dao.marcarError("subida", "foto 400: VALIDATION_ERROR")
+        assertTrue(dao.fotosPendientes().isEmpty())
+
+        dao.reintentarFoto("subida")
+        val reintentada = dao.obtenerPorId("subida")!!
+        assertNull(reintentada.errorSync)
+        assertTrue(reintentada.fotoPendiente)
+        assertEquals(listOf("subida"), dao.fotosPendientes().map { it.id })
+    }
+
+    @Test
     fun observar_filtra_por_vendedor_y_estatus_a_la_vez() = runBlocking {
         dao.upsertAll(
             listOf(

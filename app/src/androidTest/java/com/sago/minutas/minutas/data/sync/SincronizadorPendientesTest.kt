@@ -11,6 +11,7 @@ import com.sago.minutas.minutas.data.remote.dto.NuevaMinutaDto
 import com.sago.minutas.minutas.domain.Actividades
 import com.sago.minutas.minutas.domain.Minuta
 import kotlinx.coroutines.runBlocking
+import okhttp3.MultipartBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -19,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class SincronizadorPendientesTest {
@@ -136,6 +138,32 @@ class SincronizadorPendientesTest {
         assertEquals(false, dao.obtenerPorId("local-hhhh-0008")!!.pendienteSync)
     }
 
+    @Test
+    fun sube_la_foto_local_despues_de_sincronizar_la_minuta() = runBlocking<Unit> {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val archivo = File(context.cacheDir, "foto-wp18-test.jpg").apply {
+            writeBytes(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0x00))
+        }
+        dao.upsert(
+            pendiente("local-iiii-0009", "2026-12-02T10:00:00.000Z").copy(
+                fotoLocal = archivo.absolutePath,
+                fotoPendiente = true,
+            )
+        )
+
+        val resultado = sincronizador.ejecutar()
+
+        assertEquals(ResultadoSincronizacion.COMPLETADA, resultado)
+        // Primero la minuta, despues la foto (la API necesita la minuta para aceptar la foto).
+        assertEquals(listOf("local-iiii-0009"), remota.enviados.map { it.idLocal })
+        assertEquals(listOf("local-iiii-0009"), remota.fotosSubidas)
+        val fila = dao.obtenerPorId("local-iiii-0009")!!
+        assertEquals(false, fila.pendienteSync)
+        assertEquals(false, fila.fotoPendiente)
+        assertEquals("https://fotos.test/local-iiii-0009.jpg", fila.fotoUrl)
+        archivo.delete()
+    }
+
     private fun pendiente(id: String, createdAt: String) = MinutaEntity(
         id = id,
         cliente = "Fersa",
@@ -162,7 +190,7 @@ class SincronizadorPendientesTest {
         pendienteSync = true,
     )
 
-    private fun minutaDe(id: String) = Minuta(
+    private fun minutaDe(id: String, fotoUrl: String? = null) = Minuta(
         id = id,
         cliente = "Fersa",
         vendedor = "bryan171005",
@@ -176,7 +204,7 @@ class SincronizadorPendientesTest {
         detalles = "Prueba",
         actividades = Actividades(talachear = true),
         estatus = "Pendiente",
-        fotoUrl = null,
+        fotoUrl = fotoUrl,
         ubicacion = null,
         createdAt = "2026-12-02T10:00:05.000Z",
         updatedAt = "2026-12-02T10:00:05.000Z",
@@ -185,11 +213,20 @@ class SincronizadorPendientesTest {
     /** Remoto falso: registra lo que llega y responde lo que indique el test. */
     private inner class RemotaFalsa : MinutaRemotaSync {
         val enviados = mutableListOf<NuevaMinutaDto>()
+        val fotosSubidas = mutableListOf<String>()
         var respuesta: (NuevaMinutaDto) -> ApiResult<Minuta> = { ApiResult.Success(minutaDe(it.idLocal!!)) }
+        var respuestaFoto: (String) -> ApiResult<Minuta> = { id ->
+            ApiResult.Success(minutaDe(id, fotoUrl = "https://fotos.test/$id.jpg"))
+        }
 
         override suspend fun crear(dto: NuevaMinutaDto): ApiResult<Minuta> {
             enviados += dto
             return respuesta(dto)
+        }
+
+        override suspend fun subirFoto(id: String, foto: MultipartBody.Part): ApiResult<Minuta> {
+            fotosSubidas += id
+            return respuestaFoto(id)
         }
     }
 }
