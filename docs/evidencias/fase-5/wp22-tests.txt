@@ -1,0 +1,23 @@
+﻿
+ RUN  v5.1.0 C:/Users/jonyg/StudioProjects/SAGO_MINUTAS/backend
+
+ Ô£ô tests/eventos.test.ts > normalizacion de eventos (WP22) > conserva el origen guardado en Firestore 3ms
+ Ô£ô tests/eventos.test.ts > normalizacion de eventos (WP22) > el consumidor fuerza origen rabbitmq aunque el cuerpo diga firestore 0ms
+ Ô£ô tests/eventos.test.ts > productor de eventos (WP22) > publica un mensaje persistente con messageId determinista 6ms
+ Ô£ô tests/eventos.test.ts > productor de eventos (WP22) > si RabbitMQ falla cae a Firestore y nunca lanza 2ms
+ Ô£ô tests/eventos.test.ts > productor de eventos (WP22) > con RABBITMQ_URL vacia guarda directo en Firestore 1ms
+ Ô£ô tests/eventos.test.ts > consumidor de eventos (WP22) > escribe en Firestore y hace ack tras persistir 1ms
+ Ô£ô tests/eventos.test.ts > consumidor de eventos (WP22) > un mensaje invalido no escribe y hace nack sin requeue 2ms
+ Ô£ô tests/eventos.test.ts > consumidor de eventos (WP22) > si la escritura falla hace nack con requeue 1ms
+ Ô£ô tests/eventos.test.ts > consumidor de eventos (WP22) > procesarMensaje rechaza payload incompleto 1ms
+ Ô£ô tests/eventos.test.ts > GET /api/v1/eventos (WP22) > sin token responde 401 39ms
+ Ô£ô tests/eventos.test.ts > GET /api/v1/eventos (WP22) > operador responde 403 7ms
+ Ô£ô tests/eventos.test.ts > GET /api/v1/eventos (WP22) > gerente lista ordenado por createdAt descendente y filtra por tipo 37ms
+ Ô£ô tests/eventos.test.ts > GET /api/v1/eventos (WP22) > query invalida responde 400 11ms
+ Ô£ô tests/eventos.test.ts > GET /api/v1/eventos (WP22) > tipo desconocido responde 400 6ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  12:20:26
+   Duration  2.79s (import 90%, tests 5%, transform 5%)
+

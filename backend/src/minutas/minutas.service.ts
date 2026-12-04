@@ -1,5 +1,7 @@
 import { HttpError } from "../middlewares/error";
 import { generadorGemini, type EntradaResumen, type GeneradorResumen } from "../config/gemini";
+import { publicadorEventos } from "../config/queue";
+import type { PayloadEventoMinuta, PublicadorEventos } from "../eventos/evento.types";
 import { aISOFecha } from "./minuta.adapter";
 import { minutasRepository } from "./minutas.repository";
 import {
@@ -18,6 +20,7 @@ import {
 export interface DependenciasMinutasService {
   repositorio: MinutasRepository;
   generador?: GeneradorResumen;
+  publicador?: PublicadorEventos;
   ahora?: () => string;
 }
 
@@ -122,14 +125,35 @@ export function entradaResumenDeMinuta(minuta: Minuta): EntradaResumen {
   };
 }
 
+/** Payload del evento: datos de negocio, sin uid, email ni foto. */
+function payloadEvento(minuta: Minuta): PayloadEventoMinuta {
+  return {
+    cliente: minuta.clienteNombre ?? minuta.cliente,
+    vendedor: minuta.vendedorNombre ?? minuta.vendedor,
+    estatus: minuta.estatus,
+    fecha: minuta.fecha,
+    hora: minuta.hora,
+  };
+}
+
 export function crearMinutasService({
   repositorio,
   generador = generadorGemini,
+  publicador = publicadorEventos,
   ahora = () => new Date().toISOString(),
 }: DependenciasMinutasService): MinutasService {
   return {
     async crear(datos, usuario) {
-      return repositorio.crear(datos, usuario, ahora());
+      const resultado = await repositorio.crear(datos, usuario, ahora());
+      // Solo una creacion real emite evento; un reintento idempotente no duplica.
+      if (resultado.creada) {
+        await publicador.publicar(
+          "minuta.creada",
+          resultado.minuta.id,
+          payloadEvento(resultado.minuta),
+        );
+      }
+      return resultado;
     },
 
     async listar(filtros) {
@@ -167,6 +191,12 @@ export function crearMinutasService({
         if (!actualizada) {
           throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
         }
+        // Aqui solo se llega con una transicion real desde Pendiente.
+        await publicador.publicar(
+          estatus === "Autorizado" ? "minuta.autorizada" : "minuta.rechazada",
+          actualizada.id,
+          payloadEvento(actualizada),
+        );
         return actualizada;
       } catch (error) {
         if (error instanceof ConflictoTransicionError) {

@@ -1,12 +1,13 @@
 openapi: 3.0.3
 info:
   title: SAGO Minutas API
-  version: 0.4.0-fase5
+  version: 0.5.0-fase5
   description: |
     API REST de SAGO Minutas.
     Fase 1: identidad (health + Google Sign-In).
     Fase 2: minutas, clientes, usuarios y metricas.
-    Fase 5: resumen de minutas con Gemini (`POST /api/v1/minutas/{id}/resumen`).
+    Fase 5: resumen de minutas con Gemini (`POST /api/v1/minutas/{id}/resumen`) y
+    eventos de minutas (RabbitMQ con fallback a Firestore, visibles en `GET /api/v1/eventos`).
 
     La fuente de verdad es este archivo; `/openapi.json` y `/docs/` se generan a partir de el.
 servers:
@@ -27,6 +28,8 @@ tags:
     description: Catalogo de usuarios con baja logica
   - name: Metricas
     description: Resumen agregado de minutas
+  - name: Eventos
+    description: Eventos de minutas publicados por RabbitMQ (o Firestore como respaldo)
 security:
   - bearerAuth: []
 paths:
@@ -718,6 +721,63 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalError"
+  /api/v1/eventos:
+    get:
+      tags: [Eventos]
+      operationId: listarEventos
+      summary: Eventos de minutas
+      description: |
+        Solo gerente. Lista los eventos del mas reciente al mas antiguo. Cada minuta creada
+        publica `minuta.creada`; una transicion real desde `Pendiente` publica
+        `minuta.autorizada` o `minuta.rechazada`. `origen` indica si llego por RabbitMQ o si
+        se guardo directo en Firestore (fallback).
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Cantidad maxima de eventos a devolver.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: tipo
+          in: query
+          required: false
+          description: Filtra por tipo de evento.
+          schema:
+            type: string
+            enum: [minuta.creada, minuta.autorizada, minuta.rechazada]
+      responses:
+        "200":
+          description: Lista de eventos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaEventos"
+              example:
+                items:
+                  - id: "minuta.creada:abc123"
+                    tipo: "minuta.creada"
+                    minutaId: "abc123"
+                    origen: "rabbitmq"
+                    payload:
+                      cliente: "Acme"
+                      vendedor: "Juan Perez"
+                      estatus: "Pendiente"
+                      fecha: "04/12/2026"
+                      hora: "10:00:00"
+                    createdAt: "2026-12-04T10:00:00.000Z"
+                meta:
+                  limit: 20
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
 components:
   securitySchemes:
     bearerAuth:
@@ -1173,6 +1233,61 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ConteoDia"
+    EventoPayload:
+      type: object
+      required: [cliente, vendedor, estatus, fecha, hora]
+      properties:
+        cliente:
+          type: string
+          nullable: true
+        vendedor:
+          type: string
+          nullable: true
+        estatus:
+          $ref: "#/components/schemas/EstatusMinuta"
+        fecha:
+          type: string
+          example: "04/12/2026"
+        hora:
+          type: string
+          example: "10:00:00"
+    Evento:
+      type: object
+      required: [id, tipo, minutaId, origen, payload, createdAt]
+      properties:
+        id:
+          type: string
+          description: Id determinista (`<tipo>:<minutaId>`); evita duplicados al reentregar.
+          example: "minuta.creada:abc123"
+        tipo:
+          type: string
+          enum: [minuta.creada, minuta.autorizada, minuta.rechazada]
+        minutaId:
+          type: string
+        origen:
+          type: string
+          enum: [rabbitmq, firestore]
+        payload:
+          $ref: "#/components/schemas/EventoPayload"
+        createdAt:
+          type: string
+          format: date-time
+    ListaEventos:
+      type: object
+      required: [items, meta]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Evento"
+        meta:
+          type: object
+          required: [limit]
+          properties:
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 100
     Error:
       type: object
       required: [error]

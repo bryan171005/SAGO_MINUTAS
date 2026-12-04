@@ -1,7 +1,7 @@
 {
     "info":  {
                  "_postman_id":  "8a2f0c31-9b7d-4a10-b6f2-0d3e6f7a1c22",
-                 "name":  "SAGO Minutas API Ã¢â‚¬â€ Fase 2",
+                 "name":  "SAGO Minutas API ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Fase 2",
                  "description":  "API de SAGO Minutas, Fase 2 (identidad + minutas + catalogos + metricas). Fuente de verdad: backend/openapi.yaml. La variable `token` es un Firebase ID token (user.getIdToken()), NO el idToken crudo de Google. `tokenOperador` es opcional y solo sirve para probar 403. Ejecutar newman desde la raiz del repo: `npx.cmd newman run backend/postman/SAGO.postman_collection.json`. Los fixtures se resuelven con la variable `fixturesDir`, relativa al directorio de ejecucion.",
                  "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
              },
@@ -1226,6 +1226,75 @@
                                                                                     "  pm.expect(body.porEstatus).to.be.an(\u0027array\u0027).with.lengthOf(3);",
                                                                                     "  pm.expect(body.porCliente).to.be.an(\u0027array\u0027);",
                                                                                     "  pm.expect(body.porDia).to.be.an(\u0027array\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Eventos",
+                     "item":  [
+                                  {
+                                      "name":  "GET /api/v1/eventos",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/eventos?limit=5",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "eventos"
+                                                                           ],
+                                                                  "query":  [
+                                                                                {
+                                                                                    "key":  "limit",
+                                                                                    "value":  "5"
+                                                                                }
+                                                                            ]
+                                                              },
+                                                      "description":  "Solo gerente. Lista los eventos de minutas (RabbitMQ o Firestore). Un operador recibe 403."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "const body = pm.response.json();",
+                                                                                    "pm.test(\u0027items con eventos\u0027, () =\u003e {",
+                                                                                    "  pm.expect(body.items).to.be.an(\u0027array\u0027);",
+                                                                                    "  pm.expect(body.meta.limit).to.be.a(\u0027number\u0027);",
+                                                                                    "  if (body.items.length \u003e 0) {",
+                                                                                    "    pm.expect([\u0027rabbitmq\u0027,\u0027firestore\u0027]).to.include(body.items[0].origen);",
+                                                                                    "    pm.expect([\u0027minuta.creada\u0027,\u0027minuta.autorizada\u0027,\u0027minuta.rechazada\u0027]).to.include(body.items[0].tipo);",
+                                                                                    "  }",
                                                                                     "});"
                                                                                 ]
                                                                    }

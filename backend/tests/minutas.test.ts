@@ -4,6 +4,11 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import type { TokenVerificado } from "../src/auth/auth.service";
 import type { EntradaResumen, GeneradorResumen } from "../src/config/gemini";
+import type {
+  PayloadEventoMinuta,
+  PublicadorEventos,
+  TipoEvento,
+} from "../src/eventos/evento.types";
 import { crearMiddlewareAuth, crearRequiereRol } from "../src/middlewares/auth";
 import { errorHandler } from "../src/middlewares/error";
 import {
@@ -186,6 +191,20 @@ function crearGeneradorFalso(opciones: { falla?: boolean; texto?: string } = {})
   return { generador, llamadas };
 }
 
+function crearPublicadorFalso() {
+  const eventos: Array<{
+    tipo: TipoEvento;
+    minutaId: string;
+    payload: PayloadEventoMinuta;
+  }> = [];
+  const publicador: PublicadorEventos = {
+    async publicar(tipo, minutaId, payload) {
+      eventos.push({ tipo, minutaId, payload });
+    },
+  };
+  return { publicador, eventos };
+}
+
 function crearUsuariosFalsos(rol: RolUsuario | undefined): UsuariosRepository {
   const perfil = { uid: "u1", email: "user@test.com", rol, activo: true };
   return {
@@ -213,9 +232,11 @@ interface OpcionesApp {
 function crearApp(opciones: OpcionesApp = {}) {
   const falso = crearRepoFalso(opciones.minutas);
   const subida = crearSubidorFalso();
+  const publicacion = crearPublicadorFalso();
   const service = crearMinutasService({
     repositorio: falso.repo,
     generador: opciones.generador,
+    publicador: publicacion.publicador,
     ahora: () => AHORA,
   });
   const controller = crearMinutasController({ service, subirFoto: subida.subidor });
@@ -232,7 +253,7 @@ function crearApp(opciones: OpcionesApp = {}) {
   app.use("/api/v1/minutas", router);
   app.use(errorHandler);
 
-  return { app, ...falso, ...subida };
+  return { app, ...falso, ...subida, ...publicacion };
 }
 
 describe("GET /api/v1/minutas", () => {
@@ -342,7 +363,7 @@ describe("POST /api/v1/minutas", () => {
   });
 
   it("operador crea minuta en Pendiente con campos compatibles", async () => {
-    const { app, escrituras } = crearApp();
+    const { app, escrituras, eventos } = crearApp();
     const res = await request(app).post("/api/v1/minutas").set(BEARER).send(CUERPO_VALIDO);
 
     expect(res.status).toBe(201);
@@ -357,6 +378,12 @@ describe("POST /api/v1/minutas", () => {
       vendedorNombre: "Bryan",
     });
     expect(escrituras.crear).toBe(1);
+    expect(eventos).toHaveLength(1);
+    expect(eventos[0]).toMatchObject({
+      tipo: "minuta.creada",
+      minutaId: res.body.minuta.id,
+      payload: { cliente: "Fersa", vendedor: "Bryan", estatus: "Pendiente" },
+    });
   });
 
   it("con idLocal el id de la minuta es ese idLocal y responde 201", async () => {
@@ -373,7 +400,7 @@ describe("POST /api/v1/minutas", () => {
   });
 
   it("repetir el mismo idLocal no duplica: responde 200 con la minuta existente", async () => {
-    const { app, docs, escrituras } = crearApp();
+    const { app, docs, escrituras, eventos } = crearApp();
     const cuerpo = { ...CUERPO_VALIDO, idLocal: "reintento-worker-0001" };
 
     const primera = await request(app).post("/api/v1/minutas").set(BEARER).send(cuerpo);
@@ -385,6 +412,9 @@ describe("POST /api/v1/minutas", () => {
     expect(segunda.body.minuta.createdAt).toBe(primera.body.minuta.createdAt);
     expect(escrituras.crear).toBe(1);
     expect(docs.size).toBe(1);
+    // El 200 idempotente no vuelve a publicar: se evita un evento duplicado.
+    expect(eventos).toHaveLength(1);
+    expect(eventos[0]?.tipo).toBe("minuta.creada");
   });
 
   it("idLocal invalido responde 400 y no escribe", async () => {
@@ -477,7 +507,7 @@ describe("PATCH /api/v1/minutas/:id/estatus", () => {
   });
 
   it("gerente autoriza una minuta Pendiente", async () => {
-    const { app, docs, escrituras } = crearApp({
+    const { app, docs, escrituras, eventos } = crearApp({
       minutas: [minutaBase("m1")],
       rol: "gerente",
     });
@@ -490,6 +520,31 @@ describe("PATCH /api/v1/minutas/:id/estatus", () => {
     expect(res.body.minuta.estatus).toBe("Autorizado");
     expect(docs.get("m1")?.estatus).toBe("Autorizado");
     expect(escrituras.estatus).toBe(1);
+    expect(eventos).toHaveLength(1);
+    expect(eventos[0]).toMatchObject({
+      tipo: "minuta.autorizada",
+      minutaId: "m1",
+      payload: { estatus: "Autorizado" },
+    });
+  });
+
+  it("gerente rechaza y publica minuta.rechazada una sola vez", async () => {
+    const { app, eventos } = crearApp({
+      minutas: [minutaBase("m1")],
+      rol: "gerente",
+    });
+    const res = await request(app)
+      .patch("/api/v1/minutas/m1/estatus")
+      .set(BEARER)
+      .send({ estatus: "Rechazado" });
+
+    expect(res.status).toBe(200);
+    expect(eventos).toHaveLength(1);
+    expect(eventos[0]).toMatchObject({
+      tipo: "minuta.rechazada",
+      minutaId: "m1",
+      payload: { estatus: "Rechazado" },
+    });
   });
 
   it("minuta ya resuelta responde 409 CONFLICT", async () => {

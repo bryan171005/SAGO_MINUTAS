@@ -5,6 +5,7 @@ import { authRouter } from "./auth/auth.routes";
 import { clientesRouter } from "./clientes/clientes.routes";
 import { corsOptions } from "./config/cors";
 import { docsRouter, openapiJson } from "./config/swagger";
+import { eventosRouter } from "./eventos/eventos.routes";
 import { errorHandler, notFound } from "./middlewares/error";
 import { metricasRouter } from "./metricas/metricas.routes";
 import { minutasRouter } from "./minutas/minutas.routes";
@@ -26,6 +27,7 @@ export function createApp(): Express {
   app.use("/api/v1/clientes", clientesRouter);
   app.use("/api/v1/usuarios", usuariosCatalogoRouter);
   app.use("/api/v1/metricas", metricasRouter);
+  app.use("/api/v1/eventos", eventosRouter);
 
   app.use(notFound);
   app.use(errorHandler);
