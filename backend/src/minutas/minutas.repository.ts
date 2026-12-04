@@ -5,6 +5,7 @@ import {
   serializarCambioEstatus,
   serializarFotoUrl,
   serializarMinuta,
+  serializarResumenIA,
 } from "./minuta.adapter";
 import {
   ConflictoTransicionError,
@@ -96,6 +97,22 @@ export function crearMinutasRepository(): MinutasRepository {
         }
 
         const cambios = serializarFotoUrl(fotoUrl, ahora);
+        transaccion.update(referencia, cambios);
+        return normalizarMinuta(documento.id, { ...(documento.data() ?? {}), ...cambios });
+      });
+    },
+
+    async guardarResumenIA(id, resumen, modelo, ahora) {
+      const db = getDb();
+      const referencia = db.collection(COLECCION_MINUTAS).doc(id);
+
+      return db.runTransaction(async (transaccion) => {
+        const documento = await transaccion.get(referencia);
+        if (!documento.exists) {
+          return null;
+        }
+
+        const cambios = serializarResumenIA(resumen, modelo, ahora);
         transaccion.update(referencia, cambios);
         return normalizarMinuta(documento.id, { ...(documento.data() ?? {}), ...cambios });
       });

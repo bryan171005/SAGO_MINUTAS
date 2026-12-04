@@ -10,7 +10,8 @@ export type CodigoError =
   | "UNSUPPORTED_MEDIA_TYPE"
   | "INTERNAL_ERROR"
   | "NOT_IMPLEMENTED"
-  | "PAYLOAD_TOO_LARGE";
+  | "PAYLOAD_TOO_LARGE"
+  | "AI_UNAVAILABLE";
 
 export class HttpError extends Error {
   readonly status: number;

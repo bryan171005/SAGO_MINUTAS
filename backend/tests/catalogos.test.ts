@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import type { Express } from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
@@ -539,6 +539,9 @@ function minutaBase(id: string, cambios: Partial<Minuta> = {}): Minuta {
     ubicacion: null,
     createdAt: AHORA,
     updatedAt: AHORA,
+    resumenIA: null,
+    resumenIAAt: null,
+    resumenIAModelo: null,
     ...cambios,
   };
 }
@@ -558,6 +561,9 @@ function crearMinutasRepoFalso(minutas: Minuta[] = []): MinutasRepository {
       return null;
     },
     async guardarFotoUrl() {
+      return null;
+    },
+    async guardarResumenIA() {
       return null;
     },
   };
@@ -733,3 +739,5 @@ describe("funciones puras de compatibilidad y metricas", () => {
     ]);
   });
 });
+
+

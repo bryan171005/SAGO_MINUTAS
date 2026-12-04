@@ -1,4 +1,4 @@
-services:
+﻿services:
   - type: web
     name: sago-api
     runtime: docker
@@ -19,3 +19,21 @@ services:
         sync: false
       - key: ADMIN_EMAILS
         sync: false
+      # Fase 5 (WP20): IA Gemini. Configurar el valor real solo en Render (no en git).
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_TIMEOUT_MS
+        value: "15000"
+      # Fase 5 (WP20/WP22): colas. RABBITMQ_URL es secreto (sync:false).
+      - key: EVENTOS_MODO
+        value: firestore
+      - key: RABBITMQ_URL
+        sync: false
+      - key: RABBITMQ_EXCHANGE
+        value: sago.eventos
+      - key: RABBITMQ_QUEUE
+        value: sago.minutas.eventos
+      - key: SAGO_CONSUMER
+        value: "on"

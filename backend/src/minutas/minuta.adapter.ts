@@ -142,6 +142,10 @@ export function normalizarMinuta(id: string, datos: Datos): Minuta {
     ubicacion: normalizarUbicacion(datos),
     createdAt: texto(datos.createdAt) ?? texto(datos.fecha) ?? "",
     updatedAt: texto(datos.updatedAt) ?? texto(datos.createdAt) ?? "",
+    // Compatibilidad: documentos previos a Fase 5 no tienen resumen.
+    resumenIA: texto(datos.resumenIA) ?? null,
+    resumenIAAt: texto(datos.resumenIAAt) ?? null,
+    resumenIAModelo: texto(datos.resumenIAModelo) ?? null,
   };
 }
 
@@ -203,4 +207,8 @@ export function serializarCambioEstatus(estatus: EstatusMinuta, ahora: string): 
 
 export function serializarFotoUrl(fotoUrl: string, ahora: string): Datos {
   return { fotoUrl, updatedAt: ahora };
+}
+
+export function serializarResumenIA(resumen: string, modelo: string, ahora: string): Datos {
+  return { resumenIA: resumen, resumenIAAt: ahora, resumenIAModelo: modelo, updatedAt: ahora };
 }

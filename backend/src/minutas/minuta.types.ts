@@ -33,6 +33,10 @@ export interface Minuta {
   ubicacion: UbicacionMinuta | null;
   createdAt: string;
   updatedAt: string;
+  /** Resumen generado por IA (Gemini). `null` mientras no se haya solicitado. */
+  resumenIA: string | null;
+  resumenIAAt: string | null;
+  resumenIAModelo: string | null;
 }
 
 export interface DatosNuevaMinuta {
@@ -115,4 +119,5 @@ export interface MinutasRepository {
   listar(): Promise<Minuta[]>;
   actualizarEstatus(id: string, estatus: EstatusMinuta, ahora: string): Promise<Minuta | null>;
   guardarFotoUrl(id: string, fotoUrl: string, ahora: string): Promise<Minuta | null>;
+  guardarResumenIA(id: string, resumen: string, modelo: string, ahora: string): Promise<Minuta | null>;
 }

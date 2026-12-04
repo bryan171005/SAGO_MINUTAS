@@ -59,6 +59,9 @@ function minutaBase(id: string, cambios: Partial<Minuta> = {}): Minuta {
     ubicacion: null,
     createdAt: AHORA,
     updatedAt: AHORA,
+    resumenIA: null,
+    resumenIAAt: null,
+    resumenIAModelo: null,
     ...cambios,
   };
 }
@@ -80,7 +83,7 @@ const CUERPO_VALIDO = {
 /** Repositorio en memoria: simula la transaccion y cuenta escrituras. */
 function crearRepoFalso(inicial: Minuta[] = []) {
   const docs = new Map(inicial.map((minuta) => [minuta.id, { ...minuta }]));
-  const escrituras = { crear: 0, estatus: 0, foto: 0 };
+  const escrituras = { crear: 0, estatus: 0, foto: 0, resumen: 0 };
   let contador = 0;
   let conflictoConcurrente = false;
 
@@ -125,6 +128,22 @@ function crearRepoFalso(inicial: Minuta[] = []) {
       }
       escrituras.foto += 1;
       const actualizada = { ...actual, fotoUrl, updatedAt: ahora };
+      docs.set(id, actualizada);
+      return actualizada;
+    },
+    async guardarResumenIA(id, resumen, modelo, ahora) {
+      const actual = docs.get(id);
+      if (!actual) {
+        return null;
+      }
+      escrituras.resumen += 1;
+      const actualizada = {
+        ...actual,
+        resumenIA: resumen,
+        resumenIAAt: ahora,
+        resumenIAModelo: modelo,
+        updatedAt: ahora,
+      };
       docs.set(id, actualizada);
       return actualizada;
     },
