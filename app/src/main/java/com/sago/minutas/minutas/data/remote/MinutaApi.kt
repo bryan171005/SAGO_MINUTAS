@@ -4,6 +4,7 @@ import com.sago.minutas.minutas.data.remote.dto.CambioEstatusDto
 import com.sago.minutas.minutas.data.remote.dto.ListaMinutasDto
 import com.sago.minutas.minutas.data.remote.dto.MinutaEnvelope
 import com.sago.minutas.minutas.data.remote.dto.NuevaMinutaDto
+import com.sago.minutas.minutas.data.remote.dto.ResumenRequestDto
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.Response
@@ -47,5 +48,11 @@ interface MinutaApi {
     suspend fun subirFoto(
         @Path("id") id: String,
         @Part foto: MultipartBody.Part,
+    ): Response<MinutaEnvelope>
+
+    @POST("minutas/{id}/resumen")
+    suspend fun generarResumen(
+        @Path("id") id: String,
+        @Body body: ResumenRequestDto,
     ): Response<MinutaEnvelope>
 }

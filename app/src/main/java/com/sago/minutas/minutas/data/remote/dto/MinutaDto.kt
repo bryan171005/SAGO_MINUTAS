@@ -22,6 +22,8 @@ data class MinutaDto(
     val ubicacion: UbicacionDto?,
     val createdAt: String?,
     val updatedAt: String?,
+    val resumenIA: String? = null,
+    val resumenIAAt: String? = null,
 )
 
 fun MinutaDto.toDomain(): Minuta = Minuta(
@@ -42,4 +44,6 @@ fun MinutaDto.toDomain(): Minuta = Minuta(
     ubicacion = ubicacion?.toDomain(),
     createdAt = createdAt,
     updatedAt = updatedAt,
+    resumenIA = resumenIA,
+    resumenIAAt = resumenIAAt,
 )

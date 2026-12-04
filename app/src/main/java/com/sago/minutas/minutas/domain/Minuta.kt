@@ -26,4 +26,8 @@ data class Minuta(
     val fotoLocal: String? = null,
     /** `true` mientras la foto local existe pero aun no se ha subido al servidor. */
     val fotoPendiente: Boolean = false,
+    /** Resumen generado por Gemini; `null` mientras no se haya solicitado (WP23). */
+    val resumenIA: String? = null,
+    /** Momento ISO en que se genero [resumenIA]. */
+    val resumenIAAt: String? = null,
 )

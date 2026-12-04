@@ -82,6 +82,10 @@ interface MinutaDao {
     @Query("UPDATE minutas SET fotoLocal = :ruta, fotoPendiente = 1, errorSync = NULL WHERE id = :id")
     suspend fun registrarFotoLocal(id: String, ruta: String)
 
+    /** Guarda el resumen IA que devolvio la API (WP23). */
+    @Query("UPDATE minutas SET resumenIA = :resumen, resumenIAAt = :resumenAt WHERE id = :id")
+    suspend fun guardarResumen(id: String, resumen: String?, resumenAt: String?)
+
     /** Filas ya sincronizadas cuya foto aun no esta en el servidor (WP18). */
     @Query(
         "SELECT * FROM minutas WHERE pendienteSync = 0 AND fotoPendiente = 1 " +

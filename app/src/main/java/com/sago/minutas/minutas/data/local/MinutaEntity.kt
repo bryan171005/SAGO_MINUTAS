@@ -43,4 +43,7 @@ data class MinutaEntity(
     val fotoPendiente: Boolean = false,
     val intentosSync: Int = 0,
     val errorSync: String? = null,
+    /** Resumen generado por IA (WP23); columnas agregadas en la version 3. */
+    val resumenIA: String? = null,
+    val resumenIAAt: String? = null,
 )
