@@ -373,8 +373,9 @@ from the API in parallel, keeping pending rows untouched.
   although WP7/WP8 reached `CopiaHugo` directly and were later pulled into `sagochapu`.
 - Full WP ownership and merge details remain in `docs/FASE_2_PLAN.md` §3.
 - Fase 4 commits on `CopiaHugo` (pushed to `origin/CopiaHugo`): `16356` (F4.0 base, A1, A2),
-  `235d7` (A3 evidence), `4f8c1` (WP15 Room). The git branch name is **`CopiaHugo`** (capitalised);
-  there is no lowercase `copiahugo` branch.
+  `235d7` (A3 evidence), `4f8c1` (WP15 Room), `46013` (WP16 + WP14 from `sagochapu`), `f708a`
+  (fix de compilación y `AGENTS.md`), `0d961` (WP17 backend `idLocal`) and `aee76` (WP17 Android).
+  The git branch name is **`CopiaHugo`** (capitalised); there is no lowercase `copiahugo` branch.
 - The evidence index in `docs/evidencias/fase-3/README.md` lists the WP13 screenshots
   (`wp13-01-login.png`, `wp13-02-bandeja.png`, `wp13-03-autorizada.png`).
 - `.idea/misc.xml` is still modified locally and is **never** committed (see rule 5 below).
