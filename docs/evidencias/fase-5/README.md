@@ -54,7 +54,7 @@ marca como **pendiente de deploy**; no se rellena con suposiciones.
 
 | Evidencia | Archivo | Qué demuestra |
 |---|---|---|
-| Documento | `../AI_USAGE.md` | Política, casos reales con commit, sección Gemini y errores detectados |
+| Documento | `../../AI_USAGE.md` | Política, casos reales con commit, sección Gemini y errores detectados |
 
 ### WP26 — QA y contrato
 
@@ -62,7 +62,7 @@ marca como **pendiente de deploy**; no se rellena con suposiciones.
 |---|---|---|
 | Verificación completa | `tests.txt` | Android, backend y web ejecutados al cierre (fecha y salidas resumidas) |
 | Snapshot OpenAPI | `../fase-2/api/openapi.json` | `0.5.0-fase5`, 14 paths, regenerado desde `/openapi.json` local |
-| Colección Postman | `../../backend/postman/SAGO.postman_collection.json` | 29 requests, incluye `POST …/resumen`, `GET /eventos` y el negativo `403` de operador |
+| Colección Postman | `../../../backend/postman/SAGO.postman_collection.json` | 29 requests, incluye `POST …/resumen`, `GET /eventos` y el negativo `403` de operador |
 | newman contra Render | — | **Pendiente:** Render no expone los endpoints de Fase 5; ejecutarlo antes del cierre definitivo |
 
 ## 2. Qué está verificado y qué no
