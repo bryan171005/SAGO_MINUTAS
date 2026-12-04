@@ -352,6 +352,17 @@ en el navegador y la miniatura en la lista tras reiniciar la app.
 **Criterio de aceptación (rúbrica):** apagar datos, crear 2 minutas, cerrar la app, abrirla, reactivar
 red y ver las 2 minutas en la API/Firestore **con foto**.
 
+**Estado 2026-12-04 — completado.** Demo real en `Pixel_10` (API 37) con el APK de WP18
+(`adb install -r`): «WP19 Demo C SinFoto» (12:50) y «WP19 Demo D Con Foto» (13:00) creadas sin red
+(sin `POST`), reinicio con `force-stop` sin red y sincronización automática al volver la red
+(`POST /minutas` → `201`, `POST /minutas/{id}/foto` → `200`, `Worker result SUCCESS`). Verificado en
+`GET /minutas` y en Firestore; `fotoUrl` → `200 image/jpeg` (30 362 B). Ficha en
+`docs/evidencias/fase-4/wp19-demo.md`, índice en `docs/evidencias/fase-4/README.md` y salida en
+`wp19-verificacion.txt`, `wp19-sync-log.txt` y `wp19-tests.txt`. Desviación honesta: el catálogo
+`GET /clientes` no está cacheado, así que entre las dos creaciones se restableció la red un momento
+(eso sincronizó C antes del reinicio); el caso de dos pendientes simultáneas está cubierto por
+`SincronizadorPendientesTest`. La etiqueta `v0.4.0-fase4` queda pendiente de confirmación.
+
 ---
 
 ## 5. Orden, dependencias y tamaño
@@ -384,8 +395,11 @@ Rama sugerida: `feature/android-room` (la rúbrica la nombra como ejemplo), con 
 - [x] Cuatro comandos de verificación en verde (`assembleDebug`, `testDebugUnitTest`, `lintDebug`,
       `connectedDebugAndroidTest`): 61 unitarias en 16 clases, 31 instrumentadas en 8 clases,
       lint 0 errores / 36 warnings (2026-12-03).
-- [x] Evidencias en `docs/evidencias/fase-4/` con capturas reales: `wp17-sincronizacion.md`,
-      `sync-modo-avion.txt`, `wp17-0*.png`, `wp18-foto.md`, `wp18-sync-log.txt` y `wp18-0*.png`.
+- [x] Evidencias en `docs/evidencias/fase-4/` con capturas reales: `README.md`, `wp17-sincronizacion.md`,
+      `sync-modo-avion.txt`, `wp17-0*.png`, `wp18-foto.md`, `wp18-sync-log.txt`, `wp18-0*.png`,
+      `wp19-demo.md`, `wp19-sync-log.txt`, `wp19-verificacion.txt`, `wp19-tests.txt` y `wp19-0*.png`.
+- [x] Demo final (2026-12-04): dos minutas creadas sin red (una con foto), reinicio sin red y
+      sincronización automática verificada en `GET /minutas` y Firestore.
 
 ---
 

@@ -1,0 +1,34 @@
+﻿SAGO Minutas - verificacion WP19 (2026-12-04, hora local UTC-6)
+Backend: https://sago-api.onrender.com (Render, commit 0d961)
+Cuenta: bryan171005@gmail.com (operador)
+
+Las peticiones se hicieron con un ID token de la sesion; el token no se guarda.
+
+GET /minutas?page=1&limit=100 -> 200; total=22
+Filas WP19 en la cuenta: 5
+  id=7677ec33-0206-49db-a962-b6ec1a1e8a2f
+    cliente=Fersa vendedor=bryan171005 fecha=04/12/2026 hora=12:50:00
+    detalles=WP19 Demo C SinFoto estatus=Pendiente fotoUrl=False
+  id=942c40b1-87de-47a4-ac77-192f51c04f6c
+    cliente=Fersa vendedor=bryan171005 fecha=04/12/2026 hora=12:30:00
+    detalles=WP19 Demo A estatus=Pendiente fotoUrl=False
+  id=b03ba9b8-9126-4c85-a86c-c9d3f7805989
+    cliente=Fersa vendedor=bryan171005 fecha=04/12/2026 hora=13:00:00
+    detalles=WP19 Demo D Con Foto estatus=Pendiente fotoUrl=True
+  id=d6703202-5a38-4537-bbca-f36b45bf75a6
+    cliente=Fersa vendedor=bryan171005 fecha=04/12/2026 hora=12:40:00
+    detalles=WP19 Demo B Con Foto estatus=Pendiente fotoUrl=True
+  id=706dd0cf-c1c6-465d-ad86-ec270cae92d1
+    cliente=Fersa vendedor=bryan171005 fecha=01/12/2026 hora=12:05:00
+    detalles=WP19 Demo Sin Foto estatus=Pendiente fotoUrl=False
+
+Minutas del ciclo final (creadas sin red y sincronizadas despues):
+  GET /minutas/7677ec33-0206-49db-a962-b6ec1a1e8a2f -> 200
+    detalles=WP19 Demo C SinFoto fecha=04/12/2026 hora=12:50:00 estatus=Pendiente createdAt=2026-12-04T07:39:19.720Z
+    fotoUrl = null (minuta sin foto)
+  GET /minutas/b03ba9b8-9126-4c85-a86c-c9d3f7805989 -> 200
+    detalles=WP19 Demo D Con Foto fecha=04/12/2026 hora=13:00:00 estatus=Pendiente createdAt=2026-12-04T07:41:22.730Z
+    GET fotoUrl -> 200 image/jpeg bytes=30362
+=== Firestore (solo lectura, service account fuera del repo) ===
+7677ec33-0206-49db-a962-b6ec1a1e8a2f cliente=Fersa vendedor=bryan171005 fecha=04/12/2026 hora=12:50:00 estatus=Pendiente fotoUrl=false idLocal=(sin idLocal)
+b03ba9b8-9126-4c85-a86c-c9d3f7805989 cliente=Fersa vendedor=bryan171005 fecha=04/12/2026 hora=13:00:00 estatus=Pendiente fotoUrl=true idLocal=(sin idLocal)

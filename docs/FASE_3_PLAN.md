@@ -905,8 +905,8 @@ Render con los dos roles.
 Verificado en esta máquina el 2026-12-02: `assembleDebug` ✅, `assembleDebugAndroidTest` ✅,
 `testDebugUnitTest` (28 tests, 0 fallos) ✅ y `lintDebug` (0 errores, 34 warnings) ✅. Detalle en
 `evidencias/fase-3/wp13-build-fix.txt`. Los cuatro
-puntos del Checkpoint 3 siguen **sin marcar**: requieren ejecutar la app contra Render con los dos
-roles y eso no se hizo en esta sesión.
+puntos del Checkpoint 3 se cerraron después con las verificaciones de runtime A2 (gerente,
+2026-12-02) y A3 (operador + `403`, 2026-12-03); ver «Checkpoint 3» más abajo.
 
 ---
 
@@ -1023,10 +1023,11 @@ en el back stack.
 - [x] `ClienteDropdown` sale de `GET /clientes`, no de una lista hardcodeada. Verificado en runtime
   el 2026-12-02: al abrir el campo aparecen los clientes reales (`Fersa`, `Setramex Transportes`).
 
-**Estado 2026-12-02:** el código de los cuatro puntos existe y compila, y `ClienteDropdown` consume
-`ClienteListViewModel` → `GetClientesUseCase` (sin listas hardcodeadas), pero **ninguno se ha
-verificado en runtime** contra Render con los dos roles: el emulador se apagó y esta sesión solo
-cubrió compilación, tests JVM y lint. Por eso los cuatro siguen sin marcar.
+**Estado 2026-12-02 (superado):** el código de los cuatro puntos existe y compila, y `ClienteDropdown` consume
+`ClienteListViewModel` → `GetClientesUseCase` (sin listas hardcodeadas), pero **ninguno se había
+verificado en runtime** contra Render con los dos roles: el emulador se apagó y esa sesión solo
+cubrió compilación, tests JVM y lint. A2 (gerente, 2026-12-02) y A3 (operador, 2026-12-03) cerraron
+los cuatro puntos después; ver «Checkpoint 3».
 
 **Estado 2026-12-03 (A1 de Fase 4):** `connectedDebugAndroidTest` ya se ejecutó completo en
 `Pixel_10` (API 37): **9 tests en 3 clases, 0 fallos** (`evidencias/fase-3/androidtest-9-9.txt`). Al

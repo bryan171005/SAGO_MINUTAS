@@ -1,0 +1,6 @@
+﻿12-04 01:41:22.365 19564 19564 D WM-WorkerWrapper: Starting work for com.sago.minutas.minutas.data.sync.SyncPendientesWorker
+12-04 01:41:22.436 19564 19642 I okhttp.OkHttpClient: --> POST https://sago-api.onrender.com/api/v1/minutas
+12-04 01:41:23.160 19564 19642 I okhttp.OkHttpClient: <-- 201 https://sago-api.onrender.com/api/v1/minutas (723ms)
+12-04 01:41:23.198 19564 19642 I okhttp.OkHttpClient: --> POST https://sago-api.onrender.com/api/v1/minutas/b03ba9b8-9126-4c85-a86c-c9d3f7805989/foto
+12-04 01:41:24.083 19564 19642 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/minutas/b03ba9b8-9126-4c85-a86c-c9d3f7805989/foto (880ms)
+12-04 01:41:24.153 19564 19589 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=704eaa54-7839-4eda-8f49-e8ae2547ffe4, class=com.sago.minutas.minutas.data.sync.SyncPendientesWorker, tags={ com.sago.minutas.minutas.data.sync.SyncPendientesWorker } ]

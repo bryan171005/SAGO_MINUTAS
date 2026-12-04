@@ -7,19 +7,21 @@ standalone React/Vite admin dashboard in `app/web`. A Node/TypeScript REST API n
 
 `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` is the overall roadmap and scoring plan — it describes the
 **target**, not always the current code. Fase 2 is closed. Fase 3 is in its closing stretch (WP14
-pending). **The current phase is Fase 4** (offline + Room + foto): read `docs/FASE_4_PLAN.md` for the
-F4.0 → WP15 → WP16 → WP17 → WP18 → WP19 roadmap. Read `docs/FASE_3_PLAN.md` for WP11–WP14 and
-`docs/evidencias/fase-3/README.md` for what was actually verified.
+pending). **Fase 4 is complete** (offline + Room + foto): F4.0 and WP15–WP19 are done and verified;
+read `docs/FASE_4_PLAN.md` and `docs/evidencias/fase-4/README.md`. Read `docs/FASE_3_PLAN.md` for
+WP11–WP14 and `docs/evidencias/fase-3/README.md` for what was actually verified.
 
-**Last verified against the repo:** 2026-12-04 (branch `CopiaHugo`; WP17 and WP18 verified
+**Last verified against the repo:** 2026-12-04 (branch `CopiaHugo`; WP17, WP18 and WP19 verified
 end-to-end on `Pixel_10` with backend `0d961` deployed in Render; see
-`docs/evidencias/fase-4/wp17-sincronizacion.md` and `docs/evidencias/fase-4/wp18-foto.md`).
+`docs/evidencias/fase-4/wp17-sincronizacion.md`, `wp18-foto.md` and `wp19-demo.md`).
 Check `git log -1` for the current HEAD, since this file is versioned too. Recent history: on
 2026-11-30 `migrar:apply` ran and the Postman collection passed against Render; on 2026-12-01
 `storage.rules`, `firestore.rules` and indexes were deployed, tag `v0.3.0-fase2` was created, and WP10
 was merged from `sagochapu` (`6cd4e`). On 2026-12-02 WP13 arrived from `sagochapu` (tip `014f1`,
 which did not compile and was fixed here). On 2026-12-02/03 the Fase 4 entry work (F4.0 A1–A3) was
-verified on the emulator against Render, and WP15 (Room) was added.
+verified on the emulator against Render, and WP15 (Room) was added. On 2026-12-04 WP19 closed Fase 4
+with the airplane-mode demo (two minutas created offline, one with photo, restart without network and
+automatic sync verified in the API and Firestore).
 
 ## Phase status
 
@@ -29,7 +31,7 @@ verified on the emulator against Render, and WP15 (Room) was added.
 | Fase 1 — API base + Google auth + Swagger + deploy | **Done**, tag `v0.2.0-fase1` on `a98bf` | `docs/FASE_1_PLAN.md`, `docs/API_CONTRACT.md`, `docs/EVIDENCIAS.md` |
 | Fase 2 — business API + secure Firestore | **Done**, tag `v0.3.0-fase2`: WP6–WP9 + audit fixes, `migrar:apply`, QA newman 24/24, `storage.rules` y `firestore.rules`/índices desplegados (cliente directo `403`). Nota: capturas de consola y reviews formales pendientes | `docs/FASE_2_PLAN.md`, `docs/MODELO_DATOS.md`, `docs/evidencias/fase-2/README.md` |
 | Fase 3 — Android refactor | **Closing (WP14 pending)**. Verified on the emulator against Render: gerente (A2) and operador + `403` (A3), see `docs/evidencias/fase-3/`. Previous status: WP10–WP13 delivered (WP13 arrived from `sagochapu`/`CopiaHugo` at tip `014f1` on 2026-12-02): Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential Manager, Firebase Auth, `auth/` flow, minutas CRUD (`listar`, `obtener`, `crear`, `cambiarEstatus`, `subirFoto`), `clientes` catálogo + `ClienteDropdown`, navegación por rol (operador → lista, gerente → bandeja `Pendiente`), detalle de minuta con subida de foto, y el `minutascreen.kt` legacy con Firestore **eliminado**. Ojo: `014f1` **no compilaba**; se corrigió el 2026-12-02 (imports `LaunchedEffect`/`height`, `LocalActivity`, `RequestBody` y el fake del test Compose) y se verificó en esta máquina: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (28 tests, 0 fallos) y `lintDebug` (0 errores, 34 warnings) en verde. WP14 (DoD final, más tests de UI Compose y ejecutar el test instrumentado nuevo) pending | `docs/FASE_3_PLAN.md`, `docs/evidencias/fase-3/README.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
-| Fase 4 — offline + Room + foto | **In progress**. Done: F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`) y **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red) y **WP18** (foto real offline + Coil 3.4.0; verificado el 2026-12-04: dos minutas creadas sin red con foto y sin `POST`, subida automática al volver la red con `fotoUrl` `200`, reinicio sin red con la foto local, captura con cámara y reintento visible). Pending: WP19 (demo y cierre) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/room-schema.md`, `docs/evidencias/fase-4/wp17-sincronizacion.md`, `docs/evidencias/fase-4/sync-modo-avion.txt`, `docs/evidencias/fase-4/wp17-errorsync.txt`, `docs/evidencias/fase-4/wp18-foto.md`, `docs/evidencias/fase-4/wp18-sync-log.txt`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
+| Fase 4 — offline + Room + foto | **Done** (tag `v0.4.0-fase4` pending user confirmation). F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`), **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red), **WP18** (foto real offline + Coil 3.4.0; verificado el 2026-12-04: dos minutas creadas sin red con foto y sin `POST`, subida automática al volver la red con `fotoUrl` `200`, reinicio sin red con la foto local, captura con cámara y reintento visible) y **WP19** (demo y cierre; verificado el 2026-12-04: C sin foto y D con foto creadas sin red, `force-stop` + reapertura sin red, sincronización automática con `POST` `201` + foto `200`, `GET /minutas` y Firestore, `fotoUrl` `200 image/jpeg`; desviación: el catálogo sin caché obliga a un instante de red entre las dos creaciones) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/README.md`, `docs/evidencias/fase-4/room-schema.md`, `wp16-offline.md`, `wp17-sincronizacion.md`, `sync-modo-avion.txt`, `wp17-errorsync.txt`, `wp18-foto.md`, `wp18-sync-log.txt`, `wp19-demo.md`, `wp19-verificacion.txt`, `wp19-sync-log.txt`, `wp19-tests.txt`, `wp19-0*.png`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
 | Fases 5–7 — extra, web, docs | Not started | `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 
 WP6–WP9 of `docs/FASE_2_PLAN.md` are implemented. WP6 adds
@@ -393,7 +395,9 @@ from the API in parallel, keeping pending rows untouched.
 - Full WP ownership and merge details remain in `docs/FASE_2_PLAN.md` §3.
 - Fase 4 commits on `CopiaHugo` (pushed to `origin/CopiaHugo`): `16356` (F4.0 base, A1, A2),
   `235d7` (A3 evidence), `4f8c1` (WP15 Room), `46013` (WP16 + WP14 from `sagochapu`), `f708a`
-  (fix de compilación y `AGENTS.md`), `0d961` (WP17 backend `idLocal`) and `aee76` (WP17 Android).
+  (fix de compilación y `AGENTS.md`), `0d961` (WP17 backend `idLocal`), `aee76` (WP17 Android) y
+  `6f56d` (WP18 foto + Coil), seguido del commit de cierre de WP19 (2026-12-04: demo, evidencias y
+  documentación).
   The git branch name is **`CopiaHugo`** (capitalised); there is no lowercase `copiahugo` branch.
 - The evidence index in `docs/evidencias/fase-3/README.md` lists the WP13 screenshots
   (`wp13-01-login.png`, `wp13-02-bandeja.png`, `wp13-03-autorizada.png`).

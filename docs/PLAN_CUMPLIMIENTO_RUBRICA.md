@@ -21,7 +21,7 @@ SAGO es una app Android (Kotlin + Jetpack Compose) para que operadores de una em
 | 9 | Código de Vestimenta | 5 | No depende del código | **0 / 5** |
 | | **Total estimado** | **100** | | **≈ 27.5 – 45 / 100** |
 
-**Puntos extra actuales:** Firestore NoSQL (+3) · Room (0) · Colas (0) · IA documentada (0) · CI/CD + traducciones (0) → **≈ 3 / 15**.
+**Puntos extra actuales:** Firestore NoSQL (+3) · Room (+3) · Colas (0) · IA documentada (0) · CI/CD + traducciones (0) → **≈ 6 / 15**.
 
 > **Conclusión:** hoy el proyecto está en ≈ 30–45/100. Para llegar a 115 hay que **construir el backend con Swagger, refactorizar la app a Screaming Architecture, autenticar con Google, persistir fotos, agregar Room/offline, colas, CI/CD, traducciones y rehacer el flujo de Git con ramas y PRs de los 3 integrantes**.
 
@@ -563,7 +563,8 @@ En GitHub → Settings → Rules/Branches:
 - [ ] Firestore NoSQL documentado (+3).
 - [ ] RabbitMQ con evento real productor → consumidor (+3).
 - [ ] `docs/AI_USAGE.md` con prompts y Gemini en producción (+3).
-- [ ] Room + WorkManager + demo offline (+3).
+- [x] Room + WorkManager + demo offline (+3). Verificado 2026-12-04:
+      `docs/evidencias/fase-4/wp19-demo.md`.
 - [ ] 3 workflows de GitHub Actions verdes **y** app en español/inglés con selector (+3).
 
 ### Calidad
