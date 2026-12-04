@@ -45,14 +45,26 @@ interface MinutaDao {
     @Query("SELECT id FROM minutas WHERE pendienteSync = 1")
     suspend fun idsPendientesDeSync(): List<String>
 
+    /** Pendientes que el sincronizador debe subir (excluye las que ya fallaron sin reintento). */
+    @Query("SELECT * FROM minutas WHERE pendienteSync = 1 AND errorSync IS NULL ORDER BY createdAt ASC")
+    suspend fun pendientesParaSincronizar(): List<MinutaEntity>
+
+    /** Rechazo no recuperable del servidor (4xx distinto de 401): la fila queda visible con el motivo. */
+    @Query("UPDATE minutas SET errorSync = :error, intentosSync = intentosSync + 1 WHERE id = :id")
+    suspend fun marcarError(id: String, error: String)
+
+    /** Reintento manual: las filas con error vuelven a la cola del sincronizador. */
+    @Query("UPDATE minutas SET errorSync = NULL WHERE pendienteSync = 1")
+    suspend fun limpiarErrores()
+
     /**
      * Marca la fila como ya confirmada por el servidor y copia los datos que
      * devolvio la API. Conserva la foto local y su flag.
      */
     @Query(
         "UPDATE minutas SET pendienteSync = 0, estatus = :estatus, fotoUrl = :fotoUrl, " +
-            "createdAt = :createdAt, updatedAt = :updatedAt, intentosSync = :intentosSync " +
-            "WHERE id = :id",
+            "createdAt = :createdAt, updatedAt = :updatedAt, intentosSync = :intentosSync, " +
+            "errorSync = NULL WHERE id = :id",
     )
     suspend fun marcarSincronizada(
         id: String,

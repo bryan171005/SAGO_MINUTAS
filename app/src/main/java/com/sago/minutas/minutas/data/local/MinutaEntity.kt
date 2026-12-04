@@ -42,4 +42,5 @@ data class MinutaEntity(
     val fotoLocal: String? = null,
     val fotoPendiente: Boolean = false,
     val intentosSync: Int = 0,
+    val errorSync: String? = null,
 )

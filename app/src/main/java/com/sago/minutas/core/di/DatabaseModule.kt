@@ -2,6 +2,7 @@ package com.sago.minutas.core.di
 
 import android.content.Context
 import androidx.room.Room
+import com.sago.minutas.minutas.data.local.MIGRACION_1_2
 import com.sago.minutas.minutas.data.local.MinutaDao
 import com.sago.minutas.minutas.data.local.SagoDatabase
 import dagger.Module
@@ -18,7 +19,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideSagoDatabase(@ApplicationContext context: Context): SagoDatabase =
-        Room.databaseBuilder(context, SagoDatabase::class.java, "sago.db").build()
+        Room.databaseBuilder(context, SagoDatabase::class.java, "sago.db")
+            .addMigrations(MIGRACION_1_2)
+            .build()
 
     @Provides
     fun provideMinutaDao(database: SagoDatabase): MinutaDao = database.minutaDao()

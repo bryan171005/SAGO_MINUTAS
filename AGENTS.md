@@ -11,7 +11,8 @@ pending). **The current phase is Fase 4** (offline + Room + foto): read `docs/FA
 F4.0 → WP15 → WP16 → WP17 → WP18 → WP19 roadmap. Read `docs/FASE_3_PLAN.md` for WP11–WP14 and
 `docs/evidencias/fase-3/README.md` for what was actually verified.
 
-**Last verified against the repo:** 2026-12-03 (branch `CopiaHugo`, HEAD `4f8c1` = WP15 base Room).
+**Last verified against the repo:** 2026-12-04 (branch `CopiaHugo`; WP17 verified end-to-end on
+`Pixel_10` with backend `0d961` deployed in Render; see `docs/evidencias/fase-4/wp17-sincronizacion.md`).
 Check `git log -1` for the current HEAD, since this file is versioned too. Recent history: on
 2026-11-30 `migrar:apply` ran and the Postman collection passed against Render; on 2026-12-01
 `storage.rules`, `firestore.rules` and indexes were deployed, tag `v0.3.0-fase2` was created, and WP10
@@ -27,7 +28,7 @@ verified on the emulator against Render, and WP15 (Room) was added.
 | Fase 1 — API base + Google auth + Swagger + deploy | **Done**, tag `v0.2.0-fase1` on `a98bf` | `docs/FASE_1_PLAN.md`, `docs/API_CONTRACT.md`, `docs/EVIDENCIAS.md` |
 | Fase 2 — business API + secure Firestore | **Done**, tag `v0.3.0-fase2`: WP6–WP9 + audit fixes, `migrar:apply`, QA newman 24/24, `storage.rules` y `firestore.rules`/índices desplegados (cliente directo `403`). Nota: capturas de consola y reviews formales pendientes | `docs/FASE_2_PLAN.md`, `docs/MODELO_DATOS.md`, `docs/evidencias/fase-2/README.md` |
 | Fase 3 — Android refactor | **Closing (WP14 pending)**. Verified on the emulator against Render: gerente (A2) and operador + `403` (A3), see `docs/evidencias/fase-3/`. Previous status: WP10–WP13 delivered (WP13 arrived from `sagochapu`/`CopiaHugo` at tip `014f1` on 2026-12-02): Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential Manager, Firebase Auth, `auth/` flow, minutas CRUD (`listar`, `obtener`, `crear`, `cambiarEstatus`, `subirFoto`), `clientes` catálogo + `ClienteDropdown`, navegación por rol (operador → lista, gerente → bandeja `Pendiente`), detalle de minuta con subida de foto, y el `minutascreen.kt` legacy con Firestore **eliminado**. Ojo: `014f1` **no compilaba**; se corrigió el 2026-12-02 (imports `LaunchedEffect`/`height`, `LocalActivity`, `RequestBody` y el fake del test Compose) y se verificó en esta máquina: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (28 tests, 0 fallos) y `lintDebug` (0 errores, 34 warnings) en verde. WP14 (DoD final, más tests de UI Compose y ejecutar el test instrumentado nuevo) pending | `docs/FASE_3_PLAN.md`, `docs/evidencias/fase-3/README.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
-| Fase 4 — offline + Room + foto | **In progress**. Done: F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime) and **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6). Pending: WP16 (UI local-first), WP17 (WorkManager + `idLocal`), WP18 (foto offline + Coil), WP19 (demo y cierre) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/room-schema.md`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
+| Fase 4 — offline + Room + foto | **In progress**. Done: F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`) y **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red). Pending: WP18 (foto offline + Coil), WP19 (demo y cierre) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/room-schema.md`, `docs/evidencias/fase-4/wp17-sincronizacion.md`, `docs/evidencias/fase-4/sync-modo-avion.txt`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
 | Fases 5–7 — extra, web, docs | Not started | `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 
 WP6–WP9 of `docs/FASE_2_PLAN.md` are implemented. WP6 adds
@@ -216,18 +217,19 @@ $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat lintDebug
 ```
 
-Android has **39 unit tests in 12 classes** under `app/src/test/` (verified 2026-12-03 with
-`testDebugUnitTest`, 0 failures; they include the auth, session, HTTP and `MimeFotoTest` suites).
+Android has **49 unit tests in 13 classes** under `app/src/test/` (verified 2026-12-04 with
+`testDebugUnitTest`, 0 failures; they include the auth, session, HTTP, repository and `MimeFotoTest`
+suites).
 
 Instrumented tests under `app/src/androidTest/` ran on `Pixel_10` (API 37):
 
-- `connectedDebugAndroidTest` full run: **9 tests in 3 classes, 0 failures** (A1, 2026-12-03,
-  `docs/evidencias/fase-3/androidtest-9-9.txt`). The classes are `DataStoreSessionManagerInstrumentedTest`
-  (real file-backed DataStore), `MinutaFormScreenTest` (Compose UI) and `ExampleInstrumentedTest`.
-- `MinutaDaoTest` (WP15, in-memory Room): **6/6 OK** (`docs/evidencias/fase-4/room-schema.md`).
-  It was run alone with `"-Pandroid.testInstrumentationRunnerArguments.class=..."`. The full
-  `connectedDebugAndroidTest` was **not** re-run after adding it, so the total with it is
-  unverified until that is done.
+- `connectedDebugAndroidTest` full run: **29 tests in 6 classes, 0 failures** (2026-12-04). The
+  classes are `DataStoreSessionManagerInstrumentedTest` (real file-backed DataStore),
+  `MinutaFormScreenTest` (Compose UI), `MinutaDaoTest` (in-memory Room, 6), `SincronizadorPendientesTest`
+  (6, Room + fake remote), `MinutaMigracionTest` (1, `MigrationTestHelper` v1→v2) and
+  `ExampleInstrumentedTest`.
+- Earlier runs: 9/9 on 2026-12-03 (`docs/evidencias/fase-3/androidtest-9-9.txt`) and `MinutaDaoTest`
+  6/6 alone (`docs/evidencias/fase-4/room-schema.md`).
 - Note: `connectedDebugAndroidTest` does **not** accept `--tests`; use the runner argument above.
 
 `lintDebug` passes with 0 errors / 34 warnings. There is no CI workflow yet; `.github/` only
@@ -252,22 +254,29 @@ Verified on 2026-11-20: `npm run lint` and `npm run build` pass.
 
 Web is still **pre-Fase 2/3** and talks to Firestore directly. Android is migrated to the API:
 `auth/` and all minuta screens use it (WP10, WP13), the legacy Firestore screen is gone, and Room
-exists (WP15) but **no screen reads it yet**: today the UI still reads from the API. WP16 switches
-the lists and detail to Room.
+(WP15) is now the source the lists and detail paint from (WP16): the UI shows Room first and refreshes
+from the API in parallel, keeping pending rows untouched.
 
 - Namespace and `applicationId` are `com.sago.minutas`, and the source tree follows it
   (`app/src/main/java/com/sago/minutas`). Source is split into feature packages (`auth/`, `core/`,
   `navigation/`) plus the legacy `uisago/screens/`.
-- `SagoApplication.kt` is `@HiltAndroidApp`; `MainActivity.kt` is a thin `@AndroidEntryPoint` host
-  that applies `SagoTheme` and `SagoNavHost`. Hilt/KSP, Retrofit/OkHttp/serialization, DataStore,
-  Credential Manager and Firebase Auth are wired. Room is wired (WP15): `minutas/data/local/`
+- `SagoApplication.kt` is `@HiltAndroidApp`, implements `Configuration.Provider` with
+  `HiltWorkerFactory` (WP17); `MainActivity.kt` is a thin `@AndroidEntryPoint` host that applies
+  `SagoTheme` and `SagoNavHost`. Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential
+  Manager, Firebase Auth and WorkManager are wired. Room is wired (WP15): `minutas/data/local/`
   holds `MinutaEntity` (table `minutas`, `id` = Firestore doc id, `pendienteSync` flag, `fotoLocal`,
-  `fotoPendiente`, `intentosSync`), `MinutaDao`, `SagoDatabase` (version 1, schema exported to
-  `app/schemas/`) and `MinutaMappers`; the database `sago.db` is provided by
-  `core/di/DatabaseModule.kt`. WorkManager/Coil/AppCompat are still pending (WP17/WP18).
+  `fotoPendiente`, `intentosSync`, `errorSync`), `MinutaDao`, `SagoDatabase` (version 2, schemas `1.json`
+  and `2.json` exported to `app/schemas/`) and `MinutaMappers`; the database `sago.db` is provided by
+  `core/di/DatabaseModule.kt`. Coil/AppCompat are still pending (WP18).
+- WP17 sync: `SincronizadorWorkManager` enqueues `SyncPendientesWorker` (unique work `sync-minutas`,
+  network required). `SincronizadorPendientes` posts each pending row with `idLocal` = row id; 201/200
+  mark it synced, network/5xx retry, 401 stops without loop, other 4xx set `errorSync`. Room is v2
+  (`errorSync`, `MIGRACION_1_2`). Backend `POST /minutas` with `idLocal` is idempotent (200 on repeat).
+- Offline gap: the client catalog (`GET /clientes`) is not cached, so creating a minuta without network
+  only works if the form was opened online in the same session.
 - Room rules: one table with a `pendienteSync` flag (not two lists). Any schema change needs a bump
   of `version` and a `Migration`; never edit `app/schemas/` by hand. The `id` of a local minuta is
-  the same id the server will store (`idLocal`, planned in WP17).
+  the same id the server stores (`idLocal`, implemented in WP17).
 - `auth/` flow: Credential Manager Google ID token → Firebase Auth → Firebase ID token →
   `POST /auth/google`; `LoginViewModel` exposes loading/success/error and `SessionViewModel` restores
   and observes the session. Logout clears DataStore, Firebase Auth and credential state.

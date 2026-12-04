@@ -17,9 +17,10 @@ data class NuevaMinutaDto(
     val latitud: Double? = null,
     val longitud: Double? = null,
     val ubicacionTexto: String? = null,
+    val idLocal: String? = null,
 )
 
-fun NuevaMinuta.toDto(vendedorId: String? = null): NuevaMinutaDto = NuevaMinutaDto(
+fun NuevaMinuta.toDto(vendedorId: String? = null, idLocal: String? = null): NuevaMinutaDto = NuevaMinutaDto(
     cliente = cliente,
     vendedor = vendedor,
     clienteId = clienteId,
@@ -31,6 +32,7 @@ fun NuevaMinuta.toDto(vendedorId: String? = null): NuevaMinutaDto = NuevaMinutaD
     latitud = latitud,
     longitud = longitud,
     ubicacionTexto = ubicacionTexto,
+    idLocal = idLocal,
 )
 
 private fun Actividades.toDto(): ActividadesDto = ActividadesDto(

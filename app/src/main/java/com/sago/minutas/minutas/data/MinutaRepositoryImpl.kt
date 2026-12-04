@@ -126,6 +126,7 @@ class MinutaRepositoryImpl @Inject constructor(
     }
 
     override suspend fun reintentarPendientes() {
+        minutaDao.limpiarErrores()
         sincronizador.reintentarPendientes()
     }
 

@@ -3,7 +3,7 @@ package com.sago.minutas.minutas.domain
 /**
  * Punto de entrada para subir las minutas locales pendientes.
  *
- * En WP16 la implementacion es un no-op; WP17 la conecta a WorkManager.
+ * La implementacion encola `SyncPendientesWorker` en WorkManager con restriccion de red.
  */
 interface Sincronizador {
 

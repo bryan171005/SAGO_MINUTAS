@@ -5,7 +5,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [MinutaEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class SagoDatabase : RoomDatabase() {

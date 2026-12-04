@@ -281,6 +281,16 @@ badge y **no** hay `POST` en el log.
 **Evidencia:** `docs/evidencias/fase-4/sync-modo-avion.txt` + capturas; `POST` duplicado a mano con
 `curl`/Postman mostrando que no duplica.
 
+**Estado (2026-12-04): completo.** Backend desplegado en Render (`0d961`): `201` la primera vez y
+`200` con el mismo `idLocal` sin duplicar. En el emulador se crearon B, C y D sin red (sin `POST`) y
+el worker las subió solo al volver la red con su `idLocal`; el reenvío manual devolvió `200` con una
+sola fila. Detalle en `docs/evidencias/fase-4/wp17-sincronizacion.md`.
+
+Desviación: en vez de `TestListenableWorkerBuilder` se prueban el `SincronizadorPendientes` completo
+(6 tests con Room en memoria y remoto fake) y la migración v1→v2 con `MigrationTestHelper`. En el
+dispositivo no se pudieron dejar 2 pendientes simultáneas porque el catálogo de clientes aún no se
+cachea (ver hallazgo en la evidencia); ese caso lo cubre el test instrumentado.
+
 ---
 
 ### WP18 — Foto real de evidencia + Coil (0.5 día)
@@ -347,14 +357,15 @@ Rama sugerida: `feature/android-room` (la rúbrica la nombra como ejemplo), con 
 
 ## 6. Checkpoint 4 — fin de Fase 4
 
-- [ ] Room persiste minutas y el esquema está exportado en `app/schemas/`.
-- [ ] Crear sin red deja la minuta en Room con "Sin sincronizar" y **sin** `POST` en el log.
-- [ ] Al recuperar red, `SyncPendientesWorker` sube las pendientes con el mismo `idLocal` y no duplica.
-- [ ] La foto se captura, se guarda, se sube y se ve con Coil en lista y detalle.
-- [ ] Reiniciar la app sin red sigue mostrando las minutas locales.
-- [ ] Cuatro comandos de verificación en verde (`assembleDebug`, `testDebugUnitTest`, `lintDebug`,
-      `connectedDebugAndroidTest`).
-- [ ] Evidencias en `docs/evidencias/fase-4/` con capturas reales (no simuladas).
+- [x] Room persiste minutas y el esquema está exportado en `app/schemas/` (`1.json` y `2.json`).
+- [x] Crear sin red deja la minuta en Room con "Sin sincronizar" y **sin** `POST` en el log.
+- [x] Al recuperar red, `SyncPendientesWorker` sube las pendientes con el mismo `idLocal` y no duplica.
+- [ ] La foto se captura, se guarda, se sube y se ve con Coil en lista y detalle. (WP18)
+- [x] Reiniciar la app sin red sigue mostrando las minutas locales.
+- [x] Cuatro comandos de verificación en verde (`assembleDebug`, `testDebugUnitTest`, `lintDebug`,
+      `connectedDebugAndroidTest`): 49 unitarias, 29 instrumentadas, lint 0 errores / 34 warnings.
+- [x] Evidencias en `docs/evidencias/fase-4/` con capturas reales: `wp17-sincronizacion.md`,
+      `sync-modo-avion.txt` y `wp17-0*.png`.
 
 ---
 

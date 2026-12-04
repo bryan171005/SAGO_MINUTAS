@@ -273,6 +273,24 @@ private class FakeMinutaDao : MinutaDao {
     override suspend fun pendientesDeSync(): List<MinutaEntity> =
         filas.value.values.filter { it.pendienteSync }.sortedBy { it.createdAt ?: "" }
 
+    override suspend fun pendientesParaSincronizar(): List<MinutaEntity> =
+        filas.value.values
+            .filter { it.pendienteSync && it.errorSync == null }
+            .sortedBy { it.createdAt ?: "" }
+
+    override suspend fun marcarError(id: String, error: String) {
+        val actual = filas.value[id] ?: return
+        filas.value = filas.value + (
+            id to actual.copy(errorSync = error, intentosSync = actual.intentosSync + 1)
+        )
+    }
+
+    override suspend fun limpiarErrores() {
+        filas.value = filas.value.mapValues { (_, fila) ->
+            if (fila.pendienteSync) fila.copy(errorSync = null) else fila
+        }
+    }
+
     override suspend fun marcarSincronizada(
         id: String,
         estatus: String,
@@ -290,6 +308,7 @@ private class FakeMinutaDao : MinutaDao {
                 createdAt = createdAt,
                 updatedAt = updatedAt,
                 intentosSync = intentosSync,
+                errorSync = null,
             )
         )
     }
