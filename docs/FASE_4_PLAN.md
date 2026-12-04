@@ -361,7 +361,8 @@ red y ver las 2 minutas en la API/Firestore **con foto**.
 `wp19-verificacion.txt`, `wp19-sync-log.txt` y `wp19-tests.txt`. Desviación honesta: el catálogo
 `GET /clientes` no está cacheado, así que entre las dos creaciones se restableció la red un momento
 (eso sincronizó C antes del reinicio); el caso de dos pendientes simultáneas está cubierto por
-`SincronizadorPendientesTest`. La etiqueta `v0.4.0-fase4` queda pendiente de confirmación.
+`SincronizadorPendientesTest`. La etiqueta `v0.4.0-fase4` se creó y se publicó en `origin` el
+2026-12-04 sobre el commit `c0e08`.
 
 ---
 

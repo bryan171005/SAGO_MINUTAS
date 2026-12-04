@@ -5,8 +5,8 @@
 **Cuenta de las pruebas:** `bryan171005@gmail.com` (`operador`).
 **Backend:** `https://sago-api.onrender.com` (Render, commit `0d961`).
 **Rama:** `CopiaHugo`.
-**Estado:** Fase 4 completa (F4.0, WP15–WP19). La etiqueta `v0.4.0-fase4` está pendiente de
-confirmación del usuario.
+**Estado:** Fase 4 completa (F4.0, WP15–WP19). La etiqueta `v0.4.0-fase4` está creada y publicada
+en `origin` sobre el commit `c0e08` (2026-12-04).
 
 Esta carpeta contiene evidencia **real y reproducible**. No se incluyen tokens, cabeceras
 `Authorization`, `logcat` crudo, credenciales ni capturas inventadas. Las lecturas de Firestore se

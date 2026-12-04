@@ -5,8 +5,8 @@
 **Cuenta:** `bryan171005@gmail.com` (`operador`).
 **Backend:** `https://sago-api.onrender.com` con el commit `0d961` desplegado en Render.
 **APK:** el de WP18 (commit `6f56d`), instalado con `adb install -r` para conservar los datos de la app.
-**Estado:** WP19 completo; demo real verificada end-to-end. La etiqueta `v0.4.0-fase4` queda pendiente
-de confirmación del usuario.
+**Estado:** WP19 completo; demo real verificada end-to-end. La etiqueta `v0.4.0-fase4` está creada y
+publicada en `origin` sobre el commit `c0e08`.
 
 ## 1. Guion de la demo (rúbrica)
 
@@ -129,7 +129,8 @@ fechada.
   una anterior del 01/12). No hay endpoint `DELETE`; se dejan como evidencia, igual que en WP17/WP18.
 - **Sesión:** se sembró en DataStore un ID token del service account (caducidad 1 h) para no depender
   del login de Google, ya verificado en `docs/evidencias/fase-3/`. El resto del flujo es el real.
-- **Etiqueta `v0.4.0-fase4`:** no se crea hasta que el usuario lo confirme.
+- **Etiqueta `v0.4.0-fase4`:** creada y publicada el 2026-12-04 sobre `c0e08`, con confirmación del
+  usuario.
 
 ## 7. Checkpoint 4
 
