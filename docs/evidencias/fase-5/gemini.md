@@ -28,8 +28,8 @@
 | `backend/src/minutas/minutas.routes.ts` | `POST /api/v1/minutas/:id/resumen` con `exigirRol("operador", "gerente")`. |
 | `backend/src/middlewares/error.ts` | Código de error `AI_UNAVAILABLE`. |
 | `backend/tests/minutas.test.ts` | 9 pruebas nuevas: 401, 400, éxito, caché, `forzar`, 404, fallo del generador, texto vacío y resumen previo. |
-| `backend/openapi.yaml` | Versión `0.4.0-fase5`, path `/api/v1/minutas/{id}/resumen`, esquemas `ResumenRequest`/`ResumenResponse`, campos nuevos en `Minuta` y respuesta `502 AIUnavailable`. |
-| `docs/evidencias/fase-2/api/openapi.json` | Regenerado desde la definición (`0.4.0-fase5`, 13 paths). |
+| `backend/openapi.yaml` | Versión final `0.5.0-fase5` (WP21 la dejó en `0.4.0-fase5`; WP22 añadió `/eventos`), path `/api/v1/minutas/{id}/resumen`, esquemas `ResumenRequest`/`ResumenResponse`, campos nuevos en `Minuta` y respuesta `502 AIUnavailable`. |
+| `docs/evidencias/fase-2/api/openapi.json` | Regenerado desde `/openapi.json` (versión final `0.5.0-fase5`, 14 paths). |
 | `backend/postman/SAGO.postman_collection.json` | Petición `POST /api/v1/minutas/{{minutaId}}/resumen` en la carpeta Minutas. |
 
 ## Verificación ejecutada

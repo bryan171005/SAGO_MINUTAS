@@ -10,7 +10,9 @@ standalone React/Vite admin dashboard in `app/web`. A Node/TypeScript REST API n
 pending). **Fase 4 is complete** (offline + Room + foto): F4.0 and WP15–WP19 are done and verified;
 read `docs/FASE_4_PLAN.md` and `docs/evidencias/fase-4/README.md`. Read `docs/FASE_3_PLAN.md` for
 WP11–WP14 and `docs/evidencias/fase-3/README.md` for what was actually verified. **Fase 5** (3rd
-party, IA y colas) has a written plan in `docs/FASE_5_PLAN.md` and is **not started** yet.
+party, IA y colas) is **in progress**: WP20–WP22 are implemented and tested in the backend (Gemini +
+RabbitMQ, by Jonathan) but **not deployed nor verified live**, and WP23 only has the Android data
+layer (DTO/domain/Room v3); read `docs/FASE_5_PLAN.md` and `docs/evidencias/fase-5/`.
 
 **Last verified against the repo:** 2026-12-04 (branch `CopiaHugo`; WP17, WP18 and WP19 verified
 end-to-end on `Pixel_10` with backend `0d961` deployed in Render; see
@@ -22,7 +24,9 @@ was merged from `sagochapu` (`6cd4e`). On 2026-12-02 WP13 arrived from `sagochap
 which did not compile and was fixed here). On 2026-12-02/03 the Fase 4 entry work (F4.0 A1–A3) was
 verified on the emulator against Render, and WP15 (Room) was added. On 2026-12-04 WP19 closed Fase 4
 with the airplane-mode demo (two minutas created offline, one with photo, restart without network and
-automatic sync verified in the API and Firestore).
+automatic sync verified in the API and Firestore). On the same day the five Fase 5 commits from
+`sagochapu` reached `CopiaHugo` (WP20–WP22 + Android data layer); they did not compile the test fakes
+and were fixed here, and Render was still serving `0.3.0-fase2` afterwards.
 
 ## Phase status
 
@@ -33,7 +37,7 @@ automatic sync verified in the API and Firestore).
 | Fase 2 — business API + secure Firestore | **Done**, tag `v0.3.0-fase2`: WP6–WP9 + audit fixes, `migrar:apply`, QA newman 24/24, `storage.rules` y `firestore.rules`/índices desplegados (cliente directo `403`). Nota: capturas de consola y reviews formales pendientes | `docs/FASE_2_PLAN.md`, `docs/MODELO_DATOS.md`, `docs/evidencias/fase-2/README.md` |
 | Fase 3 — Android refactor | **Closing (WP14 pending)**. Verified on the emulator against Render: gerente (A2) and operador + `403` (A3), see `docs/evidencias/fase-3/`. Previous status: WP10–WP13 delivered (WP13 arrived from `sagochapu`/`CopiaHugo` at tip `014f1` on 2026-12-02): Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential Manager, Firebase Auth, `auth/` flow, minutas CRUD (`listar`, `obtener`, `crear`, `cambiarEstatus`, `subirFoto`), `clientes` catálogo + `ClienteDropdown`, navegación por rol (operador → lista, gerente → bandeja `Pendiente`), detalle de minuta con subida de foto, y el `minutascreen.kt` legacy con Firestore **eliminado**. Ojo: `014f1` **no compilaba**; se corrigió el 2026-12-02 (imports `LaunchedEffect`/`height`, `LocalActivity`, `RequestBody` y el fake del test Compose) y se verificó en esta máquina: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (28 tests, 0 fallos) y `lintDebug` (0 errores, 34 warnings) en verde. WP14 (DoD final, más tests de UI Compose y ejecutar el test instrumentado nuevo) pending | `docs/FASE_3_PLAN.md`, `docs/evidencias/fase-3/README.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 | Fase 4 — offline + Room + foto | **Done** (tag `v0.4.0-fase4` on `c0e08`, pushed 2026-12-04). F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`), **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red), **WP18** (foto real offline + Coil 3.4.0; verificado el 2026-12-04: dos minutas creadas sin red con foto y sin `POST`, subida automática al volver la red con `fotoUrl` `200`, reinicio sin red con la foto local, captura con cámara y reintento visible) y **WP19** (demo y cierre; verificado el 2026-12-04: C sin foto y D con foto creadas sin red, `force-stop` + reapertura sin red, sincronización automática con `POST` `201` + foto `200`, `GET /minutas` y Firestore, `fotoUrl` `200 image/jpeg`; desviación: el catálogo sin caché obliga a un instante de red entre las dos creaciones) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/README.md`, `docs/evidencias/fase-4/room-schema.md`, `wp16-offline.md`, `wp17-sincronizacion.md`, `sync-modo-avion.txt`, `wp17-errorsync.txt`, `wp18-foto.md`, `wp18-sync-log.txt`, `wp19-demo.md`, `wp19-verificacion.txt`, `wp19-sync-log.txt`, `wp19-tests.txt`, `wp19-0*.png`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
-| Fases 5–7 — extra, web, docs | **Not started**. Fase 5 has a plan in `docs/FASE_5_PLAN.md` (3rd party + Gemini + RabbitMQ, work split across the 3 integrators) | `docs/FASE_5_PLAN.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
+| Fases 5–7 — extra, web, docs | **Fase 5 in progress; 6–7 not started.** Fase 5 plan in `docs/FASE_5_PLAN.md` (3rd party + Gemini + RabbitMQ, reparto entre 3). WP20–WP22 backend implementados y con tests (Gemini y colas), **sin verificación en vivo ni deploy**; WP23 solo capa de datos Android (Room v3); WP24–WP26 pendientes | `docs/FASE_5_PLAN.md`, `docs/evidencias/fase-5/gemini.md`, `colas.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 
 WP6–WP9 of `docs/FASE_2_PLAN.md` are implemented. WP6 adds
 `backend/src/config/storage.ts`, `firestore.rules`, `storage.rules`, `firebase.json`,
@@ -173,9 +177,10 @@ On Windows with PowerShell execution policy blocking `npm.ps1`, use `npm.cmd` / 
 - `backend/openapi.yaml` is the **single source of truth** for Swagger. `/openapi.json` and `/docs/`
   are generated from it; don't hand-maintain a second copy.
 - Tests: `backend/tests/health.test.ts`, `auth.test.ts`, `datos-seguros.test.ts`,
-  `minutas.test.ts` and `catalogos.test.ts` — 5 files, **104 tests passing** as of 2026-11-29,
-  using fake repositories, fake uploaders and pure adapter functions (no live Firebase in unit
-  tests). They pass from `backend/` and from the repo root via
+  `minutas.test.ts`, `catalogos.test.ts`, `gemini.test.ts` and `eventos.test.ts` — 7 files,
+  **138 tests passing** as of 2026-12-04 (104 before Fase 5), using fake repositories, fake
+  generators/queues and pure adapter functions (no live Firebase or broker in unit tests). They pass
+  from `backend/` and from the repo root via
   `node backend/node_modules/vitest/vitest.mjs run --root backend`.
 - Verified 2026-11-29 on `sagochapu` after integrating `CopiaHugo`: `npm install` (adds `multer`),
   `typecheck`, `typecheck:scripts`, `build` and `npm test` (104 tests). Re-verified 2026-11-29 on
@@ -202,6 +207,15 @@ On Windows with PowerShell execution policy blocking `npm.ps1`, use `npm.cmd` / 
   `minutas` indexes are active since 2026-12-01, so direct client access is rejected with `403`.
   `ADMIN_EMAILS` is set to `qa@sagominutas.test` in Render (2026-12-01), so a first-time admin login
   is stored as `gerente` (an existing Firestore `rol` wins afterwards).
+- Fase 5 backend (WP20–WP22, integrated 2026-12-04): `backend/openapi.yaml` is `0.5.0-fase5` with
+  `POST /api/v1/minutas/{id}/resumen` (Gemini, cache unless `forzar`, `502 AI_UNAVAILABLE`) and
+  `GET /api/v1/eventos` (gerente only). New env vars: `GEMINI_API_KEY`, `GEMINI_MODEL`,
+  `GEMINI_TIMEOUT_MS`, `EVENTOS_MODO`, `RABBITMQ_URL`, `RABBITMQ_EXCHANGE`, `RABBITMQ_QUEUE` and
+  `SAGO_CONSUMER`; `amqplib` is a dependency and `firestore.indexes.json` adds the `eventos`
+  composite index. Verified locally on 2026-12-04: `typecheck`, `typecheck:scripts`, `build` and
+  `npm test` (7 files, 138 tests). **Render still serves `0.3.0-fase2`** (checked 2026-12-04:
+  `/api/v1/eventos` → `404`), so the endpoints, the `GEMINI_API_KEY`/`RABBITMQ_URL` secrets,
+  `EVENTOS_MODO=rabbitmq` and the index are **not live** yet.
 - Credentials come **only** from environment variables (Firebase service account as base64). The real
   service account JSON lives outside the repo. Never add `.env`, IDs, tokens or keys to git.
 - WP6 adds optional `FIREBASE_STORAGE_BUCKET`: when empty, `nombreBucket()` uses
@@ -274,18 +288,25 @@ from the API in parallel, keeping pending rows untouched.
 - `SagoApplication.kt` is `@HiltAndroidApp`, implements `Configuration.Provider` with
   `HiltWorkerFactory` (WP17); `MainActivity.kt` is a thin `@AndroidEntryPoint` host that applies
   `SagoTheme` and `SagoNavHost`. Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential
-  Manager, Firebase Auth and WorkManager are wired. Room is wired (WP15): `minutas/data/local/`
+  Manager, Firebase Auth and WorkManager are wired. Room is wired (WP15, v3 in WP23): `minutas/data/local/`
   holds `MinutaEntity` (table `minutas`, `id` = Firestore doc id, `pendienteSync` flag, `fotoLocal`,
-  `fotoPendiente`, `intentosSync`, `errorSync`), `MinutaDao`, `SagoDatabase` (version 2, schemas `1.json`
-  and `2.json` exported to `app/schemas/`) and `MinutaMappers`; the database `sago.db` is provided by
+  `fotoPendiente`, `intentosSync`, `errorSync`, `resumenIA`, `resumenIAAt`), `MinutaDao`, `SagoDatabase`
+  (version 3 with `MIGRACION_1_2`/`MIGRACION_2_3`, schemas `1.json`–`3.json` exported to
+  `app/schemas/`) and `MinutaMappers`; the database `sago.db` is provided by
   `core/di/DatabaseModule.kt`. Coil 3.4.0 (`coil-compose` + `coil-network-okhttp`, pinned because
   3.6.x needs compileSdk 37) and `androidx.exifinterface:1.4.2` are wired (WP18); AppCompat is still
   pending.
+- WP23 is **partial**: the incoming commit added `resumenIA`/`resumenIAAt` to the DTO, domain and
+  Room v3, the `guardarResumen` DAO query, `MinutaApi.generarResumen` and `ResumenRequestDto`. Still
+  missing: `MinutaRepository.generarResumen`, the use case, the ViewModel/UI card, the v2→v3
+  migration test and the instrumented run. The test fakes were completed on 2026-12-04 so
+  `assembleDebugAndroidTest` and `testDebugUnitTest` compile again.
 - WP17 sync: `SincronizadorWorkManager` enqueues `SyncPendientesWorker` (unique work `sync-minutas`,
   network required). `SincronizadorPendientes` posts each pending row with `idLocal` = row id; 201/200
-  mark it synced, network/5xx retry, 401 stops without loop, other 4xx set `errorSync`. Room is v2
-  (`errorSync`, `MIGRACION_1_2`); the list paints it under the badge («Error al sincronizar: …»), so a
-  rejected row is not silent. Backend `POST /minutas` with `idLocal` is idempotent (200 on repeat).
+  mark it synced, network/5xx retry, 401 stops without loop, other 4xx set `errorSync`. Room is v3
+  (`errorSync` in v2, `resumenIA`/`resumenIAAt` in v3, `MIGRACION_1_2`/`MIGRACION_2_3`); the list
+  paints it under the badge («Error al sincronizar: …»), so a rejected row is not silent. Backend
+  `POST /minutas` with `idLocal` is idempotent (200 on repeat).
 - WP18 photo: camera via `TakePicture` + `FileProvider` (`${applicationId}.fileprovider`,
   `cache/fotos/`) and gallery via `OpenDocument`; `AlmacenFotos` always rewrites to JPEG in
   `filesDir/fotos/<id>.jpg` (1280 px, quality 80, down to 40 if >5 MB, EXIF rotation).

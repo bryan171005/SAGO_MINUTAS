@@ -11,6 +11,31 @@
 **Estado al escribir este plan (2026-12-04):** Fase 4 **cerrada** (tag `v0.4.0-fase4` sobre `c0e08`
 y 22 minutas reales en producción). Este plan no reabre nada de Fase 4.
 
+## 0. Estado real de la integración (2026-12-04)
+
+Los WP20–WP23a llegaron a `CopiaHugo` en 5 commits de Jonathan (`32421`…`9125f`) y se integraron con
+`git pull --ff-only`. Esta tabla separa lo que **está en el código y probado en local** de lo que
+**sigue pendiente**; no se marca nada como verificado en vivo sin evidencia.
+
+| WP | Estado | Qué existe | Qué falta |
+|---|---|---|---|
+| WP20 | **Hecho en código** | `config/gemini.ts`, campos `resumenIA*`, `guardarResumenIA`, tests con `fetch` simulado (6/6) | Nada de código; la API key real no se probó |
+| WP21 | **Hecho en código** | `POST /minutas/{id}/resumen` con caché/`forzar`/`502`, OpenAPI `0.5.0-fase5`, tests (9/9) | Deploy, `GEMINI_API_KEY`, llamada real y `wp21-resumen.json` |
+| WP22 | **Hecho en código** | `amqplib`, productor/consumidor, `/eventos`, índice, fallback Firestore, tests (14/14) | CloudAMQP, `RABBITMQ_URL` y `EVENTOS_MODO=rabbitmq` en Render, índice desplegado y flujo real |
+| WP23 | **Parcial (capa de datos)** | DTO/dominio, Room v3 (`3.json`), `MinutaApi.generarResumen`, DAO `guardarResumen` | Repositorio, caso de uso, ViewModel, tarjeta UI, strings, tests de UI y migración v2→v3, prueba en dispositivo |
+| WP24 | **Pendiente** | Evidencia de Fase 3 reutilizable (`login-real-google.txt`, `logout.txt`, `401.txt`) | `docs/evidencias/fase-5/google-signin.md` y repetición con capturas |
+| WP25 | **Pendiente** | — | `docs/AI_USAGE.md` |
+| WP26 | **Pendiente** | — | Postman/newman, README de evidencias, re-verificación completa y actualización de rúbrica |
+
+Verificación local del 2026-12-04 tras integrar:
+
+- Backend: `typecheck`, `typecheck:scripts`, `build` y `test` → **7 archivos, 138 tests, 0 fallos**.
+- Android: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (**61 tests, 16 clases,
+  0 fallos**) y `lintDebug` (**0 errores, 36 warnings**). El commit entrante no compilaba los fakes
+  de test; se corrigieron y se exportó `app/schemas/…/3.json`.
+- Render (comprobado sin token): `/health` `200`, pero `/openapi.json` sigue en `0.3.0-fase2` y
+  `/api/v1/eventos` responde `404`. **Nada de Fase 5 está desplegado.**
+
 ---
 
 ## 1. Punto de partida real (verificado, no supuesto)
