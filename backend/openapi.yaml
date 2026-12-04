@@ -1,11 +1,12 @@
 openapi: 3.0.3
 info:
   title: SAGO Minutas API
-  version: 0.3.0-fase2
+  version: 0.4.0-fase5
   description: |
     API REST de SAGO Minutas.
     Fase 1: identidad (health + Google Sign-In).
     Fase 2: minutas, clientes, usuarios y metricas.
+    Fase 5: resumen de minutas con Gemini (`POST /api/v1/minutas/{id}/resumen`).
 
     La fuente de verdad es este archivo; `/openapi.json` y `/docs/` se generan a partir de el.
 servers:
@@ -387,6 +388,47 @@ paths:
           $ref: "#/components/responses/PayloadTooLarge"
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/minutas/{id}/resumen":
+    post:
+      tags: [Minutas]
+      operationId: resumirMinuta
+      summary: Generar (o reutilizar) el resumen de IA de una minuta
+      description: |
+        Operador o gerente. Si la minuta ya tiene `resumenIA` y `forzar` es `false`,
+        devuelve el resumen guardado sin llamar a Gemini. Con `forzar: true` lo regenera.
+        Si Gemini falla o no responde, responde `502 AI_UNAVAILABLE` sin exponer la
+        respuesta cruda del proveedor.
+      parameters:
+        - $ref: "#/components/parameters/IdMinuta"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumenRequest"
+            example:
+              forzar: false
+      responses:
+        "200":
+          description: Minuta con `resumenIA` disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumenResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "502":
+          $ref: "#/components/responses/AIUnavailable"
         "500":
           $ref: "#/components/responses/InternalError"
   /api/v1/clientes:
@@ -784,6 +826,9 @@ components:
         - ubicacion
         - createdAt
         - updatedAt
+        - resumenIA
+        - resumenIAAt
+        - resumenIAModelo
       properties:
         id:
           type: string
@@ -839,6 +884,18 @@ components:
         updatedAt:
           type: string
           format: date-time
+        resumenIA:
+          type: string
+          nullable: true
+          description: Resumen generado por Gemini. `null` mientras no se haya solicitado.
+        resumenIAAt:
+          type: string
+          format: date-time
+          nullable: true
+        resumenIAModelo:
+          type: string
+          nullable: true
+          example: "gemini-2.5-flash"
     NuevaMinuta:
       type: object
       required: [cliente, vendedor, fecha, hora]
@@ -895,6 +952,19 @@ components:
         estatus:
           type: string
           enum: [Autorizado, Rechazado]
+    ResumenRequest:
+      type: object
+      properties:
+        forzar:
+          type: boolean
+          default: false
+          description: Regenera el resumen aunque ya exista uno guardado.
+    ResumenResponse:
+      type: object
+      required: [minuta]
+      properties:
+        minuta:
+          $ref: "#/components/schemas/Minuta"
     MetaPaginacion:
       type: object
       required: [page, limit, total, totalPages]
@@ -1120,6 +1190,7 @@ components:
                 - INTERNAL_ERROR
                 - NOT_IMPLEMENTED
                 - PAYLOAD_TOO_LARGE
+                - AI_UNAVAILABLE
             message:
               type: string
   responses:
@@ -1161,6 +1232,12 @@ components:
             $ref: "#/components/schemas/Error"
     UnsupportedMediaType:
       description: La foto no es una imagen raster permitida
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    AIUnavailable:
+      description: El proveedor de IA no respondio o devolvio un resumen inutilizable
       content:
         application/json:
           schema:

@@ -1,7 +1,7 @@
 {
     "info":  {
                  "_postman_id":  "8a2f0c31-9b7d-4a10-b6f2-0d3e6f7a1c22",
-                 "name":  "SAGO Minutas API â€” Fase 2",
+                 "name":  "SAGO Minutas API Ã¢â‚¬â€ Fase 2",
                  "description":  "API de SAGO Minutas, Fase 2 (identidad + minutas + catalogos + metricas). Fuente de verdad: backend/openapi.yaml. La variable `token` es un Firebase ID token (user.getIdToken()), NO el idToken crudo de Google. `tokenOperador` es opcional y solo sirve para probar 403. Ejecutar newman desde la raiz del repo: `npx.cmd newman run backend/postman/SAGO.postman_collection.json`. Los fixtures se resuelven con la variable `fixturesDir`, relativa al directorio de ejecucion.",
                  "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
              },
@@ -645,6 +645,71 @@
                                                                        "exec":  [
                                                                                     "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
                                                                                     "pm.test(\u0027fotoUrl presente\u0027, () =\u003e pm.expect(pm.response.json().minuta.fotoUrl).to.be.a(\u0027string\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/minutas/{{minutaId}}/resumen",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/{{minutaId}}/resumen",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "{{minutaId}}",
+                                                                               "resumen"
+                                                                           ]
+                                                              },
+                                                      "description":  "Operador o gerente. Genera el resumen con Gemini; reutiliza el guardado salvo forzar=true. Responde 502 AI_UNAVAILABLE si Gemini falla.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\"forzar\": false}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027resumenIA presente\u0027, () =\u003e pm.expect(pm.response.json().minuta.resumenIA).to.be.a(\u0027string\u0027));"
                                                                                 ]
                                                                    }
                                                     }

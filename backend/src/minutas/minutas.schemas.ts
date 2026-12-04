@@ -82,6 +82,10 @@ export const esquemaCambioEstatus = z.object({
   }),
 });
 
+export const esquemaResumirMinuta = z.object({
+  forzar: z.boolean({ error: "forzar debe ser booleano" }).default(false),
+});
+
 function errorDeValidacion(issues: z.ZodError["issues"]): HttpError {
   return new HttpError(
     400,
@@ -112,4 +116,12 @@ export function validarCambioEstatus(body: unknown): "Autorizado" | "Rechazado" 
     throw errorDeValidacion(resultado.error.issues);
   }
   return resultado.data.estatus;
+}
+
+export function validarResumirMinuta(body: unknown): { forzar: boolean } {
+  const resultado = esquemaResumirMinuta.safeParse(body ?? {});
+  if (!resultado.success) {
+    throw errorDeValidacion(resultado.error.issues);
+  }
+  return resultado.data;
 }

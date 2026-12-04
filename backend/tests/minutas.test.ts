@@ -3,6 +3,7 @@ import type { Express } from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import type { TokenVerificado } from "../src/auth/auth.service";
+import type { EntradaResumen, GeneradorResumen } from "../src/config/gemini";
 import { crearMiddlewareAuth, crearRequiereRol } from "../src/middlewares/auth";
 import { errorHandler } from "../src/middlewares/error";
 import {
@@ -170,6 +171,21 @@ function crearSubidorFalso() {
   return { subidor, llamadas };
 }
 
+function crearGeneradorFalso(opciones: { falla?: boolean; texto?: string } = {}) {
+  const llamadas: EntradaResumen[] = [];
+  const generador: GeneradorResumen = {
+    modelo: "gemini-test",
+    async generar(entrada) {
+      llamadas.push(entrada);
+      if (opciones.falla) {
+        throw new Error("respuesta cruda de Google que no debe filtrarse");
+      }
+      return opciones.texto ?? "Se realizo la visita programada sin incidencias.";
+    },
+  };
+  return { generador, llamadas };
+}
+
 function crearUsuariosFalsos(rol: RolUsuario | undefined): UsuariosRepository {
   const perfil = { uid: "u1", email: "user@test.com", rol, activo: true };
   return {
@@ -191,12 +207,17 @@ interface OpcionesApp {
   minutas?: Minuta[];
   rol?: RolUsuario;
   sinRol?: boolean;
+  generador?: GeneradorResumen;
 }
 
 function crearApp(opciones: OpcionesApp = {}) {
   const falso = crearRepoFalso(opciones.minutas);
   const subida = crearSubidorFalso();
-  const service = crearMinutasService({ repositorio: falso.repo, ahora: () => AHORA });
+  const service = crearMinutasService({
+    repositorio: falso.repo,
+    generador: opciones.generador,
+    ahora: () => AHORA,
+  });
   const controller = crearMinutasController({ service, subirFoto: subida.subidor });
   const rol = opciones.sinRol ? undefined : (opciones.rol ?? "operador");
   const router = crearMinutasRouter({
@@ -666,5 +687,108 @@ describe("adaptadores y helpers puros", () => {
 
     expect(resultado.items.map((m) => m.id)).toEqual(["a"]);
     expect(resultado.meta).toEqual({ page: 1, limit: 1, total: 2, totalPages: 2 });
+  });
+});
+
+describe("POST /api/v1/minutas/:id/resumen", () => {
+  it("genera y persiste el resumen en la primera llamada", async () => {
+    const { generador, llamadas } = crearGeneradorFalso();
+    const { app, docs } = crearApp({ minutas: [minutaBase("m1")], generador });
+
+    const res = await request(app)
+      .post("/api/v1/minutas/m1/resumen")
+      .set(BEARER)
+      .send({});
+
+    expect(res.status).toBe(200);
+    expect(res.body.minuta.resumenIA).toBe("Se realizo la visita programada sin incidencias.");
+    expect(res.body.minuta.resumenIAModelo).toBe("gemini-test");
+    expect(res.body.minuta.resumenIAAt).toBe(AHORA);
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0]).toMatchObject({
+      clienteNombre: "Fersa",
+      vendedorNombre: "Bryan",
+      actividades: ["talacheo"],
+    });
+    // Persistencia real de los tres campos en el repositorio.
+    expect(docs.get("m1")).toMatchObject({
+      resumenIA: "Se realizo la visita programada sin incidencias.",
+      resumenIAAt: AHORA,
+      resumenIAModelo: "gemini-test",
+    });
+  });
+
+  it("usa el resumen cacheado en la segunda llamada sin invocar al generador", async () => {
+    const { generador, llamadas } = crearGeneradorFalso();
+    const { app } = crearApp({ minutas: [minutaBase("m1")], generador });
+
+    const primera = await request(app).post("/api/v1/minutas/m1/resumen").set(BEARER).send({});
+    const segunda = await request(app).post("/api/v1/minutas/m1/resumen").set(BEARER).send({});
+
+    expect(primera.status).toBe(200);
+    expect(segunda.status).toBe(200);
+    expect(segunda.body.minuta.resumenIA).toBe(primera.body.minuta.resumenIA);
+    expect(llamadas).toHaveLength(1);
+  });
+
+  it("con forzar=true regenera el resumen", async () => {
+    const { generador, llamadas } = crearGeneradorFalso();
+    const { app } = crearApp({ minutas: [minutaBase("m1")], generador });
+
+    await request(app).post("/api/v1/minutas/m1/resumen").set(BEARER).send({});
+    const res = await request(app)
+      .post("/api/v1/minutas/m1/resumen")
+      .set(BEARER)
+      .send({ forzar: true });
+
+    expect(res.status).toBe(200);
+    expect(llamadas).toHaveLength(2);
+  });
+
+  it("responde 404 si la minuta no existe", async () => {
+    const { generador, llamadas } = crearGeneradorFalso();
+    const { app } = crearApp({ generador });
+
+    const res = await request(app).post("/api/v1/minutas/no-existe/resumen").set(BEARER).send({});
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe("NOT_FOUND");
+    expect(llamadas).toHaveLength(0);
+  });
+
+  it("traduce el fallo del generador a 502 sin filtrar la respuesta cruda", async () => {
+    const { generador } = crearGeneradorFalso({ falla: true });
+    const { app, docs } = crearApp({ minutas: [minutaBase("m1")], generador });
+
+    const res = await request(app).post("/api/v1/minutas/m1/resumen").set(BEARER).send({});
+
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe("AI_UNAVAILABLE");
+    expect(res.body.error.message).not.toContain("Google");
+    expect(docs.get("m1")?.resumenIA).toBeNull();
+  });
+
+  it("responde 502 si el generador devuelve texto vacio", async () => {
+    const { generador } = crearGeneradorFalso({ texto: "   " });
+    const { app } = crearApp({ minutas: [minutaBase("m1")], generador });
+
+    const res = await request(app).post("/api/v1/minutas/m1/resumen").set(BEARER).send({});
+
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe("AI_UNAVAILABLE");
+  });
+
+  it("acepta un resumen previo guardado en Firestore sin llamar al generador", async () => {
+    const { generador, llamadas } = crearGeneradorFalso();
+    const { app } = crearApp({
+      minutas: [minutaBase("m1", { resumenIA: "Resumen ya guardado.", resumenIAModelo: "previo" })],
+      generador,
+    });
+
+    const res = await request(app).post("/api/v1/minutas/m1/resumen").set(BEARER).send({});
+
+    expect(res.status).toBe(200);
+    expect(res.body.minuta.resumenIA).toBe("Resumen ya guardado.");
+    expect(llamadas).toHaveLength(0);
   });
 });

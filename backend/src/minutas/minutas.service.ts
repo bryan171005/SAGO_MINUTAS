@@ -1,4 +1,5 @@
 import { HttpError } from "../middlewares/error";
+import { generadorGemini, type EntradaResumen, type GeneradorResumen } from "../config/gemini";
 import { aISOFecha } from "./minuta.adapter";
 import { minutasRepository } from "./minutas.repository";
 import {
@@ -16,6 +17,7 @@ import {
 
 export interface DependenciasMinutasService {
   repositorio: MinutasRepository;
+  generador?: GeneradorResumen;
   ahora?: () => string;
 }
 
@@ -25,6 +27,7 @@ export interface MinutasService {
   obtener(id: string): Promise<Minuta>;
   cambiarEstatus(id: string, estatus: EstatusMinuta): Promise<Minuta>;
   guardarFotoUrl(id: string, fotoUrl: string): Promise<Minuta>;
+  resumir(id: string, opciones: { forzar: boolean }): Promise<Minuta>;
 }
 
 function contiene(valor: string | null, busqueda: string): boolean {
@@ -99,8 +102,29 @@ export function paginarMinutas(items: Minuta[], filtros: FiltrosMinutas): Result
   };
 }
 
+function etiquetasActividades(minuta: Minuta): string[] {
+  const etiquetas: string[] = [];
+  if (minuta.actividades.talachear) etiquetas.push("talacheo");
+  if (minuta.actividades.semaforear) etiquetas.push("semaforeo");
+  if (minuta.actividades.recolectarDesecho) etiquetas.push("recoleccion de desecho");
+  if (minuta.actividades.recolectarRenovado) etiquetas.push("recoleccion de renovado");
+  return etiquetas;
+}
+
+export function entradaResumenDeMinuta(minuta: Minuta): EntradaResumen {
+  return {
+    clienteNombre: minuta.clienteNombre ?? minuta.cliente,
+    vendedorNombre: minuta.vendedorNombre ?? minuta.vendedor,
+    fecha: minuta.fecha,
+    hora: minuta.hora,
+    actividades: etiquetasActividades(minuta),
+    detalles: minuta.detalles,
+  };
+}
+
 export function crearMinutasService({
   repositorio,
+  generador = generadorGemini,
   ahora = () => new Date().toISOString(),
 }: DependenciasMinutasService): MinutasService {
   return {
@@ -154,6 +178,41 @@ export function crearMinutasService({
 
     async guardarFotoUrl(id, fotoUrl) {
       const actualizada = await repositorio.guardarFotoUrl(id, fotoUrl, ahora());
+      if (!actualizada) {
+        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+      }
+      return actualizada;
+    },
+
+    async resumir(id, { forzar }) {
+      const minuta = await repositorio.obtenerPorId(id);
+      if (!minuta) {
+        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+      }
+
+      // Cache: un resumen ya guardado se reutiliza salvo que el cliente pida regenerarlo.
+      if (!forzar && minuta.resumenIA && minuta.resumenIA.trim().length > 0) {
+        return minuta;
+      }
+
+      let texto: string;
+      try {
+        texto = (await generador.generar(entradaResumenDeMinuta(minuta))).trim();
+      } catch {
+        // Nunca se reenvía al cliente la respuesta cruda de Google.
+        throw new HttpError(502, "AI_UNAVAILABLE", "No se pudo generar el resumen con IA");
+      }
+
+      if (texto.length === 0) {
+        throw new HttpError(502, "AI_UNAVAILABLE", "No se pudo generar el resumen con IA");
+      }
+
+      const actualizada = await repositorio.guardarResumenIA(
+        id,
+        texto,
+        generador.modelo,
+        ahora(),
+      );
       if (!actualizada) {
         throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
       }

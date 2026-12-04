@@ -4,6 +4,7 @@ import {
   validarCambioEstatus,
   validarConsultaMinutas,
   validarCrearMinuta,
+  validarResumirMinuta,
 } from "./minutas.schemas";
 import { minutasService, type MinutasService } from "./minutas.service";
 import { subidorFotos } from "./minuta.storage";
@@ -68,6 +69,12 @@ export function crearMinutasController({ service, subirFoto }: DependenciasMinut
         size: req.file.size,
       });
       const minuta = await service.guardarFotoUrl(id, url);
+      res.status(200).json({ minuta });
+    },
+
+    async resumir(req: Request, res: Response): Promise<void> {
+      const { forzar } = validarResumirMinuta(req.body);
+      const minuta = await service.resumir(idDe(req.params.id), { forzar });
       res.status(200).json({ minuta });
     },
   };
