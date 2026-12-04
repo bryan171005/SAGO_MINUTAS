@@ -55,6 +55,17 @@
     <!-- Minutas: detalle -->
     <string name="minuta_detalle_titulo">Detalle de minuta %s</string>
 
+    <!-- Resumen IA (WP23) -->
+    <string name="minuta_resumen_ia">Resumen IA</string>
+    <string name="minuta_resumen_vacio">Aún no hay resumen generado</string>
+    <string name="minuta_resumen_generar">Generar resumen</string>
+    <string name="minuta_resumen_regenerar">Regenerar resumen</string>
+    <string name="minuta_resumen_generando">Generando resumen con IA…</string>
+    <string name="minuta_resumen_generado">Generado: %s</string>
+    <string name="error_al_generar_resumen">No se pudo generar el resumen (%s)</string>
+    <string name="error_resumen_local">La minuta aún no se ha sincronizado; sincronízala para generar el resumen</string>
+    <string name="error_ai_unavailable">La IA no está disponible en este momento; inténtalo más tarde</string>
+
     <!-- Clientes -->
     <string name="cliente_seleccionar">Seleccionar cliente</string>
     <string name="cliente_label">Cliente</string>

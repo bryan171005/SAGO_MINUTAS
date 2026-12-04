@@ -47,4 +47,10 @@ interface MinutaRepository {
     suspend fun cambiarEstatus(id: String, estatus: String): ApiResult<Minuta>
 
     suspend fun subirFoto(id: String, foto: MultipartBody.Part): ApiResult<Minuta>
+
+    /**
+     * Genera (o reutiliza, salvo [forzar]) el resumen IA de una minuta ya sincronizada y lo
+     * guarda en Room (WP23).
+     */
+    suspend fun generarResumen(id: String, forzar: Boolean = false): ApiResult<Minuta>
 }

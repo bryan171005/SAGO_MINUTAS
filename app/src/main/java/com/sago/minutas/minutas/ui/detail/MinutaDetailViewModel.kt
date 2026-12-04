@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sago.minutas.core.network.claveError
 import com.sago.minutas.minutas.domain.AdjuntarFotoUseCase
+import com.sago.minutas.minutas.domain.GenerarResumenUseCase
 import com.sago.minutas.minutas.domain.Minuta
 import com.sago.minutas.minutas.domain.ObservarMinutaUseCase
 import com.sago.minutas.minutas.domain.OrigenFoto
@@ -33,6 +34,7 @@ class MinutaDetailViewModel @Inject constructor(
     private val refrescarMinutaUseCase: RefrescarMinutaUseCase,
     private val adjuntarFotoUseCase: AdjuntarFotoUseCase,
     private val reintentarFotoUseCase: ReintentarFotoUseCase,
+    private val generarResumenUseCase: GenerarResumenUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MinutaDetailUiState())
@@ -123,13 +125,46 @@ class MinutaDetailViewModel @Inject constructor(
             _uiState.update { it.copy(subiendoFoto = false) }
         }
     }
+
+    /**
+     * WP23: pide el resumen IA. La tarjeta se repinta sola cuando Room recibe el texto guardado.
+     *
+     * Una minuta que aun no existe en el servidor no puede resumirse, asi que se avisa sin
+     * lanzar la peticion (el backend devolveria 404).
+     */
+    fun generarResumen(id: String, forzar: Boolean = false) {
+        if (_uiState.value.generandoResumen) return
+        if (_uiState.value.minuta?.pendienteSync == true) {
+            _uiState.update { it.copy(errorResumen = "error_resumen_local") }
+            return
+        }
+        _uiState.update { it.copy(generandoResumen = true, errorResumen = null) }
+
+        viewModelScope.launch {
+            val resultado = try {
+                generarResumenUseCase(id = id, forzar = forzar)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            _uiState.update { estado ->
+                estado.copy(
+                    generandoResumen = false,
+                    errorResumen = if (resultado == null) "error_unknown" else resultado.claveError(),
+                )
+            }
+        }
+    }
 }
 
 data class MinutaDetailUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val subiendoFoto: Boolean = false,
+    val generandoResumen: Boolean = false,
     val minuta: Minuta? = null,
     val error: String? = null,
     val fotoError: String? = null,
+    val errorResumen: String? = null,
 )

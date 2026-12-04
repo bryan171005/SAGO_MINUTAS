@@ -15,6 +15,8 @@ fun mensajeError(errorKey: String): String = when (errorKey) {
     "error_unknown" -> stringResource(R.string.error_unknown)
     "error_foto" -> stringResource(R.string.error_al_leer_foto)
     "error_minuta_local" -> stringResource(R.string.error_minuta_local)
+    "error_resumen_local" -> stringResource(R.string.error_resumen_local)
+    "AI_UNAVAILABLE" -> stringResource(R.string.error_ai_unavailable)
     "401", "UNAUTHORIZED" -> stringResource(R.string.error_unauthorized)
     "403", "FORBIDDEN" -> stringResource(R.string.error_forbidden)
     "409", "CONFLICT" -> stringResource(R.string.error_conflict)

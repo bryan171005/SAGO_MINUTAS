@@ -9,6 +9,7 @@ import com.sago.minutas.minutas.data.local.toDomain as entidadToDomain
 import com.sago.minutas.minutas.data.local.toEntity
 import com.sago.minutas.minutas.data.remote.MinutaApi
 import com.sago.minutas.minutas.data.remote.dto.CambioEstatusDto
+import com.sago.minutas.minutas.data.remote.dto.ResumenRequestDto
 import com.sago.minutas.minutas.data.remote.dto.toDomain as dtoToDomain
 import com.sago.minutas.minutas.data.remote.dto.toDto
 import com.sago.minutas.minutas.domain.FiltroMinutas
@@ -200,6 +201,24 @@ class MinutaRepositoryImpl @Inject constructor(
         if (result is ApiResult.Success) {
             guardarRespuestaServidor(result.data)
             result.data.fotoUrl?.let { url -> minutaDao.marcarFotoSubida(id, url) }
+        }
+        return result
+    }
+
+    override suspend fun generarResumen(id: String, forzar: Boolean): ApiResult<Minuta> {
+        val result = safeApiCall {
+            minutaApi.generarResumen(id = id, body = ResumenRequestDto(forzar = forzar))
+        }.map { response ->
+            response.minuta.dtoToDomain()
+        }
+        if (result is ApiResult.Success) {
+            guardarRespuestaServidor(result.data)
+            // `marcarSincronizada` no toca las columnas del resumen; se guardan aparte (WP23).
+            minutaDao.guardarResumen(
+                id = result.data.id,
+                resumen = result.data.resumenIA,
+                resumenAt = result.data.resumenIAAt,
+            )
         }
         return result
     }

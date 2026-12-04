@@ -155,6 +155,9 @@ private class FakeMinutaRepository : MinutaRepository {
 
     override suspend fun subirFoto(id: String, foto: MultipartBody.Part): ApiResult<Minuta> =
         throw UnsupportedOperationException()
+
+    override suspend fun generarResumen(id: String, forzar: Boolean): ApiResult<Minuta> =
+        throw UnsupportedOperationException()
 }
 
 private fun minuta(id: String, pendienteSync: Boolean): Minuta = Minuta(

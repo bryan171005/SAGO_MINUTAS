@@ -238,6 +238,80 @@ fun MinutaDetailScreen(
                         )
                     }
                 }
+
+                // WP23: resumen generado por Gemini en el backend y persistido en Room.
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.minuta_resumen_ia),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    val resumen = minuta.resumenIA?.takeIf { it.isNotBlank() }
+                    if (resumen != null) {
+                        Text(
+                            text = resumen,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        minuta.resumenIAAt?.takeIf { it.isNotBlank() }?.let { generadoEn ->
+                            Text(
+                                text = stringResource(R.string.minuta_resumen_generado, generadoEn),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = stringResource(R.string.minuta_resumen_vacio),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    if (state.generandoResumen) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                            Text(
+                                text = stringResource(R.string.minuta_resumen_generando),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+
+                    val resumenDeshabilitado = state.generandoResumen || minuta.pendienteSync
+                    if (resumen == null) {
+                        Button(
+                            onClick = { viewModel.generarResumen(minutaId) },
+                            enabled = !resumenDeshabilitado,
+                        ) {
+                            Text(text = stringResource(R.string.minuta_resumen_generar))
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { viewModel.generarResumen(minutaId, forzar = true) },
+                            enabled = !resumenDeshabilitado,
+                        ) {
+                            Text(text = stringResource(R.string.minuta_resumen_regenerar))
+                        }
+                    }
+
+                    state.errorResumen?.let { errorKey ->
+                        Text(
+                            text = stringResource(
+                                R.string.error_al_generar_resumen,
+                                mensajeError(errorKey),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             }
         }
 

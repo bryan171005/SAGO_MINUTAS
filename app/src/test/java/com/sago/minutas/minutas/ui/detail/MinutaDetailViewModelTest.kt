@@ -4,6 +4,7 @@ import android.net.Uri
 import com.sago.minutas.core.network.ApiResult
 import com.sago.minutas.minutas.data.local.AlmacenFotos
 import com.sago.minutas.minutas.domain.AdjuntarFotoUseCase
+import com.sago.minutas.minutas.domain.GenerarResumenUseCase
 import com.sago.minutas.minutas.domain.ObservarMinutaUseCase
 import com.sago.minutas.minutas.domain.OrigenFoto
 import com.sago.minutas.minutas.domain.RefrescarMinutaUseCase
@@ -35,6 +36,7 @@ class MinutaDetailViewModelTest {
         refrescarMinutaUseCase = RefrescarMinutaUseCase(repo),
         adjuntarFotoUseCase = AdjuntarFotoUseCase(almacen, repo, SincronizadorFalso()),
         reintentarFotoUseCase = ReintentarFotoUseCase(repo),
+        generarResumenUseCase = GenerarResumenUseCase(repo),
     )
 
     @Test
@@ -120,6 +122,79 @@ class MinutaDetailViewModelTest {
 
         assertEquals(1, repo.reintentarFotoLlamadas)
         assertFalse(vm.uiState.value.subiendoFoto)
+    }
+
+    // --- WP23: resumen IA ---
+
+    @Test
+    fun generar_resumen_ok_limpia_el_error() {
+        val repo = FakeMinutaRepository().apply {
+            minutasFlow.value = listOf(FakeMinutaRepository.minuta(id = "m-1"))
+            generarResumenResult = ApiResult.Success(
+                FakeMinutaRepository.minuta(id = "m-1").copy(resumenIA = "Resumen de prueba")
+            )
+        }
+        val vm = viewModel(repo)
+        vm.cargarMinuta("m-1")
+
+        vm.generarResumen("m-1")
+
+        assertEquals(1, repo.generarResumenLlamadas)
+        assertEquals("m-1", repo.ultimoId)
+        assertNull(vm.uiState.value.errorResumen)
+        assertFalse(vm.uiState.value.generandoResumen)
+    }
+
+    @Test
+    fun regenerar_pasa_forzar_al_repositorio() {
+        val repo = FakeMinutaRepository().apply {
+            minutasFlow.value = listOf(FakeMinutaRepository.minuta(id = "m-1"))
+            generarResumenResult = ApiResult.Success(
+                FakeMinutaRepository.minuta(id = "m-1").copy(resumenIA = "Otro resumen")
+            )
+        }
+        val vm = viewModel(repo)
+        vm.cargarMinuta("m-1")
+
+        vm.generarResumen("m-1", forzar = true)
+
+        assertEquals(true, repo.ultimoForzar)
+    }
+
+    @Test
+    fun un_502_expone_el_codigo_AI_UNAVAILABLE() {
+        val repo = FakeMinutaRepository().apply {
+            minutasFlow.value = listOf(FakeMinutaRepository.minuta(id = "m-1"))
+            generarResumenResult = ApiResult.HttpError(
+                status = 502,
+                code = "AI_UNAVAILABLE",
+                message = "No se pudo generar el resumen con IA",
+            )
+        }
+        val vm = viewModel(repo)
+        vm.cargarMinuta("m-1")
+
+        vm.generarResumen("m-1")
+
+        assertEquals("AI_UNAVAILABLE", vm.uiState.value.errorResumen)
+        assertFalse(vm.uiState.value.generandoResumen)
+    }
+
+    @Test
+    fun una_minuta_sin_sincronizar_no_pide_el_resumen() {
+        val repo = FakeMinutaRepository().apply {
+            minutasFlow.value = listOf(
+                FakeMinutaRepository.minuta(id = "m-1", pendienteSync = true),
+            )
+        }
+        val vm = viewModel(repo)
+        vm.cargarMinuta("m-1")
+
+        vm.generarResumen("m-1")
+
+        assertEquals(0, repo.generarResumenLlamadas)
+        assertEquals("error_resumen_local", vm.uiState.value.errorResumen)
+        assertFalse(vm.uiState.value.generandoResumen)
     }
 }
 

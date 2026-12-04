@@ -11,12 +11,16 @@ pending). **Fase 4 is complete** (offline + Room + foto): F4.0 and WP15–WP19 a
 read `docs/FASE_4_PLAN.md` and `docs/evidencias/fase-4/README.md`. Read `docs/FASE_3_PLAN.md` for
 WP11–WP14 and `docs/evidencias/fase-3/README.md` for what was actually verified. **Fase 5** (3rd
 party, IA y colas) is **in progress**: WP20–WP22 are implemented and tested in the backend (Gemini +
-RabbitMQ, by Jonathan) but **not deployed nor verified live**, and WP23 only has the Android data
-layer (DTO/domain/Room v3); read `docs/FASE_5_PLAN.md` and `docs/evidencias/fase-5/`.
+RabbitMQ, by Jonathan) but **not deployed nor verified live**. WP23 (Android resumen IA) is complete
+in code and verified locally: repository, use case, ViewModel, «Resumen IA» card and the v2→v3
+migration on `Pixel_10`, but Render still serves `0.3.0-fase2`, so generating a real summary from the
+app is pending the deploy; read `docs/FASE_5_PLAN.md` and `docs/evidencias/fase-5/`.
 
 **Last verified against the repo:** 2026-12-04 (branch `CopiaHugo`; WP17, WP18 and WP19 verified
-end-to-end on `Pixel_10` with backend `0d961` deployed in Render; see
-`docs/evidencias/fase-4/wp17-sincronizacion.md`, `wp18-foto.md` and `wp19-demo.md`).
+end-to-end on `Pixel_10` with backend `0d961` deployed in Render — see
+`docs/evidencias/fase-4/wp17-sincronizacion.md`, `wp18-foto.md` and `wp19-demo.md`; WP23 verified
+locally on `Pixel_10` — 68 unit + 32 instrumented tests, v2→v3 migration and the `404` error path,
+see `docs/evidencias/fase-5/wp23.md`).
 Check `git log -1` for the current HEAD, since this file is versioned too. Recent history: on
 2026-11-30 `migrar:apply` ran and the Postman collection passed against Render; on 2026-12-01
 `storage.rules`, `firestore.rules` and indexes were deployed, tag `v0.3.0-fase2` was created, and WP10
@@ -37,7 +41,7 @@ and were fixed here, and Render was still serving `0.3.0-fase2` afterwards.
 | Fase 2 — business API + secure Firestore | **Done**, tag `v0.3.0-fase2`: WP6–WP9 + audit fixes, `migrar:apply`, QA newman 24/24, `storage.rules` y `firestore.rules`/índices desplegados (cliente directo `403`). Nota: capturas de consola y reviews formales pendientes | `docs/FASE_2_PLAN.md`, `docs/MODELO_DATOS.md`, `docs/evidencias/fase-2/README.md` |
 | Fase 3 — Android refactor | **Closing (WP14 pending)**. Verified on the emulator against Render: gerente (A2) and operador + `403` (A3), see `docs/evidencias/fase-3/`. Previous status: WP10–WP13 delivered (WP13 arrived from `sagochapu`/`CopiaHugo` at tip `014f1` on 2026-12-02): Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential Manager, Firebase Auth, `auth/` flow, minutas CRUD (`listar`, `obtener`, `crear`, `cambiarEstatus`, `subirFoto`), `clientes` catálogo + `ClienteDropdown`, navegación por rol (operador → lista, gerente → bandeja `Pendiente`), detalle de minuta con subida de foto, y el `minutascreen.kt` legacy con Firestore **eliminado**. Ojo: `014f1` **no compilaba**; se corrigió el 2026-12-02 (imports `LaunchedEffect`/`height`, `LocalActivity`, `RequestBody` y el fake del test Compose) y se verificó en esta máquina: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (28 tests, 0 fallos) y `lintDebug` (0 errores, 34 warnings) en verde. WP14 (DoD final, más tests de UI Compose y ejecutar el test instrumentado nuevo) pending | `docs/FASE_3_PLAN.md`, `docs/evidencias/fase-3/README.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 | Fase 4 — offline + Room + foto | **Done** (tag `v0.4.0-fase4` on `c0e08`, pushed 2026-12-04). F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`), **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red), **WP18** (foto real offline + Coil 3.4.0; verificado el 2026-12-04: dos minutas creadas sin red con foto y sin `POST`, subida automática al volver la red con `fotoUrl` `200`, reinicio sin red con la foto local, captura con cámara y reintento visible) y **WP19** (demo y cierre; verificado el 2026-12-04: C sin foto y D con foto creadas sin red, `force-stop` + reapertura sin red, sincronización automática con `POST` `201` + foto `200`, `GET /minutas` y Firestore, `fotoUrl` `200 image/jpeg`; desviación: el catálogo sin caché obliga a un instante de red entre las dos creaciones) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/README.md`, `docs/evidencias/fase-4/room-schema.md`, `wp16-offline.md`, `wp17-sincronizacion.md`, `sync-modo-avion.txt`, `wp17-errorsync.txt`, `wp18-foto.md`, `wp18-sync-log.txt`, `wp19-demo.md`, `wp19-verificacion.txt`, `wp19-sync-log.txt`, `wp19-tests.txt`, `wp19-0*.png`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
-| Fases 5–7 — extra, web, docs | **Fase 5 in progress; 6–7 not started.** Fase 5 plan in `docs/FASE_5_PLAN.md` (3rd party + Gemini + RabbitMQ, reparto entre 3). WP20–WP22 backend implementados y con tests (Gemini y colas), **sin verificación en vivo ni deploy**; WP23 solo capa de datos Android (Room v3); WP24–WP26 pendientes | `docs/FASE_5_PLAN.md`, `docs/evidencias/fase-5/gemini.md`, `colas.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
+| Fases 5–7 — extra, web, docs | **Fase 5 in progress; 6–7 not started.** Fase 5 plan in `docs/FASE_5_PLAN.md` (3rd party + Gemini + RabbitMQ, reparto entre 3). WP20–WP22 backend implementados y con tests (Gemini y colas), **sin verificación en vivo ni deploy**; **WP23 completo en código y verificado en local** (repositorio, caso de uso, ViewModel, tarjeta «Resumen IA», 68 tests unitarios, 32 instrumentados y migración v2→v3 en `Pixel_10`), pero **sin generar un resumen real** porque Render sigue en `0.3.0-fase2`; WP24–WP26 pendientes | `docs/FASE_5_PLAN.md`, `docs/evidencias/fase-5/gemini.md`, `colas.md`, `wp23.md`, `wp23-tests.txt`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 
 WP6–WP9 of `docs/FASE_2_PLAN.md` are implemented. WP6 adds
 `backend/src/config/storage.ts`, `firestore.rules`, `storage.rules`, `firebase.json`,
@@ -240,20 +244,20 @@ $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat lintDebug
 ```
 
-Android has **61 unit tests in 16 classes** under `app/src/test/` (verified 2026-12-04 with
+Android has **68 unit tests in 16 classes** under `app/src/test/` (verified 2026-12-04 with
 `testDebugUnitTest`, 0 failures; they include the auth, session, HTTP, repository, mappers, photo
-scaling and `AdjuntarFotoUseCase`/`MinutaDetailViewModel` suites).
+scaling, `AdjuntarFotoUseCase`/`MinutaDetailViewModel` and the WP23 `GenerarResumenUseCase` suites).
 
 Instrumented tests under `app/src/androidTest/` ran on `Pixel_10` (API 37):
 
-- `connectedDebugAndroidTest` full run: **31 tests in 8 classes, 0 failures** (2026-12-04). The
+- `connectedDebugAndroidTest` full run: **32 tests in 8 classes, 0 failures** (2026-12-04). The
   classes are `DataStoreSessionManagerInstrumentedTest` (5, real file-backed DataStore),
   `MinutaOfflineIntegrationTest` (3), `MinutaDaoTest` (9, in-memory Room),
   `SincronizadorPendientesTest` (7, Room + fake remote, includes the deferred photo),
-  `MinutaMigracionTest` (1, `MigrationTestHelper` v1→v2), `MinutaFormScreenTest` (3, Compose UI),
-  `MinutaListScreenTest` (2) and `ExampleInstrumentedTest` (1).
-- Earlier runs: 29/29 before WP18 (2026-12-04), 9/9 on 2026-12-03
-  (`docs/evidencias/fase-3/androidtest-9-9.txt`) and `MinutaDaoTest` alone
+  `MinutaMigracionTest` (2, `MigrationTestHelper` v1→v2 and WP23 v2→v3), `MinutaFormScreenTest`
+  (3, Compose UI), `MinutaListScreenTest` (2) and `ExampleInstrumentedTest` (1).
+- Earlier runs: 31/31 after WP18 and before WP23 (2026-12-04), 29/29 before WP18 (2026-12-04), 9/9
+  on 2026-12-03 (`docs/evidencias/fase-3/androidtest-9-9.txt`) and `MinutaDaoTest` alone
   (`docs/evidencias/fase-4/room-schema.md`).
 - Note: `connectedDebugAndroidTest` does **not** accept `--tests`; use the runner argument above.
 
@@ -296,11 +300,14 @@ from the API in parallel, keeping pending rows untouched.
   `core/di/DatabaseModule.kt`. Coil 3.4.0 (`coil-compose` + `coil-network-okhttp`, pinned because
   3.6.x needs compileSdk 37) and `androidx.exifinterface:1.4.2` are wired (WP18); AppCompat is still
   pending.
-- WP23 is **partial**: the incoming commit added `resumenIA`/`resumenIAAt` to the DTO, domain and
-  Room v3, the `guardarResumen` DAO query, `MinutaApi.generarResumen` and `ResumenRequestDto`. Still
-  missing: `MinutaRepository.generarResumen`, the use case, the ViewModel/UI card, the v2→v3
-  migration test and the instrumented run. The test fakes were completed on 2026-12-04 so
-  `assembleDebugAndroidTest` and `testDebugUnitTest` compile again.
+- WP23 is **complete in code and verified locally**: `resumenIA`/`resumenIAAt` in DTO, domain and
+  Room v3, `guardarResumen`, `MinutaApi.generarResumen`, `MinutaRepository.generarResumen` (writes
+  the summary after `guardarRespuestaServidor`), `GenerarResumenUseCase`, `MinutaDetailViewModel`
+  (`generandoResumen`/`errorResumen`, blocks `pendienteSync` with `error_resumen_local`) and the
+  «Resumen IA» card with Generar/Regenerar. `mensajeError` maps `AI_UNAVAILABLE`. The v2→v3
+  migration was also exercised on a seeded v2 database in `Pixel_10`
+  (`docs/evidencias/fase-5/wp23.md`). Not verified live: Render has no `/resumen` yet, so the app
+  only showed the `404` error path (`wp23-error-backend-404.png`).
 - WP17 sync: `SincronizadorWorkManager` enqueues `SyncPendientesWorker` (unique work `sync-minutas`,
   network required). `SincronizadorPendientes` posts each pending row with `idLocal` = row id; 201/200
   mark it synced, network/5xx retry, 401 stops without loop, other 4xx set `errorSync`. Room is v3

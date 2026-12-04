@@ -197,6 +197,9 @@ private class FakeMinutaRepository : MinutaRepository {
     override suspend fun subirFoto(id: String, foto: okhttp3.MultipartBody.Part): ApiResult<Minuta> =
         throw UnsupportedOperationException()
 
+    override suspend fun generarResumen(id: String, forzar: Boolean): ApiResult<Minuta> =
+        throw UnsupportedOperationException()
+
     override fun observarMinutas(
         filtro: com.sago.minutas.minutas.domain.FiltroMinutas,
     ): kotlinx.coroutines.flow.Flow<List<Minuta>> = throw UnsupportedOperationException()

@@ -25,12 +25,15 @@ class FakeMinutaRepository : MinutaRepository {
     var crearResult: ApiResult<Minuta>? = null
     var cambiarEstatusResult: ApiResult<Minuta>? = null
     var subirFotoResult: ApiResult<Minuta>? = null
+    var generarResumenResult: ApiResult<Minuta>? = null
 
     /** Si no es null, cada operación espera a que se complete antes de devolver su resultado. */
     var bloqueo: CompletableDeferred<Unit>? = null
 
     var listarLlamadas = 0
     var cambiarEstatusLlamadas = 0
+    var generarResumenLlamadas = 0
+    var ultimoForzar: Boolean? = null
     var ultimoVendedor: String? = null
     var ultimoEstatus: String? = null
     var ultimoId: String? = null
@@ -71,6 +74,14 @@ class FakeMinutaRepository : MinutaRepository {
         ultimoId = id
         bloqueo?.await()
         return subirFotoResult ?: error("subirFotoResult sin configurar")
+    }
+
+    override suspend fun generarResumen(id: String, forzar: Boolean): ApiResult<Minuta> {
+        generarResumenLlamadas++
+        ultimoId = id
+        ultimoForzar = forzar
+        bloqueo?.await()
+        return generarResumenResult ?: error("generarResumenResult sin configurar")
     }
 
     // --- Contrato offline-first (WP16) ---

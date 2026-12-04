@@ -27,6 +27,7 @@ import okhttp3.MultipartBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
@@ -189,6 +190,59 @@ class MinutaRepositoryImplTest {
         val fila = dao.fila("m-1")
         assertNotNull(fila)
         assertTrue(fila!!.pendienteSync)
+    }
+
+    @Test
+    fun generar_resumen_persiste_el_texto_en_room() = runTest {
+        val dao = FakeMinutaDao().apply {
+            precargar(entidad("m-1", estatus = "Pendiente", pendienteSync = false))
+        }
+        val api = FakeMinutaApi().apply {
+            generarResumenResultado = {
+                Response.success(
+                    MinutaEnvelope(
+                        minutaDto("m-1").copy(
+                            resumenIA = "Se talachearon dos llantas.",
+                            resumenIAAt = "2026-12-04T21:00:00.000Z",
+                        )
+                    )
+                )
+            }
+        }
+        val repo = repo(dao = dao, api = api)
+
+        val result = repo.generarResumen("m-1")
+
+        assertTrue(result is ApiResult.Success)
+        assertEquals(false, api.ultimoResumen?.forzar)
+        val fila = dao.fila("m-1")
+        assertNotNull(fila)
+        assertEquals("Se talachearon dos llantas.", fila!!.resumenIA)
+        assertEquals("2026-12-04T21:00:00.000Z", fila.resumenIAAt)
+    }
+
+    @Test
+    fun generar_resumen_forzado_se_lo_dice_al_backend() = runTest {
+        val dao = FakeMinutaDao().apply { precargar(entidad("m-1")) }
+        val api = FakeMinutaApi()
+        val repo = repo(dao = dao, api = api)
+
+        assertTrue(repo.generarResumen("m-1", forzar = true) is ApiResult.Success)
+        assertEquals(true, api.ultimoResumen?.forzar)
+    }
+
+    @Test
+    fun un_error_de_red_al_resumir_no_toca_room() = runTest {
+        val dao = FakeMinutaDao().apply { precargar(entidad("m-1")) }
+        val api = FakeMinutaApi().apply {
+            generarResumenResultado = { throw IOException("sin red") }
+        }
+        val repo = repo(dao = dao, api = api)
+
+        val result = repo.generarResumen("m-1")
+
+        assertEquals(ApiResult.NetworkError, result)
+        assertNull(dao.fila("m-1")?.resumenIA)
     }
 
     private fun repo(

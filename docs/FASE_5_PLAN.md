@@ -22,7 +22,7 @@ Los WP20–WP23a llegaron a `CopiaHugo` en 5 commits de Jonathan (`32421`…`912
 | WP20 | **Hecho en código** | `config/gemini.ts`, campos `resumenIA*`, `guardarResumenIA`, tests con `fetch` simulado (6/6) | Nada de código; la API key real no se probó |
 | WP21 | **Hecho en código** | `POST /minutas/{id}/resumen` con caché/`forzar`/`502`, OpenAPI `0.5.0-fase5`, tests (9/9) | Deploy, `GEMINI_API_KEY`, llamada real y `wp21-resumen.json` |
 | WP22 | **Hecho en código** | `amqplib`, productor/consumidor, `/eventos`, índice, fallback Firestore, tests (14/14) | CloudAMQP, `RABBITMQ_URL` y `EVENTOS_MODO=rabbitmq` en Render, índice desplegado y flujo real |
-| WP23 | **Parcial (capa de datos)** | DTO/dominio, Room v3 (`3.json`), `MinutaApi.generarResumen`, DAO `guardarResumen` | Repositorio, caso de uso, ViewModel, tarjeta UI, strings, tests de UI y migración v2→v3, prueba en dispositivo |
+| WP23 | **Hecho en código y probado en el emulador** | DTO/dominio, Room v3 (`3.json`), `MinutaApi.generarResumen`, DAO `guardarResumen`, `MinutaRepository.generarResumen` (persiste en Room), `GenerarResumenUseCase`, ViewModel, tarjeta «Resumen IA», strings, tests unitarios e instrumentados y migración v2→v3 verificada | **En vivo:** deploy de Render con `GEMINI_API_KEY` y `wp23-resumen.json`; el emulador solo pudo probar el error `404` de Render |
 | WP24 | **Pendiente** | Evidencia de Fase 3 reutilizable (`login-real-google.txt`, `logout.txt`, `401.txt`) | `docs/evidencias/fase-5/google-signin.md` y repetición con capturas |
 | WP25 | **Pendiente** | — | `docs/AI_USAGE.md` |
 | WP26 | **Pendiente** | — | Postman/newman, README de evidencias, re-verificación completa y actualización de rúbrica |
@@ -30,9 +30,13 @@ Los WP20–WP23a llegaron a `CopiaHugo` en 5 commits de Jonathan (`32421`…`912
 Verificación local del 2026-12-04 tras integrar:
 
 - Backend: `typecheck`, `typecheck:scripts`, `build` y `test` → **7 archivos, 138 tests, 0 fallos**.
-- Android: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (**61 tests, 16 clases,
-  0 fallos**) y `lintDebug` (**0 errores, 36 warnings**). El commit entrante no compilaba los fakes
+- Android: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (**68 tests, 16 clases,
+  0 fallos**) y `lintDebug` (**0 errores, 37 warnings**). El commit entrante no compilaba los fakes
   de test; se corrigieron y se exportó `app/schemas/…/3.json`.
+- WP23, ya con el repositorio, el caso de uso, el ViewModel y la tarjeta «Resumen IA»: los mismos
+  cuatro comandos en verde y `connectedDebugAndroidTest` en `Pixel_10` (**32 tests, 0 fallos**,
+  incluido el nuevo caso v2→v3). La migración real también se probó sembrando una base v2 en el
+  emulador (`docs/evidencias/fase-5/wp23.md`).
 - Render (comprobado sin token): `/health` `200`, pero `/openapi.json` sigue en `0.3.0-fase2` y
   `/api/v1/eventos` responde `404`. **Nada de Fase 5 está desplegado.**
 
@@ -359,6 +363,15 @@ $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
 migración v2→v3 aplicada sin perder minutas ni fotos.
 
 **Evidencia:** `docs/evidencias/fase-5/wp23-*.png` y salida de tests.
+
+**Estado 2026-12-04:** implementado y probado en el emulador. `generarResumen` persiste el texto con
+`MinutaDao.guardarResumen` después de `guardarRespuestaServidor`, porque el `upsert` normal no debe
+pisar `resumenIA` en cada refresco. El ViewModel bloquea la petición si `minuta.pendienteSync` y
+expone `error_resumen_local`; `mensajeError` traduce además el código `AI_UNAVAILABLE` del `502`.
+La app **no** pudo probar la generación real porque Render sigue en `0.3.0-fase2` y devuelve `404`
+(evidencia del camino de error en `wp23-error-backend-404.png`). La migración v2→v3 se verificó en el
+dispositivo sembrando una base v2 real desde `2.json`, ya que el emulador se había quedado sin la app
+instalada (`docs/evidencias/fase-5/wp23.md`).
 
 ---
 
