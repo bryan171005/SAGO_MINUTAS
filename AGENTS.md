@@ -28,7 +28,7 @@ verified on the emulator against Render, and WP15 (Room) was added.
 | Fase 1 — API base + Google auth + Swagger + deploy | **Done**, tag `v0.2.0-fase1` on `a98bf` | `docs/FASE_1_PLAN.md`, `docs/API_CONTRACT.md`, `docs/EVIDENCIAS.md` |
 | Fase 2 — business API + secure Firestore | **Done**, tag `v0.3.0-fase2`: WP6–WP9 + audit fixes, `migrar:apply`, QA newman 24/24, `storage.rules` y `firestore.rules`/índices desplegados (cliente directo `403`). Nota: capturas de consola y reviews formales pendientes | `docs/FASE_2_PLAN.md`, `docs/MODELO_DATOS.md`, `docs/evidencias/fase-2/README.md` |
 | Fase 3 — Android refactor | **Closing (WP14 pending)**. Verified on the emulator against Render: gerente (A2) and operador + `403` (A3), see `docs/evidencias/fase-3/`. Previous status: WP10–WP13 delivered (WP13 arrived from `sagochapu`/`CopiaHugo` at tip `014f1` on 2026-12-02): Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential Manager, Firebase Auth, `auth/` flow, minutas CRUD (`listar`, `obtener`, `crear`, `cambiarEstatus`, `subirFoto`), `clientes` catálogo + `ClienteDropdown`, navegación por rol (operador → lista, gerente → bandeja `Pendiente`), detalle de minuta con subida de foto, y el `minutascreen.kt` legacy con Firestore **eliminado**. Ojo: `014f1` **no compilaba**; se corrigió el 2026-12-02 (imports `LaunchedEffect`/`height`, `LocalActivity`, `RequestBody` y el fake del test Compose) y se verificó en esta máquina: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (28 tests, 0 fallos) y `lintDebug` (0 errores, 34 warnings) en verde. WP14 (DoD final, más tests de UI Compose y ejecutar el test instrumentado nuevo) pending | `docs/FASE_3_PLAN.md`, `docs/evidencias/fase-3/README.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
-| Fase 4 — offline + Room + foto | **In progress**. Done: F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`) y **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red). Pending: WP18 (foto offline + Coil), WP19 (demo y cierre) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/room-schema.md`, `docs/evidencias/fase-4/wp17-sincronizacion.md`, `docs/evidencias/fase-4/sync-modo-avion.txt`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
+| Fase 4 — offline + Room + foto | **In progress**. Done: F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`) y **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red). Pending: WP18 (foto offline + Coil), WP19 (demo y cierre) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/room-schema.md`, `docs/evidencias/fase-4/wp17-sincronizacion.md`, `docs/evidencias/fase-4/sync-modo-avion.txt`, `docs/evidencias/fase-4/wp17-errorsync.txt`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
 | Fases 5–7 — extra, web, docs | Not started | `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 
 WP6–WP9 of `docs/FASE_2_PLAN.md` are implemented. WP6 adds
@@ -217,9 +217,9 @@ $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat lintDebug
 ```
 
-Android has **49 unit tests in 13 classes** under `app/src/test/` (verified 2026-12-04 with
-`testDebugUnitTest`, 0 failures; they include the auth, session, HTTP, repository and `MimeFotoTest`
-suites).
+Android has **51 unit tests in 14 classes** under `app/src/test/` (verified 2026-12-04 with
+`testDebugUnitTest`, 0 failures; they include the auth, session, HTTP, repository, mappers and
+`MimeFotoTest` suites).
 
 Instrumented tests under `app/src/androidTest/` ran on `Pixel_10` (API 37):
 
@@ -271,7 +271,8 @@ from the API in parallel, keeping pending rows untouched.
 - WP17 sync: `SincronizadorWorkManager` enqueues `SyncPendientesWorker` (unique work `sync-minutas`,
   network required). `SincronizadorPendientes` posts each pending row with `idLocal` = row id; 201/200
   mark it synced, network/5xx retry, 401 stops without loop, other 4xx set `errorSync`. Room is v2
-  (`errorSync`, `MIGRACION_1_2`). Backend `POST /minutas` with `idLocal` is idempotent (200 on repeat).
+  (`errorSync`, `MIGRACION_1_2`); the list paints it under the badge («Error al sincronizar: …»), so a
+  rejected row is not silent. Backend `POST /minutas` with `idLocal` is idempotent (200 on repeat).
 - Offline gap: the client catalog (`GET /clientes`) is not cached, so creating a minuta without network
   only works if the form was opened online in the same session.
 - Room rules: one table with a `pendienteSync` flag (not two lists). Any schema change needs a bump

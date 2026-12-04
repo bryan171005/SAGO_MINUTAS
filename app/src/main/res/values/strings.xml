@@ -76,6 +76,7 @@
     <string name="minuta_capturar_foto">Capturar foto</string>
     <string name="minuta_foto">Foto de la minuta</string>
     <string name="minuta_sin_sincronizar">Sin sincronizar</string>
+    <string name="minuta_error_sync">Error al sincronizar: %s</string>
     <string name="minuta_reintentar">Reintentar</string>
     <string name="minuta_refrescar">Refrescar</string>
     <string name="minuta_hay_pendientes">Hay minutas sin sincronizar</string>

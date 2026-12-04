@@ -1,0 +1,68 @@
+# WP17 — `errorSync` visible en la lista (evidencia)
+
+**Fecha:** 2026-12-03 (hora local, UTC-6).
+**Dispositivo:** `Pixel_10(AVD) - 17` (`emulator-5554`, API 37).
+**Cuenta:** `bryan171005@gmail.com` (`operador`).
+**Backend:** `https://sago-api.onrender.com` (commit `0d961` desplegado).
+**Captura:** `wp17-08-error-sync.png`.
+
+`SincronizadorPendientes` clasifica el resultado del `POST`: un `4xx` distinto de `401` no se
+reintenta en bucle, se guarda en `errorSync` y la fila queda visible. Antes ese motivo solo existía
+en Room; ahora `Minuta.errorSync` se mapea a dominio y la lista lo pinta bajo el badge.
+
+## 1. Rechazo real del servidor (400)
+
+Se creó una minuta desde el formulario con `hora = 99:99`, que la API rechaza:
+
+```
+--> POST https://sago-api.onrender.com/api/v1/minutas
+<-- 400 https://sago-api.onrender.com/api/v1/minutas (315ms)
+```
+
+La app vuelve a la lista y muestra la fila local con el motivo (texto extraído con `uiautomator`):
+
+```
+UI: Hay minutas sin sincronizar
+UI: Reintentar
+UI: Fersa
+UI: Vendedor: bryan171005
+UI: Estatus: Pendiente
+UI: Sin sincronizar
+UI: Error al sincronizar: VALIDATION_ERROR: hora debe tener formato HH:mm o HH:mm:ss
+UI: Fecha: 2026-12-04 99:99
+```
+
+La fila no se pierde, no entra en bucle de reintentos y el resto de la lista (las 5 minutas ya
+sincronizadas) sigue normal.
+
+## 2. «Reintentar» limpia el error y vuelve a intentar
+
+`reintentarPendientes()` ejecuta `dao.limpiarErrores()` y luego `sincronizador.reintentarPendientes()`
+(unique work `sync-minutas`). Al pulsar el botón:
+
+```
+--> POST https://sago-api.onrender.com/api/v1/minutas
+<-- 400 https://sago-api.onrender.com/api/v1/minutas (250ms)
+```
+
+Como el cuerpo sigue siendo inválido, el `400` vuelve a marcar `errorSync` y la UI vuelve a mostrar
+el motivo. Es el comportamiento esperado para un error no recuperable: no se reintenta solo, pero
+el usuario puede forzarlo después de corregir los datos.
+
+## 3. Pruebas automáticas
+
+`MinutaMappersTest` (2 tests nuevos en `app/src/test/`):
+
+- `toDomain_conserva_el_motivo_del_error_de_sincronizacion` — `errorSync` llega al dominio.
+- `toDomain_sin_error_deja_error_sync_nulo` — sin error sigue siendo `null`.
+
+```
+assembleDebug     -> BUILD SUCCESSFUL
+testDebugUnitTest -> 14 clases, 51 tests, 0 fallos
+```
+
+## 4. Nota
+
+No hay endpoint `DELETE`, así que la fila inválida se queda en Room del emulador con su `errorSync`
+(no se envió nada al servidor). Para dejar el dispositivo limpio tras la prueba se borró
+`databases/sago.db*` con `run-as` y la app volvió a poblar Room desde `GET /minutas`.

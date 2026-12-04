@@ -170,6 +170,13 @@ fun MinutaListScreen(
                         if (minuta.pendienteSync) {
                             BadgeSinSincronizar()
                         }
+                        minuta.errorSync?.let { motivo ->
+                            Text(
+                                text = stringResource(R.string.minuta_error_sync, motivo),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                         Text(
                             text = "${stringResource(R.string.minuta_fecha)}: ${minuta.fecha} ${minuta.hora}",
                             style = MaterialTheme.typography.labelMedium,

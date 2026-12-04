@@ -20,6 +20,8 @@ data class Minuta(
     val updatedAt: String?,
     /** `true` mientras la minuta solo existe en Room y aun no la confirma el servidor. */
     val pendienteSync: Boolean = false,
+    /** Motivo de un rechazo no recuperable del servidor (4xx); null si no hubo. */
+    val errorSync: String? = null,
     /** Ruta local de la foto capturada en el dispositivo (se usa desde WP18). */
     val fotoLocal: String? = null,
 )

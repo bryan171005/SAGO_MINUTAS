@@ -284,7 +284,8 @@ badge y **no** hay `POST` en el log.
 **Estado (2026-12-04): completo.** Backend desplegado en Render (`0d961`): `201` la primera vez y
 `200` con el mismo `idLocal` sin duplicar. En el emulador se crearon B, C y D sin red (sin `POST`) y
 el worker las subió solo al volver la red con su `idLocal`; el reenvío manual devolvió `200` con una
-sola fila. Detalle en `docs/evidencias/fase-4/wp17-sincronizacion.md`.
+sola fila. Detalle en `docs/evidencias/fase-4/wp17-sincronizacion.md`. Un `4xx` no recuperable queda en
+Room con `errorSync` y la lista muestra el motivo (`docs/evidencias/fase-4/wp17-errorsync.txt`).
 
 Desviación: en vez de `TestListenableWorkerBuilder` se prueban el `SincronizadorPendientes` completo
 (6 tests con Room en memoria y remoto fake) y la migración v1→v2 con `MigrationTestHelper`. En el

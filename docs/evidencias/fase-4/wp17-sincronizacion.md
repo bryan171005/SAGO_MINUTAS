@@ -43,7 +43,9 @@ El segundo envío conserva el `createdAt` original: no se creó otro documento.
   - `201/200` → `marcarSincronizada`.
   - Sin red o `5xx` → `REINTENTAR` (WorkManager reintenta con backoff exponencial desde 30 s).
   - `401` → `SESION_INVALIDA` (no reintenta en bucle).
-  - Otro `4xx` → `marcarError`; la fila queda visible y no se reenvía sola.
+  - Otro `4xx` → `marcarError`; la fila queda visible y no se reenvía sola. El motivo se mapea a
+    `Minuta.errorSync` y la lista lo muestra bajo el badge («Error al sincronizar: …»); ver
+    `wp17-errorsync.txt` y `wp17-08-error-sync.png`.
 - `SyncPendientesWorker` (`@HiltWorker`) y `SincronizadorWorkManager`
   (`enqueueUniqueWork("sync-minutas", KEEP)`, `NetworkType.CONNECTED`). Se encola al crear, al
   arrancar la app y en «Reintentar» (limpiando antes los `errorSync`).
@@ -52,7 +54,7 @@ El segundo envío conserva el `createdAt` original: no se creó otro documento.
 
 ```
 assembleDebug             -> BUILD SUCCESSFUL
-testDebugUnitTest         -> 13 clases, 49 tests, 0 fallos
+testDebugUnitTest         -> 14 clases, 51 tests, 0 fallos
 lintDebug                 -> 0 errores, 34 warnings
 connectedDebugAndroidTest -> 29 tests, 0 fallos (Pixel_10, API 37)
 ```
@@ -63,6 +65,8 @@ Pruebas instrumentadas nuevas:
   sigue pendiente; `500` → `REINTENTAR` sin `errorSync`; `401` → `SESION_INVALIDA`; `409` →
   `errorSync`, no bloquea al resto y no entra en bucle; reintento manual tras `limpiarErrores`.
 - `MinutaMigracionTest` (1): migra una fila v1 a v2 con `MigrationTestHelper` y valida el esquema.
+- `MinutaMappersTest` (2, unitarias): `errorSync` viaja de `MinutaEntity` a `Minuta` y queda `null`
+  cuando no hubo rechazo.
 
 ## 3. Prueba end-to-end en el emulador
 
@@ -111,8 +115,8 @@ sesión**; sí está verificado en `docs/evidencias/fase-3/`.
 - **Catálogo de clientes sin caché:** en el formulario, sin red, el dropdown sale vacío
   (`wp17-02-catalogo-vacio-offline.png`). Solo se puede crear sin red si el formulario se abrió con
   red antes. Falta cachear `GET /clientes`.
-- **`errorSync` invisible:** el motivo de un rechazo no recuperable se guarda en Room pero todavía no
-  se muestra en la UI.
+- **`errorSync` ya visible:** el motivo de un rechazo no recuperable se muestra en la lista
+  (`wp17-errorsync.txt`).
 - **Datos de prueba en producción:** la cuenta `bryan171005` tiene ahora 5 minutas: la original
   `7lpekfnGmeWUjXSE51Zs` y las de la prueba (`WP17 Offline B`, `C`, `D` y
   `wp17-e2e-verify-0001`). No hay endpoint `DELETE`; se dejan como evidencia.
