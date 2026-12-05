@@ -1,0 +1,1368 @@
+openapi: 3.0.3
+info:
+  title: SAGO Minutas API
+  version: 0.5.0-fase5
+  description: |
+    API REST de SAGO Minutas.
+    Fase 1: identidad (health + Google Sign-In).
+    Fase 2: minutas, clientes, usuarios y metricas.
+    Fase 5: resumen de minutas con Gemini (`POST /api/v1/minutas/{id}/resumen`) y
+    eventos de minutas (RabbitMQ con fallback a Firestore, visibles en `GET /api/v1/eventos`).
+
+    La fuente de verdad es este archivo; `/openapi.json` y `/docs/` se generan a partir de el.
+servers:
+  - url: http://localhost:3000
+    description: Desarrollo local
+  - url: https://sago-api.onrender.com
+    description: Producción
+tags:
+  - name: Health
+    description: Estado del servicio
+  - name: Auth
+    description: Identidad y perfiles
+  - name: Minutas
+    description: Minutas de servicio con foto, estatus y filtros
+  - name: Clientes
+    description: Catalogo de clientes con baja logica
+  - name: Usuarios
+    description: Catalogo de usuarios con baja logica
+  - name: Metricas
+    description: Resumen agregado de minutas
+  - name: Eventos
+    description: Eventos de minutas publicados por RabbitMQ (o Firestore como respaldo)
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Estado del servicio
+      description: No toca Firebase. Responde 200 mientras el proceso esté activo.
+      security: []
+      responses:
+        "200":
+          description: Servicio disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+                uptime: 123.45
+                timestamp: "2026-11-29T18:00:00.000Z"
+  /api/v1/auth/google:
+    post:
+      tags: [Auth]
+      operationId: loginWithGoogle
+      summary: Iniciar sesión con Google
+      description: |
+        Verifica un Firebase ID token, crea o actualiza usuarios/{uid}
+        y devuelve el perfil con su rol.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idToken]
+              properties:
+                idToken:
+                  type: string
+                  description: Firebase ID token obtenido en el cliente
+            example:
+              idToken: "eyJhbGciOiJSUzI1NiIs..."
+      responses:
+        "200":
+          description: Perfil del usuario
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [usuario]
+                properties:
+                  usuario:
+                    $ref: "#/components/schemas/Usuario"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      operationId: getMe
+      summary: Perfil del usuario autenticado
+      responses:
+        "200":
+          description: Perfil del usuario
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [usuario]
+                properties:
+                  usuario:
+                    $ref: "#/components/schemas/Usuario"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/v1/minutas:
+    get:
+      tags: [Minutas]
+      operationId: listarMinutas
+      summary: Listar minutas con filtros, orden y paginación
+      description: |
+        Cualquier usuario autenticado puede listar. Los filtros de texto son
+        case-insensitive y las fechas aceptan `yyyy-mm-dd` o `dd/mm/yyyy`.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100000
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: estatus
+          in: query
+          schema:
+            $ref: "#/components/schemas/EstatusMinuta"
+        - name: cliente
+          in: query
+          schema:
+            type: string
+        - name: vendedor
+          in: query
+          schema:
+            type: string
+        - name: fechaDesde
+          in: query
+          schema:
+            type: string
+            example: "2026-11-01"
+        - name: fechaHasta
+          in: query
+          schema:
+            type: string
+            example: "2026-11-30"
+        - name: orderBy
+          in: query
+          schema:
+            type: string
+            enum: [fecha, hora, estatus]
+            default: fecha
+        - name: order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+      responses:
+        "200":
+          description: Página de minutas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaMinutas"
+              example:
+                items:
+                  - id: "min-001"
+                    cliente: "Acme"
+                    vendedor: "Juan Perez"
+                    clienteId: "cli-1"
+                    clienteNombre: "Acme"
+                    vendedorId: "usr-1"
+                    vendedorNombre: "Juan Perez"
+                    fecha: "24/11/2026"
+                    fechaISO: "2026-11-24"
+                    hora: "09:30:00"
+                    detalles: "Revision de llantas"
+                    actividades:
+                      talachear: true
+                      semaforear: false
+                      recolectarDesecho: false
+                      recolectarRenovado: false
+                    estatus: "Pendiente"
+                    fotoUrl: null
+                    ubicacion:
+                      latitud: 19.43
+                      longitud: -99.13
+                      texto: "CDMX"
+                    createdAt: "2026-11-24T15:30:00.000Z"
+                    updatedAt: "2026-11-24T15:30:00.000Z"
+                    resumenIA: null
+                    resumenIAAt: null
+                    resumenIAModelo: null
+                meta:
+                  page: 1
+                  limit: 20
+                  total: 1
+                  totalPages: 1
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags: [Minutas]
+      operationId: crearMinuta
+      summary: Crear una minuta
+      description: Operador o gerente. El uid del usuario autenticado se guarda como `creadoPor`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevaMinuta"
+            example:
+              cliente: "Acme"
+              vendedor: "Juan Perez"
+              clienteId: "cli-1"
+              fecha: "2026-11-24"
+              hora: "09:30"
+              detalles: "Revision de llantas"
+              actividades:
+                talachear: true
+                semaforear: false
+                recolectarDesecho: false
+                recolectarRenovado: false
+              latitud: 19.43
+              longitud: -99.13
+              ubicacionTexto: "CDMX"
+      responses:
+        "201":
+          description: Minuta creada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [minuta]
+                properties:
+                  minuta:
+                    $ref: "#/components/schemas/Minuta"
+        "200":
+          description: >-
+            Solo con `idLocal`: la minuta ya existia con ese id y se devuelve tal cual
+            (idempotencia para reintentos offline). No se escribe nada nuevo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [minuta]
+                properties:
+                  minuta:
+                    $ref: "#/components/schemas/Minuta"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/minutas/{id}":
+    get:
+      tags: [Minutas]
+      operationId: obtenerMinuta
+      summary: Obtener una minuta por id
+      parameters:
+        - $ref: "#/components/parameters/IdMinuta"
+      responses:
+        "200":
+          description: Minuta encontrada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [minuta]
+                properties:
+                  minuta:
+                    $ref: "#/components/schemas/Minuta"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/minutas/{id}/estatus":
+    patch:
+      tags: [Minutas]
+      operationId: cambiarEstatusMinuta
+      summary: Cambiar el estatus de una minuta
+      description: Solo gerente. Solo permite Pendiente -> Autorizado o Pendiente -> Rechazado.
+      parameters:
+        - $ref: "#/components/parameters/IdMinuta"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioEstatus"
+            example:
+              estatus: "Autorizado"
+      responses:
+        "200":
+          description: Minuta actualizada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [minuta]
+                properties:
+                  minuta:
+                    $ref: "#/components/schemas/Minuta"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/minutas/{id}/foto":
+    post:
+      tags: [Minutas]
+      operationId: subirFotoMinuta
+      summary: Subir la foto de una minuta
+      description: |
+        Operador o gerente. Recibe `multipart/form-data` con el campo `foto`.
+        Acepta jpg, png, webp, gif, bmp, heic y heif; máximo 5 MB. SVG se rechaza.
+      parameters:
+        - $ref: "#/components/parameters/IdMinuta"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto]
+              properties:
+                foto:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Minuta con `fotoUrl` actualizada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [minuta]
+                properties:
+                  minuta:
+                    $ref: "#/components/schemas/Minuta"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/minutas/{id}/resumen":
+    post:
+      tags: [Minutas]
+      operationId: resumirMinuta
+      summary: Generar (o reutilizar) el resumen de IA de una minuta
+      description: |
+        Operador o gerente. Si la minuta ya tiene `resumenIA` y `forzar` es `false`,
+        devuelve el resumen guardado sin llamar a Gemini. Con `forzar: true` lo regenera.
+        Si Gemini falla o no responde, responde `502 AI_UNAVAILABLE` sin exponer la
+        respuesta cruda del proveedor.
+      parameters:
+        - $ref: "#/components/parameters/IdMinuta"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumenRequest"
+            example:
+              forzar: false
+      responses:
+        "200":
+          description: Minuta con `resumenIA` disponible
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumenResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "502":
+          $ref: "#/components/responses/AIUnavailable"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/v1/clientes:
+    get:
+      tags: [Clientes]
+      operationId: listarClientes
+      summary: Listar clientes activos
+      responses:
+        "200":
+          description: Clientes activos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [clientes]
+                properties:
+                  clientes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Cliente"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags: [Clientes]
+      operationId: crearCliente
+      summary: Crear un cliente
+      description: Solo gerente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoCliente"
+            example:
+              nombre: "Acme"
+              direccion: "CDMX"
+              contacto: "Juan Perez"
+              telefono: "5555555555"
+              unidadesTotales: 12
+      responses:
+        "201":
+          description: Cliente creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cliente]
+                properties:
+                  cliente:
+                    $ref: "#/components/schemas/Cliente"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/clientes/{id}":
+    get:
+      tags: [Clientes]
+      operationId: obtenerCliente
+      summary: Obtener un cliente por id
+      parameters:
+        - $ref: "#/components/parameters/IdCliente"
+      responses:
+        "200":
+          description: Cliente encontrado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cliente]
+                properties:
+                  cliente:
+                    $ref: "#/components/schemas/Cliente"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    patch:
+      tags: [Clientes]
+      operationId: actualizarCliente
+      summary: Actualizar un cliente
+      description: Solo gerente. Requiere al menos un campo.
+      parameters:
+        - $ref: "#/components/parameters/IdCliente"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActualizarCliente"
+            example:
+              telefono: "5555555555"
+      responses:
+        "200":
+          description: Cliente actualizado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cliente]
+                properties:
+                  cliente:
+                    $ref: "#/components/schemas/Cliente"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    delete:
+      tags: [Clientes]
+      operationId: desactivarCliente
+      summary: Dar de baja logica a un cliente
+      description: "Solo gerente. No borra el documento; marca activo como false."
+      parameters:
+        - $ref: "#/components/parameters/IdCliente"
+      responses:
+        "200":
+          description: Cliente desactivado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [cliente]
+                properties:
+                  cliente:
+                    $ref: "#/components/schemas/Cliente"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/v1/usuarios:
+    get:
+      tags: [Usuarios]
+      operationId: listarUsuarios
+      summary: Listar usuarios activos
+      description: Solo gerente.
+      responses:
+        "200":
+          description: Usuarios activos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [usuarios]
+                properties:
+                  usuarios:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UsuarioListado"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+    post:
+      tags: [Usuarios]
+      operationId: crearUsuario
+      summary: Crear un usuario de catalogo
+      description: |
+        Solo gerente. Si se envía `uid`, se reutiliza (proveedor `google`);
+        si no, la API genera un uid y el proveedor es `legacy`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoUsuario"
+            example:
+              nombre: "Maria Lopez"
+              email: "maria@example.com"
+              rol: "operador"
+      responses:
+        "201":
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [usuario]
+                properties:
+                  usuario:
+                    $ref: "#/components/schemas/UsuarioListado"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  "/api/v1/usuarios/{uid}":
+    delete:
+      tags: [Usuarios]
+      operationId: desactivarUsuario
+      summary: Dar de baja logica a un usuario
+      description: "Solo gerente. No borra el documento; marca activo como false."
+      parameters:
+        - name: uid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Usuario desactivado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [usuario]
+                properties:
+                  usuario:
+                    $ref: "#/components/schemas/UsuarioListado"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/v1/metricas/resumen:
+    get:
+      tags: [Metricas]
+      operationId: obtenerMetricas
+      summary: Resumen de minutas
+      description: Solo gerente. Agrupa por estatus, cliente y dia.
+      responses:
+        "200":
+          description: Resumen calculado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricasResumen"
+              example:
+                total: 7
+                porEstatus:
+                  - estatus: "Pendiente"
+                    total: 4
+                  - estatus: "Autorizado"
+                    total: 2
+                  - estatus: "Rechazado"
+                    total: 1
+                porCliente:
+                  - cliente: "Acme"
+                    total: 5
+                  - cliente: "Otra empresa"
+                    total: 2
+                porDia:
+                  - fecha: "2026-11-24"
+                    total: 7
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+  /api/v1/eventos:
+    get:
+      tags: [Eventos]
+      operationId: listarEventos
+      summary: Eventos de minutas
+      description: |
+        Solo gerente. Lista los eventos del mas reciente al mas antiguo. Cada minuta creada
+        publica `minuta.creada`; una transicion real desde `Pendiente` publica
+        `minuta.autorizada` o `minuta.rechazada`. `origen` indica si llego por RabbitMQ o si
+        se guardo directo en Firestore (fallback).
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Cantidad maxima de eventos a devolver.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: tipo
+          in: query
+          required: false
+          description: Filtra por tipo de evento.
+          schema:
+            type: string
+            enum: [minuta.creada, minuta.autorizada, minuta.rechazada]
+      responses:
+        "200":
+          description: Lista de eventos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListaEventos"
+              example:
+                items:
+                  - id: "minuta.creada:abc123"
+                    tipo: "minuta.creada"
+                    minutaId: "abc123"
+                    origen: "rabbitmq"
+                    payload:
+                      cliente: "Acme"
+                      vendedor: "Juan Perez"
+                      estatus: "Pendiente"
+                      fecha: "04/12/2026"
+                      hora: "10:00:00"
+                    createdAt: "2026-12-04T10:00:00.000Z"
+                meta:
+                  limit: 20
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Firebase ID token (user.getIdToken())
+  parameters:
+    IdMinuta:
+      name: id
+      in: path
+      required: true
+      description: ID del documento de la minuta
+      schema:
+        type: string
+    IdCliente:
+      name: id
+      in: path
+      required: true
+      description: ID del documento del cliente
+      schema:
+        type: string
+  schemas:
+    Health:
+      type: object
+      required: [status, uptime, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        uptime:
+          type: number
+          format: float
+        timestamp:
+          type: string
+          format: date-time
+    Usuario:
+      type: object
+      required: [uid, nombre, email, rol, activo, proveedor, fechaAlta]
+      properties:
+        uid:
+          type: string
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum: [operador, gerente]
+        activo:
+          type: boolean
+        proveedor:
+          type: string
+          enum: [google]
+        fechaAlta:
+          type: string
+          format: date-time
+        ultimoAcceso:
+          type: string
+          format: date-time
+    EstatusMinuta:
+      type: string
+      enum: [Pendiente, Autorizado, Rechazado]
+    ActividadesMinuta:
+      type: object
+      required: [talachear, semaforear, recolectarDesecho, recolectarRenovado]
+      properties:
+        talachear:
+          type: boolean
+        semaforear:
+          type: boolean
+        recolectarDesecho:
+          type: boolean
+        recolectarRenovado:
+          type: boolean
+    UbicacionMinuta:
+      type: object
+      required: [latitud, longitud, texto]
+      properties:
+        latitud:
+          type: number
+          format: double
+          nullable: true
+        longitud:
+          type: number
+          format: double
+          nullable: true
+        texto:
+          type: string
+          nullable: true
+    Minuta:
+      type: object
+      required:
+        - id
+        - cliente
+        - vendedor
+        - clienteId
+        - clienteNombre
+        - vendedorId
+        - vendedorNombre
+        - fecha
+        - fechaISO
+        - hora
+        - detalles
+        - actividades
+        - estatus
+        - fotoUrl
+        - ubicacion
+        - createdAt
+        - updatedAt
+        - resumenIA
+        - resumenIAAt
+        - resumenIAModelo
+      properties:
+        id:
+          type: string
+        cliente:
+          type: string
+          nullable: true
+        vendedor:
+          type: string
+          nullable: true
+        clienteId:
+          type: string
+          nullable: true
+        clienteNombre:
+          type: string
+          nullable: true
+        vendedorId:
+          type: string
+          nullable: true
+        vendedorNombre:
+          type: string
+          nullable: true
+        fecha:
+          type: string
+          description: Formato legacy de respuesta. La entrada acepta `yyyy-mm-dd` o `dd/mm/yyyy`.
+          example: "24/11/2026"
+        fechaISO:
+          type: string
+          nullable: true
+          example: "2026-11-24"
+        hora:
+          type: string
+          description: La API normaliza la salida a `HH:mm:ss`; la entrada acepta `HH:mm`.
+          example: "09:30:00"
+        detalles:
+          type: string
+        actividades:
+          $ref: "#/components/schemas/ActividadesMinuta"
+        estatus:
+          $ref: "#/components/schemas/EstatusMinuta"
+        fotoUrl:
+          type: string
+          nullable: true
+          format: uri
+        ubicacion:
+          type: object
+          nullable: true
+          description: "null cuando la minuta no tiene coordenadas ni texto de ubicacion."
+          allOf:
+            - $ref: "#/components/schemas/UbicacionMinuta"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        resumenIA:
+          type: string
+          nullable: true
+          description: Resumen generado por Gemini. `null` mientras no se haya solicitado.
+        resumenIAAt:
+          type: string
+          format: date-time
+          nullable: true
+        resumenIAModelo:
+          type: string
+          nullable: true
+          example: "gemini-3.5-flash-lite"
+    NuevaMinuta:
+      type: object
+      required: [cliente, vendedor, fecha, hora]
+      properties:
+        cliente:
+          type: string
+          maxLength: 200
+        vendedor:
+          type: string
+          maxLength: 200
+        clienteId:
+          type: string
+          maxLength: 200
+          nullable: true
+        vendedorId:
+          type: string
+          maxLength: 200
+          nullable: true
+        fecha:
+          type: string
+          description: "`yyyy-mm-dd` o `dd/mm/yyyy`"
+        hora:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d)?$"
+        detalles:
+          type: string
+          maxLength: 2000
+          default: ""
+        actividades:
+          $ref: "#/components/schemas/ActividadesMinuta"
+        latitud:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitud:
+          type: number
+          minimum: -180
+          maximum: 180
+        ubicacionTexto:
+          type: string
+          maxLength: 300
+        idLocal:
+          type: string
+          nullable: true
+          pattern: "^[A-Za-z0-9_-]{8,64}$"
+          description: >-
+            Id generado por la app offline. Si se envia, se usa como id del documento y la creacion
+            es idempotente: un reintento con el mismo `idLocal` responde `200` con la minuta ya
+            guardada en lugar de crear otra.
+    CambioEstatus:
+      type: object
+      required: [estatus]
+      properties:
+        estatus:
+          type: string
+          enum: [Autorizado, Rechazado]
+    ResumenRequest:
+      type: object
+      properties:
+        forzar:
+          type: boolean
+          default: false
+          description: Regenera el resumen aunque ya exista uno guardado.
+    ResumenResponse:
+      type: object
+      required: [minuta]
+      properties:
+        minuta:
+          $ref: "#/components/schemas/Minuta"
+    MetaPaginacion:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+    ListaMinutas:
+      type: object
+      required: [items, meta]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Minuta"
+        meta:
+          $ref: "#/components/schemas/MetaPaginacion"
+    Cliente:
+      type: object
+      required:
+        - id
+        - nombre
+        - direccion
+        - contacto
+        - telefono
+        - activo
+        - nombreEmpresa
+        - ciudad
+        - contactoPrincipal
+        - unidadesTotales
+        - fechaRegistro
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        direccion:
+          type: string
+        contacto:
+          type: string
+        telefono:
+          type: string
+          nullable: true
+        activo:
+          type: boolean
+        nombreEmpresa:
+          type: string
+          description: Campo legacy que Android/web siguen leyendo.
+        ciudad:
+          type: string
+          description: Campo legacy.
+        contactoPrincipal:
+          type: string
+          description: Campo legacy.
+        unidadesTotales:
+          type: integer
+          nullable: true
+        fechaRegistro:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NuevoCliente:
+      type: object
+      required: [nombre, direccion, contacto]
+      properties:
+        nombre:
+          type: string
+          maxLength: 200
+        direccion:
+          type: string
+          maxLength: 300
+        contacto:
+          type: string
+          maxLength: 200
+        telefono:
+          type: string
+          maxLength: 50
+          nullable: true
+        unidadesTotales:
+          type: integer
+          minimum: 0
+          nullable: true
+    ActualizarCliente:
+      type: object
+      minProperties: 1
+      properties:
+        nombre:
+          type: string
+          maxLength: 200
+        direccion:
+          type: string
+          maxLength: 300
+        contacto:
+          type: string
+          maxLength: 200
+        telefono:
+          type: string
+          maxLength: 50
+          nullable: true
+        unidadesTotales:
+          type: integer
+          minimum: 0
+          nullable: true
+    UsuarioListado:
+      type: object
+      required: [uid, nombre, email, rol, activo, proveedor, fechaAlta]
+      properties:
+        uid:
+          type: string
+        nombre:
+          type: string
+        email:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum: [operador, gerente]
+        activo:
+          type: boolean
+        proveedor:
+          type: string
+          enum: [google, legacy]
+        fechaAlta:
+          type: string
+          format: date-time
+    NuevoUsuario:
+      type: object
+      required: [nombre, email, rol]
+      properties:
+        uid:
+          type: string
+          description: Si se omite, la API genera uno y el proveedor es `legacy`.
+        nombre:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 200
+        rol:
+          type: string
+          enum: [operador, gerente]
+    ConteoEstatus:
+      type: object
+      required: [estatus, total]
+      properties:
+        estatus:
+          $ref: "#/components/schemas/EstatusMinuta"
+        total:
+          type: integer
+          minimum: 0
+    ConteoCliente:
+      type: object
+      required: [cliente, total]
+      properties:
+        cliente:
+          type: string
+        total:
+          type: integer
+          minimum: 0
+    ConteoDia:
+      type: object
+      required: [fecha, total]
+      properties:
+        fecha:
+          type: string
+          example: "2026-11-24"
+        total:
+          type: integer
+          minimum: 0
+    MetricasResumen:
+      type: object
+      required: [total, porEstatus, porCliente, porDia]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        porEstatus:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConteoEstatus"
+        porCliente:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConteoCliente"
+        porDia:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConteoDia"
+    EventoPayload:
+      type: object
+      required: [cliente, vendedor, estatus, fecha, hora]
+      properties:
+        cliente:
+          type: string
+          nullable: true
+        vendedor:
+          type: string
+          nullable: true
+        estatus:
+          $ref: "#/components/schemas/EstatusMinuta"
+        fecha:
+          type: string
+          example: "04/12/2026"
+        hora:
+          type: string
+          example: "10:00:00"
+    Evento:
+      type: object
+      required: [id, tipo, minutaId, origen, payload, createdAt]
+      properties:
+        id:
+          type: string
+          description: Id determinista (`<tipo>:<minutaId>`); evita duplicados al reentregar.
+          example: "minuta.creada:abc123"
+        tipo:
+          type: string
+          enum: [minuta.creada, minuta.autorizada, minuta.rechazada]
+        minutaId:
+          type: string
+        origen:
+          type: string
+          enum: [rabbitmq, firestore]
+        payload:
+          $ref: "#/components/schemas/EventoPayload"
+        createdAt:
+          type: string
+          format: date-time
+    ListaEventos:
+      type: object
+      required: [items, meta]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Evento"
+        meta:
+          type: object
+          required: [limit]
+          properties:
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 100
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - UNSUPPORTED_MEDIA_TYPE
+                - INTERNAL_ERROR
+                - NOT_IMPLEMENTED
+                - PAYLOAD_TOO_LARGE
+                - AI_UNAVAILABLE
+            message:
+              type: string
+  responses:
+    ValidationError:
+      description: Datos de entrada inválidos
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PayloadTooLarge:
+      description: El cuerpo o la foto exceden el tamaño permitido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Token ausente, inválido o expirado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Usuario inactivo o sin el rol requerido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: El recurso solicitado no existe
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: Conflicto de negocio (transición inválida o dato duplicado)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    UnsupportedMediaType:
+      description: La foto no es una imagen raster permitida
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    AIUnavailable:
+      description: El proveedor de IA no respondio o devolvio un resumen inutilizable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InternalError:
+      description: Error inesperado del servidor
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

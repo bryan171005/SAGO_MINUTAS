@@ -1,0 +1,32 @@
+﻿connectedDebugAndroidTest - WP16 (Fase 4)
+Fecha: 2026-12-03
+Dispositivo: Pixel10_API36(AVD) - Android 16 (API 36)
+Comando: gradlew.bat connectedDebugAndroidTest
+
+Total: 22 tests, 0 failures, 0 errors, 0 skipped
+
+Por clase:
+  1    com.sago.minutas.ExampleInstrumentedTest
+  5    com.sago.minutas.core.session.DataStoreSessionManagerInstrumentedTest
+  3    com.sago.minutas.minutas.data.MinutaOfflineIntegrationTest
+  8    com.sago.minutas.minutas.data.local.MinutaDaoTest
+  3    com.sago.minutas.minutas.ui.form.MinutaFormScreenTest
+  2    com.sago.minutas.minutas.ui.list.MinutaListScreenTest
+
+Salida Gradle (extracto):
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :app:dexBuilderDebug UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:generateDebugAndroidTestBuildConfig UP-TO-DATE
+> Task :app:dexBuilderDebugAndroidTest UP-TO-DATE
+Starting 22 tests on Pixel10_API36(AVD) - 16
+Pixel10_API36(AVD) - 16 Tests 17/22 completed. (0 skipped) (0 failed)
+Pixel10_API36(AVD) - 16 Tests 18/22 completed. (0 skipped) (0 failed)
+Pixel10_API36(AVD) - 16 Tests 19/22 completed. (0 skipped) (0 failed)
+Pixel10_API36(AVD) - 16 Tests 20/22 completed. (0 skipped) (0 failed)
+Pixel10_API36(AVD) - 16 Tests 21/22 completed. (0 skipped) (0 failed)
+Pixel10_API36(AVD) - 16 Tests 22/22 completed. (0 skipped) (0 failed)
+BUILD SUCCESSFUL in 4m
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.3.1/userguide/configuration_cache_enabling.html

@@ -1,0 +1,1758 @@
+{
+    "info":  {
+                 "_postman_id":  "8a2f0c31-9b7d-4a10-b6f2-0d3e6f7a1c22",
+                 "name":  "SAGO Minutas API ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Fase 2",
+                 "description":  "API de SAGO Minutas, Fase 2 (identidad + minutas + catalogos + metricas). Fuente de verdad: backend/openapi.yaml. La variable `token` es un Firebase ID token (user.getIdToken()), NO el idToken crudo de Google. `tokenOperador` es opcional y solo sirve para probar 403. Ejecutar newman desde la raiz del repo: `npx.cmd newman run backend/postman/SAGO.postman_collection.json`. Los fixtures se resuelven con la variable `fixturesDir`, relativa al directorio de ejecucion.",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             },
+    "variable":  [
+                     {
+                         "key":  "baseUrl",
+                         "value":  "http://localhost:3000",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "token",
+                         "value":  "",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "tokenOperador",
+                         "value":  "",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "minutaId",
+                         "value":  "",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "clienteId",
+                         "value":  "",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "usuarioUid",
+                         "value":  "",
+                         "type":  "string"
+                     },
+                     {
+                         "key":  "fixturesDir",
+                         "value":  "backend/postman/fixtures/",
+                         "type":  "string",
+                         "description":  "Ruta a los fixtures, relativa al directorio desde donde se ejecuta newman (por defecto, la raiz del repo)."
+                     }
+                 ],
+    "item":  [
+                 {
+                     "name":  "Health",
+                     "item":  [
+                                  {
+                                      "name":  "GET /health",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/health",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "health"
+                                                                           ]
+                                                              },
+                                                      "description":  "Estado del proceso. No consulta Firebase."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027body.status = ok\u0027, () =\u003e pm.expect(pm.response.json().status).to.eql(\u0027ok\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Auth",
+                     "item":  [
+                                  {
+                                      "name":  "POST /api/v1/auth/google",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/auth/google",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "auth",
+                                                                               "google"
+                                                                           ]
+                                                              },
+                                                      "description":  "Verifica el token, hace upsert en usuarios/{uid} y devuelve el perfil con su rol.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"idToken\": \"{{token}}\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027usuario con uid y rol\u0027, () =\u003e {",
+                                                                                    "  const u = pm.response.json().usuario;",
+                                                                                    "  pm.expect(u.uid).to.be.a(\u0027string\u0027);",
+                                                                                    "  pm.expect([\u0027operador\u0027, \u0027gerente\u0027]).to.include(u.rol);",
+                                                                                    "  pm.expect(u.proveedor).to.eql(\u0027google\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "GET /api/v1/auth/me",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/auth/me",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "auth",
+                                                                               "me"
+                                                                           ]
+                                                              },
+                                                      "description":  "Perfil del uid del token. No escribe en Firestore."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027perfil del token\u0027, () =\u003e {",
+                                                                                    "  const u = pm.response.json().usuario;",
+                                                                                    "  pm.expect(u.uid).to.be.a(\u0027string\u0027);",
+                                                                                    "  pm.expect(u.activo).to.eql(true);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Minutas",
+                     "item":  [
+                                  {
+                                      "name":  "POST /api/v1/minutas (crear y guardar minutaId)",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas"
+                                                                           ]
+                                                              },
+                                                      "description":  "Operador o gerente. Guarda el id de la minuta en la variable minutaId.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"cliente\": \"Acme\",\n  \"vendedor\": \"Juan Perez\",\n  \"clienteId\": \"cli-1\",\n  \"fecha\": \"2026-11-24\",\n  \"hora\": \"09:30\",\n  \"detalles\": \"Revision de llantas\",\n  \"actividades\": {\n    \"talachear\": true,\n    \"semaforear\": false,\n    \"recolectarDesecho\": false,\n    \"recolectarRenovado\": false\n  },\n  \"latitud\": 19.43,\n  \"longitud\": -99.13,\n  \"ubicacionTexto\": \"CDMX\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
+                                                                                    "const minuta = pm.response.json().minuta;",
+                                                                                    "pm.test(\u0027minuta con id y estatus Pendiente\u0027, () =\u003e {",
+                                                                                    "  pm.expect(minuta.id).to.be.a(\u0027string\u0027);",
+                                                                                    "  pm.expect(minuta.estatus).to.eql(\u0027Pendiente\u0027);",
+                                                                                    "});",
+                                                                                    "pm.collectionVariables.set(\u0027minutaId\u0027, minuta.id);"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/minutas con idLocal (1/2: 201)",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas"
+                                                                           ]
+                                                              },
+                                                      "description":  "Creacion idempotente: primer envio con idLocal. Espera 201 y que el id sea el idLocal.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\"cliente\":\"Acme\",\"vendedor\":\"Juan Perez\",\"clienteId\":\"cli-1\",\"fecha\":\"2026-11-24\",\"hora\":\"09:30\",\"detalles\":\"Reintento offline\",\"actividades\":{\"talachear\":true,\"semaforear\":false,\"recolectarDesecho\":false,\"recolectarRenovado\":false},\"idLocal\":\"{{idLocalPrueba}}\"}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}",
+                                                                                    "pm.collectionVariables.set(\u0027idLocalPrueba\u0027, \u0027postman-\u0027 + Date.now());"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "prerequest"
+                                                    },
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 201 la primera vez\u0027, () =\u003e pm.response.to.have.status(201));",
+                                                                                    "const minuta = pm.response.json().minuta;",
+                                                                                    "pm.test(\u0027id igual al idLocal\u0027, () =\u003e pm.expect(minuta.id).to.eql(pm.collectionVariables.get(\u0027idLocalPrueba\u0027)));"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/minutas con idLocal repetido (2/2: 200)",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas"
+                                                                           ]
+                                                              },
+                                                      "description":  "Reintento con el MISMO idLocal (simula el worker tras perder la respuesta). Espera 200, mismo id y sin duplicar.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\"cliente\":\"Acme\",\"vendedor\":\"Juan Perez\",\"clienteId\":\"cli-1\",\"fecha\":\"2026-11-24\",\"hora\":\"09:30\",\"detalles\":\"Reintento offline\",\"actividades\":{\"talachear\":true,\"semaforear\":false,\"recolectarDesecho\":false,\"recolectarRenovado\":false},\"idLocal\":\"{{idLocalPrueba}}\"}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "prerequest"
+                                                    },
+                                                    {
+                                                        "script":  {
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200 en el reintento\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027mismo id que el primer envio\u0027, () =\u003e pm.expect(pm.response.json().minuta.id).to.eql(pm.collectionVariables.get(\u0027idLocalPrueba\u0027)));"
+                                                                                ],
+                                                                       "type":  "text/javascript"
+                                                                   },
+                                                        "listen":  "test"
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "GET /api/v1/minutas (filtros y paginacion)",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas?page=1\u0026limit=2\u0026estatus=Pendiente\u0026orderBy=fecha\u0026order=desc",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas"
+                                                                           ],
+                                                                  "query":  [
+                                                                                {
+                                                                                    "key":  "page",
+                                                                                    "value":  "1"
+                                                                                },
+                                                                                {
+                                                                                    "key":  "limit",
+                                                                                    "value":  "2"
+                                                                                },
+                                                                                {
+                                                                                    "key":  "estatus",
+                                                                                    "value":  "Pendiente"
+                                                                                },
+                                                                                {
+                                                                                    "key":  "orderBy",
+                                                                                    "value":  "fecha"
+                                                                                },
+                                                                                {
+                                                                                    "key":  "order",
+                                                                                    "value":  "desc"
+                                                                                }
+                                                                            ]
+                                                              },
+                                                      "description":  "Lista paginada con filtros y orden. Cualquier usuario autenticado."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "const body = pm.response.json();",
+                                                                                    "pm.test(\u0027items y meta\u0027, () =\u003e {",
+                                                                                    "  pm.expect(body.items).to.be.an(\u0027array\u0027);",
+                                                                                    "  pm.expect(body.meta).to.include.keys(\u0027page\u0027, \u0027limit\u0027, \u0027total\u0027, \u0027totalPages\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "GET /api/v1/minutas/{{minutaId}}",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/{{minutaId}}",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "{{minutaId}}"
+                                                                           ]
+                                                              },
+                                                      "description":  "Obtiene la minuta creada por la peticion anterior."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027mismo id\u0027, () =\u003e pm.expect(pm.response.json().minuta.id).to.eql(pm.collectionVariables.get(\u0027minutaId\u0027)));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "PATCH /api/v1/minutas/{{minutaId}}/estatus",
+                                      "request":  {
+                                                      "method":  "PATCH",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/{{minutaId}}/estatus",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "{{minutaId}}",
+                                                                               "estatus"
+                                                                           ]
+                                                              },
+                                                      "description":  "Solo gerente. Cambia Pendiente -\u003e Autorizado.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"estatus\": \"Autorizado\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027estatus Autorizado\u0027, () =\u003e pm.expect(pm.response.json().minuta.estatus).to.eql(\u0027Autorizado\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/minutas/{{minutaId}}/foto",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/{{minutaId}}/foto",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "{{minutaId}}",
+                                                                               "foto"
+                                                                           ]
+                                                              },
+                                                      "description":  "Operador o gerente. Selecciona una imagen raster (jpg/png/webp/gif/bmp/heic/heif), maximo 5 MB. SVG se rechaza con 415.",
+                                                      "body":  {
+                                                                   "mode":  "formdata",
+                                                                   "formdata":  [
+                                                                                    {
+                                                                                        "key":  "foto",
+                                                                                        "type":  "file",
+                                                                                        "src":  "{{fixturesDir}}foto-valida.png"
+                                                                                    }
+                                                                                ]
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027fotoUrl presente\u0027, () =\u003e pm.expect(pm.response.json().minuta.fotoUrl).to.be.a(\u0027string\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/minutas/{{minutaId}}/resumen",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/{{minutaId}}/resumen",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "{{minutaId}}",
+                                                                               "resumen"
+                                                                           ]
+                                                              },
+                                                      "description":  "Operador o gerente. Genera el resumen con Gemini; reutiliza el guardado salvo forzar=true. Responde 502 AI_UNAVAILABLE si Gemini falla.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\"forzar\": false}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027resumenIA presente\u0027, () =\u003e pm.expect(pm.response.json().minuta.resumenIA).to.be.a(\u0027string\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Catalogos",
+                     "item":  [
+                                  {
+                                      "name":  "GET /api/v1/clientes",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/clientes",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "clientes"
+                                                                           ]
+                                                              },
+                                                      "description":  "Lista clientes activos."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027clientes es un array\u0027, () =\u003e pm.expect(pm.response.json().clientes).to.be.an(\u0027array\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/clientes (crear y guardar clienteId)",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/clientes",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "clientes"
+                                                                           ]
+                                                              },
+                                                      "description":  "Solo gerente. Guarda el id en la variable clienteId.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"nombre\": \"Acme\",\n  \"direccion\": \"CDMX\",\n  \"contacto\": \"Juan Perez\",\n  \"telefono\": \"5555555555\",\n  \"unidadesTotales\": 12\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
+                                                                                    "const cliente = pm.response.json().cliente;",
+                                                                                    "pm.test(\u0027cliente activo\u0027, () =\u003e pm.expect(cliente.activo).to.eql(true));",
+                                                                                    "pm.collectionVariables.set(\u0027clienteId\u0027, cliente.id);"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "GET /api/v1/clientes/{{clienteId}}",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/clientes/{{clienteId}}",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "clientes",
+                                                                               "{{clienteId}}"
+                                                                           ]
+                                                              },
+                                                      "description":  "Obtiene el cliente creado por la peticion anterior."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027mismo id\u0027, () =\u003e pm.expect(pm.response.json().cliente.id).to.eql(pm.collectionVariables.get(\u0027clienteId\u0027)));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "PATCH /api/v1/clientes/{{clienteId}}",
+                                      "request":  {
+                                                      "method":  "PATCH",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/clientes/{{clienteId}}",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "clientes",
+                                                                               "{{clienteId}}"
+                                                                           ]
+                                                              },
+                                                      "description":  "Solo gerente. Requiere al menos un campo.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"telefono\": \"5555555556\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027telefono actualizado\u0027, () =\u003e pm.expect(pm.response.json().cliente.telefono).to.eql(\u00275555555556\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "DELETE /api/v1/clientes/{{clienteId}} (baja logica)",
+                                      "request":  {
+                                                      "method":  "DELETE",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/clientes/{{clienteId}}",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "clientes",
+                                                                               "{{clienteId}}"
+                                                                           ]
+                                                              },
+                                                      "description":  "Solo gerente. Marca activo como false; no borra el documento."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027cliente inactivo\u0027, () =\u003e pm.expect(pm.response.json().cliente.activo).to.eql(false));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "GET /api/v1/usuarios",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/usuarios",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "usuarios"
+                                                                           ]
+                                                              },
+                                                      "description":  "Solo gerente. Lista usuarios activos."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027usuarios es un array\u0027, () =\u003e pm.expect(pm.response.json().usuarios).to.be.an(\u0027array\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/usuarios (crear y guardar usuarioUid)",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/usuarios",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "usuarios"
+                                                                           ]
+                                                              },
+                                                      "description":  "Solo gerente. Si no se envia uid, la API genera uno y el proveedor es legacy.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"nombre\": \"Maria Lopez\",\n  \"email\": \"{{$randomEmail}}\",\n  \"rol\": \"operador\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 201\u0027, () =\u003e pm.response.to.have.status(201));",
+                                                                                    "const usuario = pm.response.json().usuario;",
+                                                                                    "pm.test(\u0027usuario activo y proveedor legacy\u0027, () =\u003e {",
+                                                                                    "  pm.expect(usuario.activo).to.eql(true);",
+                                                                                    "  pm.expect(usuario.proveedor).to.eql(\u0027legacy\u0027);",
+                                                                                    "});",
+                                                                                    "pm.collectionVariables.set(\u0027usuarioUid\u0027, usuario.uid);"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "DELETE /api/v1/usuarios/{{usuarioUid}} (baja logica)",
+                                      "request":  {
+                                                      "method":  "DELETE",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/usuarios/{{usuarioUid}}",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "usuarios",
+                                                                               "{{usuarioUid}}"
+                                                                           ]
+                                                              },
+                                                      "description":  "Solo gerente. Marca activo como false; no borra el documento."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "pm.test(\u0027usuario inactivo\u0027, () =\u003e pm.expect(pm.response.json().usuario.activo).to.eql(false));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Metricas",
+                     "item":  [
+                                  {
+                                      "name":  "GET /api/v1/metricas/resumen",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/metricas/resumen",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "metricas",
+                                                                               "resumen"
+                                                                           ]
+                                                              },
+                                                      "description":  "Solo gerente. Totales por estatus, cliente y dia."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "const body = pm.response.json();",
+                                                                                    "pm.test(\u0027resumen con totales\u0027, () =\u003e {",
+                                                                                    "  pm.expect(body.total).to.be.a(\u0027number\u0027);",
+                                                                                    "  pm.expect(body.porEstatus).to.be.an(\u0027array\u0027).with.lengthOf(3);",
+                                                                                    "  pm.expect(body.porCliente).to.be.an(\u0027array\u0027);",
+                                                                                    "  pm.expect(body.porDia).to.be.an(\u0027array\u0027);",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Eventos",
+                     "item":  [
+                                  {
+                                      "name":  "GET /api/v1/eventos",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/eventos?limit=5",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "eventos"
+                                                                           ],
+                                                                  "query":  [
+                                                                                {
+                                                                                    "key":  "limit",
+                                                                                    "value":  "5"
+                                                                                }
+                                                                            ]
+                                                              },
+                                                      "description":  "Solo gerente. Lista los eventos de minutas (RabbitMQ o Firestore). Un operador recibe 403."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 200\u0027, () =\u003e pm.response.to.have.status(200));",
+                                                                                    "const body = pm.response.json();",
+                                                                                    "pm.test(\u0027items con eventos\u0027, () =\u003e {",
+                                                                                    "  pm.expect(body.items).to.be.an(\u0027array\u0027);",
+                                                                                    "  pm.expect(body.meta.limit).to.be.a(\u0027number\u0027);",
+                                                                                    "  if (body.items.length \u003e 0) {",
+                                                                                    "    pm.expect([\u0027rabbitmq\u0027,\u0027firestore\u0027]).to.include(body.items[0].origen);",
+                                                                                    "    pm.expect([\u0027minuta.creada\u0027,\u0027minuta.autorizada\u0027,\u0027minuta.rechazada\u0027]).to.include(body.items[0].tipo);",
+                                                                                    "  }",
+                                                                                    "});"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  }
+                              ]
+                 },
+                 {
+                     "name":  "Negativos",
+                     "item":  [
+                                  {
+                                      "name":  "GET /api/v1/minutas sin token -\u003e 401",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas"
+                                                                           ]
+                                                              },
+                                                      "description":  "Evidencia de 401: sin cabecera Authorization."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 401\u0027, () =\u003e pm.response.to.have.status(401));",
+                                                                                    "pm.test(\u0027code UNAUTHORIZED\u0027, () =\u003e pm.expect(pm.response.json().error.code).to.eql(\u0027UNAUTHORIZED\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "GET /api/v1/minutas/no-existe -\u003e 404",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/no-existe",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "no-existe"
+                                                                           ]
+                                                              },
+                                                      "description":  "Evidencia de 404 con token valido."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 404\u0027, () =\u003e pm.response.to.have.status(404));",
+                                                                                    "pm.test(\u0027code NOT_FOUND\u0027, () =\u003e pm.expect(pm.response.json().error.code).to.eql(\u0027NOT_FOUND\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/minutas body vacio -\u003e 400",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas"
+                                                                           ]
+                                                              },
+                                                      "description":  "Evidencia de 400: faltan cliente, vendedor, fecha y hora.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 400\u0027, () =\u003e pm.response.to.have.status(400));",
+                                                                                    "pm.test(\u0027code VALIDATION_ERROR\u0027, () =\u003e pm.expect(pm.response.json().error.code).to.eql(\u0027VALIDATION_ERROR\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "PATCH /api/v1/minutas/{{minutaId}}/estatus invalido -\u003e 400",
+                                      "request":  {
+                                                      "method":  "PATCH",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/{{minutaId}}/estatus",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "{{minutaId}}",
+                                                                               "estatus"
+                                                                           ]
+                                                              },
+                                                      "description":  "Evidencia de 400: solo se acepta Autorizado o Rechazado.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"estatus\": \"Pendiente\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 400\u0027, () =\u003e pm.response.to.have.status(400));",
+                                                                                    "pm.test(\u0027code VALIDATION_ERROR\u0027, () =\u003e pm.expect(pm.response.json().error.code).to.eql(\u0027VALIDATION_ERROR\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "PATCH /api/v1/minutas/{{minutaId}}/estatus repetido -\u003e 409",
+                                      "request":  {
+                                                      "method":  "PATCH",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     },
+                                                                     {
+                                                                         "key":  "Content-Type",
+                                                                         "value":  "application/json"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/{{minutaId}}/estatus",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "{{minutaId}}",
+                                                                               "estatus"
+                                                                           ]
+                                                              },
+                                                      "description":  "Evidencia de 409: ejecutar despues del PATCH positivo; la minuta ya no esta Pendiente.",
+                                                      "body":  {
+                                                                   "mode":  "raw",
+                                                                   "raw":  "{\n  \"estatus\": \"Rechazado\"\n}",
+                                                                   "options":  {
+                                                                                   "raw":  {
+                                                                                               "language":  "json"
+                                                                                           }
+                                                                               }
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 409\u0027, () =\u003e pm.response.to.have.status(409));",
+                                                                                    "pm.test(\u0027code CONFLICT\u0027, () =\u003e pm.expect(pm.response.json().error.code).to.eql(\u0027CONFLICT\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "POST /api/v1/minutas/{{minutaId}}/foto con SVG -\u003e 415",
+                                      "request":  {
+                                                      "method":  "POST",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{token}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/minutas/{{minutaId}}/foto",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "minutas",
+                                                                               "{{minutaId}}",
+                                                                               "foto"
+                                                                           ]
+                                                              },
+                                                      "description":  "Evidencia de 415: el fixture es un SVG y la API solo acepta imagenes raster.",
+                                                      "body":  {
+                                                                   "mode":  "formdata",
+                                                                   "formdata":  [
+                                                                                    {
+                                                                                        "key":  "foto",
+                                                                                        "type":  "file",
+                                                                                        "src":  "{{fixturesDir}}svg-rechazado.svg"
+                                                                                    }
+                                                                                ]
+                                                               }
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027token\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable token con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 415\u0027, () =\u003e pm.response.to.have.status(415));",
+                                                                                    "pm.test(\u0027code UNSUPPORTED_MEDIA_TYPE\u0027, () =\u003e pm.expect(pm.response.json().error.code).to.eql(\u0027UNSUPPORTED_MEDIA_TYPE\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name":  "GET /api/v1/usuarios con tokenOperador -\u003e 403",
+                                      "request":  {
+                                                      "method":  "GET",
+                                                      "header":  [
+                                                                     {
+                                                                         "key":  "Authorization",
+                                                                         "value":  "Bearer {{tokenOperador}}"
+                                                                     }
+                                                                 ],
+                                                      "url":  {
+                                                                  "raw":  "{{baseUrl}}/api/v1/usuarios",
+                                                                  "host":  [
+                                                                               "{{baseUrl}}"
+                                                                           ],
+                                                                  "path":  [
+                                                                               "api",
+                                                                               "v1",
+                                                                               "usuarios"
+                                                                           ]
+                                                              },
+                                                      "description":  "Evidencia de 403: define tokenOperador con un usuario de rol operador."
+                                                  },
+                                      "response":  [
+
+                                                   ],
+                                      "event":  [
+                                                    {
+                                                        "listen":  "prerequest",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "if (!pm.variables.get(\u0027tokenOperador\u0027)) {",
+                                                                                    "  throw new Error(\u0027Define la variable tokenOperador con un Firebase ID token antes de ejecutar\u0027);",
+                                                                                    "}"
+                                                                                ]
+                                                                   }
+                                                    },
+                                                    {
+                                                        "listen":  "test",
+                                                        "script":  {
+                                                                       "type":  "text/javascript",
+                                                                       "exec":  [
+                                                                                    "pm.test(\u0027status 403\u0027, () =\u003e pm.response.to.have.status(403));",
+                                                                                    "pm.test(\u0027code FORBIDDEN\u0027, () =\u003e pm.expect(pm.response.json().error.code).to.eql(\u0027FORBIDDEN\u0027));"
+                                                                                ]
+                                                                   }
+                                                    }
+                                                ]
+                                  },
+                                  {
+                                      "name": "GET /api/v1/eventos con tokenOperador -> 403",
+                                      "request": {
+                                          "method": "GET",
+                                          "header": [
+                                              {
+                                                  "key": "Authorization",
+                                                  "value": "Bearer {{tokenOperador}}"
+                                              }
+                                          ],
+                                          "url": {
+                                              "raw": "{{baseUrl}}/api/v1/eventos?limit=5",
+                                              "host": [
+                                                  "{{baseUrl}}"
+                                              ],
+                                              "path": [
+                                                  "api",
+                                                  "v1",
+                                                  "eventos"
+                                              ],
+                                              "query": [
+                                                  {
+                                                      "key": "limit",
+                                                      "value": "5"
+                                                  }
+                                              ]
+                                          },
+                                          "description": "Evidencia de 403: un operador no puede leer eventos. Define tokenOperador con un usuario de rol operador."
+                                      },
+                                      "response": [],
+                                      "event": [
+                                          {
+                                              "listen": "prerequest",
+                                              "script": {
+                                                  "type": "text/javascript",
+                                                  "exec": [
+                                                      "if (!pm.variables.get('tokenOperador')) {",
+                                                      "  throw new Error('Define la variable tokenOperador con un Firebase ID token antes de ejecutar');",
+                                                      "}"
+                                                  ]
+                                              }
+                                          },
+                                          {
+                                              "listen": "test",
+                                              "script": {
+                                                  "type": "text/javascript",
+                                                  "exec": [
+                                                      "pm.test('status 403', () => pm.response.to.have.status(403));",
+                                                      "pm.test('code FORBIDDEN', () => pm.expect(pm.response.json().error.code).to.eql('FORBIDDEN'));"
+                                                  ]
+                                              }
+                                          }
+                                      ]
+                                  }
+                              ]
+                 }
+             ]
+}

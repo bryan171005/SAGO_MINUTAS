@@ -14,5 +14,24 @@
 .cxx
 local.properties
 
+<<<<<<< HEAD
 .env
 app/web/.env
+=======
+# Secretos y credenciales (nunca versionar)
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+serviceAccount*.json
+firebase-adminsdk*.json
+
+# Dependencias y artefactos web
+node_modules/
+dist/
+
+# Backups de la migracion (pueden contener datos personales)
+backend/backups/
+>>>>>>> origin/CopiaHugo

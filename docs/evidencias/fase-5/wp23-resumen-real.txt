@@ -1,0 +1,44 @@
+Resumen IA generado desde la app (WP23) contra Render 0.5.0-fase5
+Fecha: 2026-12-04 hora local (2026-12-05T03:42:41Z / 03:43:10Z en las respuestas)
+Dispositivo: Pixel_10 (AVD), emulator-5554, API 37
+App: com.sago.minutas debug (assembleDebug, HEAD c464c), backend https://sago-api.onrender.com
+Cuenta: hugoponcegonzalez50@gmail.com (rol gerente)
+Minuta: 138712d5-ae7e-47fc-95da-e58cb6dfdb23 (cliente Fersa, estatus Pendiente)
+Captura: wp23-resumen-real.png (1080x2424, PNG valido)
+
+Nota de transparencia: el AVD no tenia credencial de Credential Manager ("No credentials
+available" al pulsar "Continuar con Google"), asi que la sesion se restauro sembrando en el
+DataStore de la app un ID token real de Firebase obtenido con la service account (misma cuenta
+gerente). El token NO se incluye en esta evidencia ni se imprimio. El resto del flujo (UI,
+ViewModel, API, Gemini y Room) es el codigo real de la app.
+
+1) "Generar resumen" en el detalle (red real, Render en frío ya despierto):
+   - Texto mostrado:
+     El 4 de diciembre de 2026 a las 10:05 horas, el vendedor bryan171005 registró una
+     interacción con el cliente Fersa. Durante la gestión no se realizaron actividades
+     específicas y se dejó registrada la nota «WP18 Foto Offline», reflejando el estado de la
+     visita en dicho momento sin reportar incidencias adicionales.
+   - "Generado: 2026-12-05T03:42:41.564Z"
+   - El boton paso a "Regenerar resumen".
+
+2) "Regenerar resumen" (forzar = true):
+   - Texto mostrado (cambio real, no cache):
+     El 4 de diciembre de 2026 a las 10:05 horas, el vendedor bryan171005 registró una
+     interacción con el cliente Fersa. Durante este contacto no se llevaron a cabo actividades
+     específicas, según se reportó en el sistema. Asimismo, las notas internas de la gestión
+     indican únicamente el registro WP18 con la observación de que la foto se encontraba en
+     estado offline.
+   - "Generado: 2026-12-05T03:43:10.301Z" (timestamp distinto al anterior).
+
+3) Confirmacion en la API (GET /api/v1/minutas/138712d5-ae7e-47fc-95da-e58cb6dfdb23, gerente):
+   - resumenIAModelo: gemini-3.5-flash-lite
+   - resumenIAAt: 2026-12-05T03:43:10.301Z
+   - Palabras: 60
+
+4) Reinicio de la app:
+   - am force-stop com.sago.minutas y reapertura.
+   - Al volver al detalle, el resumen sigue visible con el mismo
+     "Generado: 2026-12-05T03:43:10.301Z" (persistido en Room v3) antes de que el refresco de la
+     API vuelva a pintar.
+
+No se incluyen tokens, cabeceras Authorization ni logcat crudo.

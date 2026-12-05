@@ -12,7 +12,20 @@
           "package_name": "com.example.sgominutas"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "672807690917-1m4nu93guquqsiq34kg3tl1102harkeg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.sgominutas",
+            "certificate_hash": "371bd2273501894be007b9bdf9dcd0ad760f3362"
+          }
+        },
+        {
+          "client_id": "672807690917-dcb38rotjl0kl81uujig40egcq925a4e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAgzCaBjLAQ6tIUp9KjC9alx8sXrcEJbok"
@@ -20,7 +33,49 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "672807690917-dcb38rotjl0kl81uujig40egcq925a4e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:672807690917:android:d3ca2ef77f4cd0f38c234c",
+        "android_client_info": {
+          "package_name": "com.sago.minutas"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "672807690917-ljtoj5kjgr8cr0v2dq828c1s6rs0cjod.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sago.minutas",
+            "certificate_hash": "371bd2273501894be007b9bdf9dcd0ad760f3362"
+          }
+        },
+        {
+          "client_id": "672807690917-dcb38rotjl0kl81uujig40egcq925a4e.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAgzCaBjLAQ6tIUp9KjC9alx8sXrcEJbok"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "672807690917-dcb38rotjl0kl81uujig40egcq925a4e.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

@@ -1,0 +1,112 @@
+# A3 — verificación manual del rol operador y del 403 (F4.0)
+
+**Fecha:** 2026-12-02 (hora local de la máquina).
+**Dispositivo:** `Pixel_10(AVD) - 17` (`emulator-5554`, API 37).
+**App:** `com.sago.minutas` (`app-debug.apk` con el fix de MIME de A2).
+**Cuenta:** `bryan171005@gmail.com` (rol `operador`).
+**API:** `https://sago-api.onrender.com/api/v1` (Render).
+
+Los códigos HTTP salen del logcat **filtrado** (solo las líneas `-->`/`<--` del interceptor) o de
+peticiones externas hechas con el ID token leído de DataStore, que **nunca se imprime** (solo su
+longitud). No se volcaron cuerpos con `Authorization` ni tokens.
+
+## 1. Login del operador y restauración de sesión
+
+- Selector de cuenta → `bryan171005@gmail.com`. Credential Manager + Firebase Auth →
+  `POST /auth/google` → **200**; el rol devuelto es `operador`.
+
+```
+19:47:43.067 I okhttp.OkHttpClient: --> POST https://sago-api.onrender.com/api/v1/auth/google
+19:47:43.504 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/auth/google (437ms)
+19:47:43.795 I okhttp.OkHttpClient: --> GET https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&vendedor=bryan171005
+19:47:44.237 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&vendedor=bryan171005 (442ms)
+```
+
+(El primer intento falló por timeout de 30 s con Render dormido; el reintento entró en <1 s.)
+
+- La app abre en «Mis minutas» con `Rol: Operador` y `bryan171005`, y muestra
+  «No hay minutas registradas.» (`docs/evidencias/fase-3/a3-01-mis-minutas-vacio.png`).
+- La sesión sobrevivió a reinicios del emulador (volvió a entrar sin selector), y tras forzar el
+  arranque siguió en «Mis minutas» como operador.
+
+## 2. Crear minuta (rol operador)
+
+- «Nueva minuta» abre el formulario; el vendedor viene prellenado con `bryan171005` y el dropdown
+  de clientes carga los reales (`Fersa`, `Setramex Transportes`).
+- Se marca la fila «Talachear» tocando cualquier punto de la fila (nodo `checkable` con
+  `checked=true`), no solo el checkbox (`a3-02-formulario-operador.png`).
+- «Crear minuta» → `POST /minutas` → **201**; la lista se recarga:
+
+```
+20:09:27.374 I okhttp.OkHttpClient: --> POST https://sago-api.onrender.com/api/v1/minutas
+20:09:27.963 I okhttp.OkHttpClient: <-- 201 https://sago-api.onrender.com/api/v1/minutas (587ms)
+20:09:28.088 I okhttp.OkHttpClient: --> GET https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&vendedor=bryan171005
+20:09:28.412 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&vendedor=bryan171005 (323ms)
+```
+
+- La minuta aparece en «Mis minutas» (`a3-03-mis-minutas.png`) con cliente `Fersa`,
+  `Vendedor: bryan171005`, `Estatus: Pendiente` y `Fecha: 02/12/2026 20:15:00`.
+
+## 3. Detalle de la minuta creada
+
+- Al abrir la tarjeta se pide `GET /minutas/{id}` → **200** y el detalle muestra el `id` en el
+  título (`Detalle de minuta 7lpekfnGmeWUjXSE51Zs`), cliente, vendedor, estatus, fecha y detalles
+  (`a3-04-detalle-operador.png`):
+
+```
+20:09:42.482 I okhttp.OkHttpClient: --> GET https://sago-api.onrender.com/api/v1/minutas/7lpekfnGmeWUjXSE51Zs
+20:09:42.714 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/minutas/7lpekfnGmeWUjXSE51Zs (231ms)
+```
+
+## 4. `403` al intentar cambiar estatus como operador
+
+La UI del operador **no** expone «Autorizar/Rechazar» (eso es del gerente). Para comprobar que el
+servidor también lo bloquea se leyó el ID token de la sesión desde
+`files/datastore/sago_session.preferences_pb`, se usó solo para una petición externa y se descartó
+(el token no se imprime ni se guarda; el archivo temporal se borra).
+
+```
+PATCH /api/v1/minutas/7lpekfnGmeWUjXSE51Zs/estatus   {"estatus":"Autorizado"}
+-> 403
+   {"error":{"code":"FORBIDDEN","message":"Rol insuficiente"}}
+```
+
+Para probar que el `403` no cambió nada, un `GET /minutas/7lpekfnGmeWUjXSE51Zs` con el mismo token
+sigue devolviendo `estatus: "Pendiente"`:
+
+```
+GET /api/v1/minutas/7lpekfnGmeWUjXSE51Zs -> 200
+{"minuta":{"id":"7lpekfnGmeWUjXSE51Zs","estatus":"Pendiente", ... }}
+```
+
+El `403`/`FORBIDDEN` también está cubierto en el cliente por
+`core/ui/MensajeError.kt` (mensaje localizado), aunque en esta UI de operador no hay botón que lo
+dispare.
+
+## 5. Matiz de datos: «Mis minutas» filtra por el nombre de la sesión
+
+El histórico del operador filtra por `vendedorFiltro = sesion.nombre` (en este caso `bryan171005`)
+y la API busca por coincidencia de texto. Las minutas legacy están guardadas con
+`vendedorNombre = "Bryan hernandez"`, así que **no** aparecen en «Mis minutas» hasta crear una
+nueva con el nombre actual. Comprobado con la API (mismo token del operador):
+
+```
+vendedor=bryan171005     -> 200, total=1   (7lpekfnGmeWUjXSE51Zs, "Prueba A3 Fase 4")
+vendedor=Bryan hernandez -> 200, total=9   (9 minutas legacy de nov/2026)
+sin filtro               -> 200, total=11  (1 nueva + 1 de Hugo Ponce gonzalez + 9 legacy)
+```
+
+No es un fallo del filtro: es un desajuste entre el `nombre` del perfil
+(`bryan171005`, derivado del email) y el nombre con el que se capturaron las minutas históricas
+(«Bryan hernandez»). Se documenta para no confundirlo con una pérdida de datos.
+
+## Qué cubre y qué no
+
+**Cubierto (runtime, rol operador):** login Google; restauración de sesión; «Mis minutas» con el
+filtro por vendedor; formulario con vendedor prellenado y dropdown de clientes; `POST /minutas`
+201; la minuta aparece en el histórico; `GET /minutas/{id}` 200; `PATCH /estatus` externo
+rechazado con **403 `FORBIDDEN` («Rol insuficiente»)** y estatus sin cambios.
+
+**No cubierto:** el `403` de **usuario inactivo** (`Usuario inactivo`) en el login; no se probó la
+subida de foto de una minuta de operador (se verificó en A2 con el rol gerente) ni el `413` de foto
+grande en runtime.

@@ -1,0 +1,15 @@
+﻿
+ RUN  v5.1.0 C:/Users/jonyg/StudioProjects/SAGO_MINUTAS/backend
+
+ Ô£ô tests/gemini.test.ts > generador Gemini (WP20) > construye el prompt solo con datos de la minuta 5ms
+ Ô£ô tests/gemini.test.ts > generador Gemini (WP20) > devuelve el texto cuando Gemini responde bien 55ms
+ Ô£ô tests/gemini.test.ts > generador Gemini (WP20) > ignora las partes de thinking y solo devuelve el resumen 1ms
+ Ô£ô tests/gemini.test.ts > generador Gemini (WP20) > falla cuando la respuesta no trae texto utilizable 4ms
+ Ô£ô tests/gemini.test.ts > generador Gemini (WP20) > falla con mensaje claro ante timeout 21ms
+ Ô£ô tests/gemini.test.ts > generador Gemini (WP20) > falla si falta la API key 1ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  12:10:28
+   Duration  790ms (import 72%, tests 20%, transform 6%, worker 2%)
+

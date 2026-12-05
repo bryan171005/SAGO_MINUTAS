@@ -1,0 +1,85 @@
+Login real con Google contra la API en produccion
+Fecha: 2026-12-01 (hora local del emulador, CST)
+Rama: CopiaHugo (HEAD ee732)
+Dispositivo: emulador Pixel_10 (emulator-5554, API 37)
+Build: app-debug.apk (debug, HttpClientFactory con BODY + redactHeader("Authorization"))
+Cuenta Google usada: hugoponcegonzalez50@gmail.com
+
+Este archivo es un extracto FILTRADO de logcat. Se eliminaron los cuerpos de las peticiones:
+el cuerpo de `POST /auth/google` contiene el `idToken` de Google y no se guarda en el repo.
+El header `Authorization` ya sale redactado por el interceptor (`redactHeader`).
+
+--- 1. POST /auth/google ---
+
+12-01 19:24:11.082  6416  7230 I okhttp.OkHttpClient: --> POST https://sago-api.onrender.com/api/v1/auth/google
+12-01 19:24:13.117  6416  7230 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/auth/google (2034ms)
+
+Respuesta de la API (linea original de logcat de 19:24:13.121, reformateada para leerla;
+es el perfil almacenado, sin credenciales):
+
+  {"usuario":{"uid":"0GGzAB19WCPxxJAqGgY0ufp3mor2",
+              "nombre":"Hugo Ponce gonzalez",
+              "email":"hugoponcegonzalez50@gmail.com",
+              "rol":"gerente",
+              "activo":true,
+              "proveedor":"google",
+              "fechaAlta":"2026-12-01T06:03:43.947Z",
+              "ultimoAcceso":"2026-12-02T01:24:11.161Z"}}
+
+Conclusion: la cuenta inicia sesion correctamente y la API devuelve `rol: "gerente"`.
+El rol no lo elige la app: lo calcula `backend/src/auth/auth.service.ts:53`
+(`existente.rol` > `ADMIN_EMAILS` > `operador`). Este usuario ya existia en Firestore con
+`rol: "gerente"` desde 2026-12-01T06:03:43Z, por eso `ADMIN_EMAILS` ya no influye en el.
+
+--- 2. Sesion persistida ---
+
+Antes del login: files/datastore/sago_session.preferences_pb = 0 bytes
+Tras el login:   files/datastore/sago_session.preferences_pb = 1328 bytes
+(no se copia el contenido: contiene el perfil y el ID token de sesion)
+
+--- 3. Restauracion en arranque en frio ---
+
+Comando: adb shell am force-stop com.sago.minutas && adb shell am start -n com.sago.minutas/.MainActivity
+Proceso nuevo (19:25:59) sin pasar por el login:
+
+12-01 19:26:02.371  8716  8789 I okhttp.OkHttpClient: --> GET https://sago-api.onrender.com/api/v1/auth/me
+12-01 19:26:02.376  8716  8789 I okhttp.OkHttpClient: Authorization: ██
+12-01 19:26:04.341  8716  8789 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/auth/me (1964ms)
+
+mCurrentFocus=Window{... u0 com.sago.minutas/com.sago.minutas.MainActivity}
+
+Arbol de accesibilidad (uiautomator) tras restaurar:
+
+  "SAGO"
+  "Control de Minutas de Actividades"
+  "Operador Activo:"
+  "Operador Desconocido"
+  "Cliente / Empresa Visitada"
+  "Actividades Realizadas"
+  "Talachear"
+  "Semaforear"
+  "Recolectar desecho"
+  "Recolectar renovado"
+  "Detalles Adicionales (Minuta)"
+  "Evidencia Fotografica"
+  "Ninguna fotografia capturada"
+  "Tomar Foto"
+  "Guardar y Enviar Minuta"
+  "Cerrar sesion"
+
+Captura: sesion-restaurada.png
+
+Conclusion: la sesion sobrevive a un cierre forzado del proceso, se valida con `GET /auth/me`
+(200) y la app entra directo a la pantalla de minuta en lugar del login.
+
+--- 4. Observaciones honestas ---
+
+- Entre el primer login (19:24:13) y el segundo (19:25:35) el archivo de DataStore se midio en
+  0 bytes y hubo un segundo `POST /auth/google` con `200`. No se determino la causa: pudo ser un
+  logout manual (el boton "Cerrar sesion" esta en la misma pantalla, abajo a la derecha) o la
+  muerte del proceso por el propio emulador, que en esta sesion registro caidas repetidas de
+  `android.hardware` y algun `remove-by-pid`. No se registra como bug sin mas evidencia.
+- "Operador Activo: Operador Desconocido" es el comportamiento esperado hoy: la pantalla de
+  minuta sigue siendo la legacy de Firestore/`SAGO_PREFS` y aun no lee la sesion de la API.
+  Eso lo resuelve WP13.
+- No se probo el camino de `401` ni un logout deliberado; siguen pendientes en el Checkpoint 2.

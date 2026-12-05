@@ -1,0 +1,256 @@
+import { HttpError } from "../middlewares/error";
+import { generadorGemini, type EntradaResumen, type GeneradorResumen } from "../config/gemini";
+import { publicadorEventos } from "../config/queue";
+import type { PayloadEventoMinuta, PublicadorEventos } from "../eventos/evento.types";
+import { aISOFecha } from "./minuta.adapter";
+import { minutasRepository } from "./minutas.repository";
+import {
+  ConflictoTransicionError,
+  ESTATUS_MINUTA,
+  type DatosNuevaMinuta,
+  type EstatusMinuta,
+  type FiltrosMinutas,
+  type Minuta,
+  type MinutasRepository,
+  type ResultadoCrearMinuta,
+  type ResultadoListaMinutas,
+  type UsuarioCreador,
+} from "./minuta.types";
+
+export interface DependenciasMinutasService {
+  repositorio: MinutasRepository;
+  generador?: GeneradorResumen;
+  publicador?: PublicadorEventos;
+  ahora?: () => string;
+}
+
+export interface MinutasService {
+  crear(datos: DatosNuevaMinuta, usuario: UsuarioCreador): Promise<ResultadoCrearMinuta>;
+  listar(filtros: FiltrosMinutas): Promise<ResultadoListaMinutas>;
+  obtener(id: string): Promise<Minuta>;
+  cambiarEstatus(id: string, estatus: EstatusMinuta): Promise<Minuta>;
+  guardarFotoUrl(id: string, fotoUrl: string): Promise<Minuta>;
+  resumir(id: string, opciones: { forzar: boolean }): Promise<Minuta>;
+}
+
+function contiene(valor: string | null, busqueda: string): boolean {
+  return (valor ?? "").toLowerCase().includes(busqueda.toLowerCase());
+}
+
+/** Funciones puras exportadas para poder probarlas sin Firestore. */
+export function filtrarMinutas(items: Minuta[], filtros: FiltrosMinutas): Minuta[] {
+  // Los filtros pueden llegar en dd/mm/yyyy o yyyy-mm-dd; siempre comparamos ISO.
+  const desde = aISOFecha(filtros.fechaDesde ?? null);
+  const hasta = aISOFecha(filtros.fechaHasta ?? null);
+
+  return items.filter((minuta) => {
+    if (filtros.estatus && minuta.estatus !== filtros.estatus) {
+      return false;
+    }
+    if (filtros.cliente && !contiene(minuta.clienteNombre ?? minuta.cliente, filtros.cliente)) {
+      return false;
+    }
+    if (filtros.vendedor && !contiene(minuta.vendedorNombre ?? minuta.vendedor, filtros.vendedor)) {
+      return false;
+    }
+    if (desde && (!minuta.fechaISO || minuta.fechaISO < desde)) {
+      return false;
+    }
+    if (hasta && (!minuta.fechaISO || minuta.fechaISO > hasta)) {
+      return false;
+    }
+    return true;
+  });
+}
+
+export function ordenarMinutas(items: Minuta[], filtros: FiltrosMinutas): Minuta[] {
+  const valorDe = (minuta: Minuta): string | number => {
+    if (filtros.orderBy === "hora") {
+      return minuta.hora;
+    }
+    if (filtros.orderBy === "estatus") {
+      return ESTATUS_MINUTA.indexOf(minuta.estatus);
+    }
+    return minuta.fechaISO ?? "";
+  };
+
+  const factor = filtros.order === "asc" ? 1 : -1;
+
+  return [...items].sort((a, b) => {
+    const va = valorDe(a);
+    const vb = valorDe(b);
+    if (va < vb) {
+      return -1 * factor;
+    }
+    if (va > vb) {
+      return 1 * factor;
+    }
+    // Desempate estable: indispensable para que la paginacion no repita filas.
+    return a.id.localeCompare(b.id);
+  });
+}
+
+export function paginarMinutas(items: Minuta[], filtros: FiltrosMinutas): ResultadoListaMinutas {
+  const total = items.length;
+  const inicio = (filtros.page - 1) * filtros.limit;
+
+  return {
+    items: items.slice(inicio, inicio + filtros.limit),
+    meta: {
+      page: filtros.page,
+      limit: filtros.limit,
+      total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / filtros.limit),
+    },
+  };
+}
+
+function etiquetasActividades(minuta: Minuta): string[] {
+  const etiquetas: string[] = [];
+  if (minuta.actividades.talachear) etiquetas.push("talacheo");
+  if (minuta.actividades.semaforear) etiquetas.push("semaforeo");
+  if (minuta.actividades.recolectarDesecho) etiquetas.push("recoleccion de desecho");
+  if (minuta.actividades.recolectarRenovado) etiquetas.push("recoleccion de renovado");
+  return etiquetas;
+}
+
+export function entradaResumenDeMinuta(minuta: Minuta): EntradaResumen {
+  return {
+    clienteNombre: minuta.clienteNombre ?? minuta.cliente,
+    vendedorNombre: minuta.vendedorNombre ?? minuta.vendedor,
+    fecha: minuta.fecha,
+    hora: minuta.hora,
+    actividades: etiquetasActividades(minuta),
+    detalles: minuta.detalles,
+  };
+}
+
+/** Payload del evento: datos de negocio, sin uid, email ni foto. */
+function payloadEvento(minuta: Minuta): PayloadEventoMinuta {
+  return {
+    cliente: minuta.clienteNombre ?? minuta.cliente,
+    vendedor: minuta.vendedorNombre ?? minuta.vendedor,
+    estatus: minuta.estatus,
+    fecha: minuta.fecha,
+    hora: minuta.hora,
+  };
+}
+
+export function crearMinutasService({
+  repositorio,
+  generador = generadorGemini,
+  publicador = publicadorEventos,
+  ahora = () => new Date().toISOString(),
+}: DependenciasMinutasService): MinutasService {
+  return {
+    async crear(datos, usuario) {
+      const resultado = await repositorio.crear(datos, usuario, ahora());
+      // Solo una creacion real emite evento; un reintento idempotente no duplica.
+      if (resultado.creada) {
+        await publicador.publicar(
+          "minuta.creada",
+          resultado.minuta.id,
+          payloadEvento(resultado.minuta),
+        );
+      }
+      return resultado;
+    },
+
+    async listar(filtros) {
+      const todas = await repositorio.listar();
+      return paginarMinutas(ordenarMinutas(filtrarMinutas(todas, filtros), filtros), filtros);
+    },
+
+    async obtener(id) {
+      const minuta = await repositorio.obtenerPorId(id);
+      if (!minuta) {
+        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+      }
+      return minuta;
+    },
+
+    async cambiarEstatus(id, estatus) {
+      if (estatus !== "Autorizado" && estatus !== "Rechazado") {
+        throw new HttpError(409, "CONFLICT", "Transicion de estatus no permitida");
+      }
+
+      const actual = await repositorio.obtenerPorId(id);
+      if (!actual) {
+        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+      }
+      if (actual.estatus !== "Pendiente") {
+        throw new HttpError(
+          409,
+          "CONFLICT",
+          `La minuta ya esta ${actual.estatus}; solo se puede cambiar desde Pendiente`,
+        );
+      }
+
+      try {
+        const actualizada = await repositorio.actualizarEstatus(id, estatus, ahora());
+        if (!actualizada) {
+          throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+        }
+        // Aqui solo se llega con una transicion real desde Pendiente.
+        await publicador.publicar(
+          estatus === "Autorizado" ? "minuta.autorizada" : "minuta.rechazada",
+          actualizada.id,
+          payloadEvento(actualizada),
+        );
+        return actualizada;
+      } catch (error) {
+        if (error instanceof ConflictoTransicionError) {
+          throw new HttpError(409, "CONFLICT", error.message);
+        }
+        throw error;
+      }
+    },
+
+    async guardarFotoUrl(id, fotoUrl) {
+      const actualizada = await repositorio.guardarFotoUrl(id, fotoUrl, ahora());
+      if (!actualizada) {
+        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+      }
+      return actualizada;
+    },
+
+    async resumir(id, { forzar }) {
+      const minuta = await repositorio.obtenerPorId(id);
+      if (!minuta) {
+        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+      }
+
+      // Cache: un resumen ya guardado se reutiliza salvo que el cliente pida regenerarlo.
+      if (!forzar && minuta.resumenIA && minuta.resumenIA.trim().length > 0) {
+        return minuta;
+      }
+
+      let texto: string;
+      try {
+        texto = (await generador.generar(entradaResumenDeMinuta(minuta))).trim();
+      } catch {
+        // Nunca se reenvía al cliente la respuesta cruda de Google.
+        throw new HttpError(502, "AI_UNAVAILABLE", "No se pudo generar el resumen con IA");
+      }
+
+      if (texto.length === 0) {
+        throw new HttpError(502, "AI_UNAVAILABLE", "No se pudo generar el resumen con IA");
+      }
+
+      const actualizada = await repositorio.guardarResumenIA(
+        id,
+        texto,
+        generador.modelo,
+        ahora(),
+      );
+      if (!actualizada) {
+        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+      }
+      return actualizada;
+    },
+  };
+}
+
+export const minutasService: MinutasService = crearMinutasService({
+  repositorio: minutasRepository,
+});

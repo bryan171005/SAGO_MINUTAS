@@ -1,0 +1,117 @@
+# WP26 — Verificación completa al cierre de Fase 5 (2026-12-04)
+
+Máquina: Windows, `JAVA_HOME=C:\Program Files\Android\Android Studio\jbr`, Node 26.
+Rama: `CopiaHugo`, commit de código `fb320` (desde entonces solo cambian documentación y la
+colección Postman; el APK y el backend son los mismos que se probaron en WP23).
+API de referencia para runtime: `https://sago-api.onrender.com` (**`0.5.0-fase5` desde el
+2026-12-04**, 14 paths; ver `deploy-verificacion.txt`).
+
+## Android
+
+```powershell
+.\gradlew.bat assembleDebug
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat lintDebug
+```
+
+```
+BUILD SUCCESSFUL in 6s     (assembleDebug)
+BUILD SUCCESSFUL in 3s     (testDebugUnitTest)
+BUILD SUCCESSFUL in 3s     (lintDebug)
+0 errors, 37 warnings
+```
+
+Recuento desde `app/build/test-results/testDebugUnitTest/*.xml` (16 archivos):
+
+```
+unit tests=68 failures=0 errors=0 skipped=0
+```
+
+Instrumentadas (`connectedDebugAndroidTest`): **32 tests en 8 clases, 0 fallos** en `Pixel_10`
+(API 37) el 2026-12-04, incluido el caso v2→v3 de WP23 (`docs/evidencias/fase-5/wp23.md`). Ese
+runner **desinstala la app** al terminar; no se repitió después para no volver a borrar el estado del
+emulador que usó WP24, y desde aquella ejecución no hay cambios de código Android.
+
+## Backend
+
+```powershell
+cd backend
+npm run typecheck
+npm run typecheck:scripts
+npm run build
+npm test
+```
+
+```
+EXIT typecheck=0
+EXIT typecheck:scripts=0
+EXIT build=0
+Test Files  7 passed (7)
+Tests       138 passed (138)
+EXIT test=0
+```
+
+Detalle de Fase 5: `wp20-tests.txt` (6/6 Gemini), `wp21-tests.txt` (9/9 endpoint de resumen) y
+`wp22-tests.txt` (14/14 colas y `/eventos`), todos con proveedores simulados.
+
+## Web
+
+```powershell
+cd app\web
+npm run lint
+npm run build
+```
+
+```
+EXIT lint=0
+✓ built in 627ms
+EXIT build=0
+```
+
+`vite` avisa de un chunk de 678 kB (> 500 kB). Es un aviso previo a la Fase 6 y no rompe el build.
+
+## Postman
+
+`backend/postman/SAGO.postman_collection.json` tiene **29 requests** en 7 carpetas:
+`POST /minutas/{{minutaId}}/resumen` y `GET /eventos` (añadidos en WP21/WP22) y el negativo
+`GET /eventos` con `tokenOperador` → `403` (añadido en WP26).
+
+```powershell
+npx --yes newman run backend/postman/SAGO.postman_collection.json `
+  --env-var "baseUrl=https://sago-api.onrender.com" `
+  --env-var "token=<idToken gerente>" --env-var "tokenOperador=<idToken operador>"
+```
+
+Ejecutado contra Render el 2026-12-04 (salida completa en `newman.txt`, sin tokens):
+
+```
+requests            29   failed 0
+assertions          58   failed 0
+test-scripts        29   failed 0
+prerequest-scripts  26   failed 0
+duración total      15.1 s   media 453 ms (máx 3.2 s)
+```
+
+Los dos fallos del primer intento se corrigieron en la colección, no en la API:
+
+- `POST /usuarios` devolvía `409` porque `maria@example.com` ya existía de ejecuciones anteriores;
+  el body ahora usa `{{$randomEmail}}`.
+- El fallo en cascada (`TypeError` al leer `usuarioUid` y el `404` posterior) era consecuencia del
+  `409`.
+
+## IA y colas en vivo (2026-12-04)
+
+- `POST /api/v1/minutas/9ClV8vPOYYfv0aG8MSDP/resumen` → `200` en 4.7 s con
+  `resumenIAModelo: gemini-3.5-flash-lite` y 39 palabras
+  (`wp21-resumen.json`, `wp21-verificacion.txt`). Repetido con `{"forzar":false}` → `200` en 0.36 s
+  con el mismo `resumenIAAt` (caché en Firestore).
+- `GET /api/v1/eventos?limit=5` → `200` con eventos `origen: "rabbitmq"` emitidos por la API al crear
+  y autorizar una minuta (`wp22-eventos.json`, `wp22-eventos-tipo.json`).
+- `GET /api/v1/eventos` y `GET /api/v1/usuarios` con token de operador → `403`
+  (`wp22-eventos-403.txt`).
+
+Pendiente y no cubierto por esta corrida: nada de la API. La prueba **desde la app** se hizo aparte
+en `Pixel_10` el 2026-12-04: «Generar» y «Regenerar» con dos timestamps distintos y persistencia tras
+`force-stop` (`wp23-resumen-real.png`, `wp23-resumen-real.txt`). Desviación: Credential Manager
+respondió «No credentials available» y la sesión del AVD se restauró sembrando un ID token real de
+Firebase en DataStore (sin exponerlo); la UI, el ViewModel, la API, Gemini y Room son los reales.

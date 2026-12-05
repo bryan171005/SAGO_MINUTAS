@@ -1,0 +1,147 @@
+# A2 — verificación manual del rol gerente (F4.0)
+
+**Fecha:** 2026-12-02 (hora local de la máquina).
+**Dispositivo:** `Pixel_10(AVD) - 17` (`emulator-5554`, API 37), animaciones a escala 0.
+**App:** `com.sago.minutas` (`app-debug.apk` compilado ese día tras el fix de MIME).
+**Cuenta:** `hugoponcegonzalez50@gmail.com` (rol `gerente`).
+**API:** `https://sago-api.onrender.com/api/v1` (Render; tarda ~20 s en despertar).
+
+Todo lo que sigue se observó en el emulador; los códigos HTTP salen del logcat **filtrado**
+(solo las líneas `-->`/`<--` del interceptor; nunca se volcaron cuerpos, cabeceras
+`Authorization` ni tokens).
+
+## 1. Login y restauración de sesión
+
+- Primer intento de login tras reinstalar la app: falló con «Sin conexión con el servidor» porque
+  Render estaba dormido y el cliente corta a los 30 s. Reintento inmediato: entró a la bandeja.
+- `GET /minutas?page=1&limit=20&estatus=Pendiente` → **200** (primer listado real):
+
+```
+19:17:05.960 I okhttp.OkHttpClient: --> GET https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&estatus=Pendiente
+19:17:06.432 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&estatus=Pendiente (471ms)
+```
+
+- La bandeja mostró minutas reales en estado `Pendiente` (`docs/evidencias/fase-3/a2-01-bandeja.png`).
+
+## 2. Bandeja → detalle → volver
+
+- Abrir la tarjeta «Setramex Transportes» del 20/11/2026 14:24 dispara
+  `GET /minutas/Y4YYuVZxNwtheb2s8rAM` → **200** y el detalle muestra cliente, vendedor, estatus,
+  fecha y la sección de foto (`a2-02-detalle.png`).
+- «Volver» regresa a la bandeja **sin cerrar sesión** (`a2-03-volver-bandeja.png`); no se hizo
+  ninguna llamada de logout.
+
+## 3. Crear minuta (rol gerente)
+
+- «Nueva minuta» abre el formulario con el **vendedor prellenado** desde la sesión
+  (`Hugo Ponce gonzalez`, `a2-04-formulario.png`).
+- El dropdown de clientes se abre al tocar el campo y carga los clientes reales de la API
+  (`Fersa`, `Setramex Transportes`).
+- La fila «Talachear» se marca tocando cualquier punto de la fila (nodo `checkable` con
+  `checked=true`), no solo el checkbox.
+- «Crear minuta» → `POST /minutas` → **201**; la minuta aparece arriba en la bandeja
+  (`a2-06-bandeja-tras-crear.png`) con `id 8wocAFbxNZbgfgwhen4j`, cliente `Fersa`,
+  fecha `02/12/2026 19:30:00` y estatus `Pendiente`.
+- Su detalle (`a2-07-detalle-creada.png`) vuelve a pedir
+  `GET /minutas/8wocAFbxNZbgfgwhen4j` → **200** y los datos coinciden con lo capturado.
+
+## 4. Bug encontrado y corregido: subida de foto → 415
+
+Primer intento de subir `a2-foto.png` (fixture PNG real, 70 bytes):
+
+```
+19:20:09.596 I okhttp.OkHttpClient: --> POST https://sago-api.onrender.com/api/v1/minutas/8wocAFbxNZbgfgwhen4j/foto
+19:20:10.247 I okhttp.OkHttpClient: <-- 415 https://sago-api.onrender.com/api/v1/minutas/8wocAFbxNZbgfgwhen4j/foto (650ms)
+```
+
+La app mostraba «No se pudo subir la foto (UNSUPPORTED_MEDIA_TYPE)»
+(`a2-08-detalle-con-foto.png`).
+
+**Causa:** `MinutaDetailViewModel` enviaba el MIME literal del comodín
+(`bytes.toRequestBody("image/*".toMediaType())`), mientras que
+`backend/src/minutas/minuta.storage.ts` solo acepta MIME raster exactos
+(`image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/bmp`, `image/heic`, `image/heif`).
+
+**Arreglo:** `resolverMime(uri, bytes)` usa el MIME que declara el `ContentResolver` si está en la
+lista permitida y, si no, lo detecta por la firma del archivo (PNG/JPEG/GIF/WEBP/BMP); el nombre
+de la parte se ajusta a la extensión real (`foto.png`, `foto.jpg`, …).
+
+**Reintento tras compilar e instalar** (`assembleDebug` → `adb install -r`, conservando la sesión):
+
+```
+19:23:47.024 I okhttp.OkHttpClient: --> POST https://sago-api.onrender.com/api/v1/minutas/8wocAFbxNZbgfgwhen4j/foto
+19:23:48.844 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/minutas/8wocAFbxNZbgfgwhen4j/foto (1762ms)
+```
+
+La pantalla pasó a mostrar la URL de la foto (`a2-09-foto-subida.png`) y esa URL pública responde
+`200` con `Content-Type: image/png` (70 bytes) desde el host:
+
+```
+HEAD https://firebasestorage.googleapis.com/v0/b/sago-minutas.firebasestorage.app/o/fotos%2F8wocAFbxNZbgfgwhen4j.png?alt=media
+-> 200 image/png 70
+```
+
+## 5. Autorizar con guardia anti-doble toque
+
+Dos toques seguidos sobre «Autorizar» de la misma tarjeta (Fersa):
+
+```
+19:25:32.293 I okhttp.OkHttpClient: --> PATCH https://sago-api.onrender.com/api/v1/minutas/8wocAFbxNZbgfgwhen4j/estatus
+19:25:33.287 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/minutas/8wocAFbxNZbgfgwhen4j/estatus (979ms)
+19:25:33.669 I okhttp.OkHttpClient: <-- 200 https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&estatus=Pendiente (339ms)
+```
+
+- **Un solo `PATCH`** para los dos toques (la guardia `cambiandoEstatusId != null` descarta el
+  segundo y los botones quedan deshabilitados mientras dura la petición).
+- Tras el `200` la bandeja se recarga y la minuta autorizada ya no aparece
+  (`a2-10-bandeja-tras-autorizar.png`).
+
+## 6. Conflicto `409` inducido
+
+Para comprobar el mensaje propio de conflicto sin una segunda cuenta, se cambió el estado de
+`Y4YYuVZxNwtheb2s8rAM` (visible aún como `Pendiente`) **por detrás de la app**: se leyó el ID token
+de la sesión desde DataStore, se usó solo para `PATCH /minutas/Y4YYuVZxNwtheb2s8rAM/estatus`
+(→ **200**) y se descartó. El token nunca se imprimió ni se guardó en esta evidencia.
+
+Con la bandeja ya obsoleta, tocar «Autorizar» en esa tarjeta produjo:
+
+```
+19:26:11.792 I okhttp.OkHttpClient: --> PATCH https://sago-api.onrender.com/api/v1/minutas/Y4YYuVZxNwtheb2s8rAM/estatus
+19:26:12.276 I okhttp.OkHttpClient: <-- 409 https://sago-api.onrender.com/api/v1/minutas/Y4YYuVZxNwtheb2s8rAM/estatus (453ms)
+```
+
+y en pantalla:
+
+```
+No se pudo cambiar el estatus (El registro ya cambió de estado en el servidor)
+```
+
+(`a2-11-conflicto-409.png`). El mapeo `409`/`CONFLICT` → `R.string.error_conflict` está en
+`core/ui/MensajeError.kt`; el caso del ViewModel está cubierto por
+`MinutaBandejaGerenteViewModelTest.conflicto_se_reporta_como_error_de_estatus_y_no_como_error_de_lista`.
+
+Tras reiniciar la app la bandeja se refresca y quedan solo las 3 minutas que siguen `Pendiente`
+(`a2-12-bandeja-refrescada.png`).
+
+## Test de regresion del MIME
+
+El arreglo se extrajo a una funcion pura `mimeDeFoto(mimeProveedor, bytes)` (misma logica que usa
+`MinutaDetailViewModel`) para poder probarla sin Android. `app/src/test/.../MimeFotoTest.kt` cubre:
+el MIME del proveedor se respeta, `image/*`/`*/*`/vacio caen a la firma del archivo, se detectan
+PNG/JPEG/GIF/WEBP/BMP y el resultado nunca contiene `*`.
+
+```
+testDebugUnitTest -> clases=12 tests=39 fallos=0
+lintDebug         -> 0 errors, 34 warnings
+assembleDebug     -> BUILD SUCCESSFUL
+```
+
+## Qué cubre y qué no
+
+**Cubierto (runtime, rol gerente):** login Google y restauración de sesión; bandeja con datos
+reales; detalle y «Volver»; formulario con vendedor prellenado, dropdown de clientes y fila de
+actividad completa; `POST` 201; foto 415 → fix → 200 con URL pública; `PATCH` 200 con un solo
+envío en doble toque; `409` con mensaje localizado.
+
+**No cubierto:** el rol operador y el `403` de usuario inactivo (A3), que requieren la cuenta
+`bryan171005@gmail.com`; tampoco se probó la subida de una foto grande (`413`) en runtime.

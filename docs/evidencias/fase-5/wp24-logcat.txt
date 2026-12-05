@@ -1,0 +1,51 @@
+# WP24 — logcat filtrado del flujo de sesión (2026-12-04)
+
+Dispositivo: `Pixel_10` (API 37). App: `com.sago.minutas` debug. API: Render `0.3.0-fase2`.
+
+Filtro aplicado antes de guardar: solo líneas del interceptor OkHttp con verbo/URL/estado y tiempo;
+se descartan cabeceras, cuerpos y cualquier línea con `Authorization` o `eyJ`. No es `logcat` crudo.
+
+## Login real
+
+```
+--> POST https://sago-api.onrender.com/api/v1/auth/google
+--> END POST (1194-byte body)
+<-- 200 https://sago-api.onrender.com/api/v1/auth/google (3227ms)
+<-- END HTTP (253-byte body)
+--> GET  https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&estatus=Pendiente
+--> END GET
+<-- 200  https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&estatus=Pendiente (594ms)
+<-- END HTTP (9388-byte body)
+```
+
+## Sesión restaurada tras force-stop
+
+```
+--> GET https://sago-api.onrender.com/api/v1/auth/me
+--> END GET
+<-- 200 https://sago-api.onrender.com/api/v1/auth/me (1168ms)
+<-- END HTTP (253-byte body)
+```
+
+## Token con firma invalidada
+
+```
+--> GET https://sago-api.onrender.com/api/v1/auth/me
+--> END GET
+<-- 401 https://sago-api.onrender.com/api/v1/auth/me (1344ms)
+<-- END HTTP (71-byte body)
+```
+
+## Segundo login (para probar logout)
+
+```
+<-- 200 https://sago-api.onrender.com/api/v1/auth/google (678ms)
+<-- END HTTP (253-byte body)
+--> GET  https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&estatus=Pendiente
+<-- 200  https://sago-api.onrender.com/api/v1/minutas?page=1&limit=20&estatus=Pendiente (558ms)
+```
+
+## Logout
+
+Sin peticiones nuevas. `files/datastore/sago_session.preferences_pb` queda en 0 bytes y la app
+vuelve al login.

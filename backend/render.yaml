@@ -1,0 +1,42 @@
+﻿services:
+  - type: web
+    name: sago-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGINS
+        value: http://localhost:5173
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        value: sago-minutas.firebasestorage.app
+      - key: FIREBASE_SERVICE_ACCOUNT_BASE64
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      # Fase 5 (WP20): IA Gemini. Configurar el valor real solo en Render (no en git).
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        # gemini-2.5-flash ya no esta disponible para claves nuevas (404); Google
+        # recomienda gemini-3.5-flash-lite.
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TIMEOUT_MS
+        value: "15000"
+      # Fase 5 (WP20/WP22): colas. RABBITMQ_URL es secreto (sync:false).
+      # En produccion se usa RabbitMQ; "firestore" queda solo como respaldo local.
+      - key: EVENTOS_MODO
+        value: rabbitmq
+      - key: RABBITMQ_URL
+        sync: false
+      - key: RABBITMQ_EXCHANGE
+        value: sago.eventos
+      - key: RABBITMQ_QUEUE
+        value: sago.minutas.eventos
+      - key: SAGO_CONSUMER
+        value: "on"

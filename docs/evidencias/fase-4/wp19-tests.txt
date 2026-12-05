@@ -1,0 +1,24 @@
+# WP19 - Verificacion automatica (2026-12-04, hora local UTC-6)
+# Equipo: Windows; JAVA_HOME=C:\Program Files\Android\Android Studio\jbr
+# Rama: CopiaHugo. WP19 no cambia codigo: el APK es el de WP18 (commit 6f56d).
+
+assembleDebug             -> BUILD SUCCESSFUL (UP-TO-DATE; APK instalado con adb install -r)
+testDebugUnitTest         -> 16 clases, 61 tests, 0 fallos, 0 errores, 0 omitidos
+lintDebug                 -> 0 errores, 36 warnings (2 avisos de version de Coil)
+assembleDebugAndroidTest  -> BUILD SUCCESSFUL
+connectedDebugAndroidTest -> 31 tests en 8 clases, 0 fallos (Pixel_10, API 37)
+
+# connectedDebugAndroidTest ejecutado de nuevo el 2026-12-04 sobre este mismo APK:
+# Starting 31 tests on Pixel_10(AVD) - 17
+# Finished 31 tests on Pixel_10(AVD) - 17
+# BUILD SUCCESSFUL in 39s
+
+# Por clase (JUnit XML de app/build/outputs/androidTest-results):
+#   1  com.sago.minutas.ExampleInstrumentedTest
+#   5  com.sago.minutas.core.session.DataStoreSessionManagerInstrumentedTest
+#   3  com.sago.minutas.minutas.data.MinutaOfflineIntegrationTest
+#   9  com.sago.minutas.minutas.data.local.MinutaDaoTest
+#   1  com.sago.minutas.minutas.data.local.MinutaMigracionTest
+#   7  com.sago.minutas.minutas.data.sync.SincronizadorPendientesTest
+#   3  com.sago.minutas.minutas.ui.form.MinutaFormScreenTest
+#   2  com.sago.minutas.minutas.ui.list.MinutaListScreenTest

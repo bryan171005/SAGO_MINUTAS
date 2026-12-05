@@ -1,0 +1,51 @@
+package com.sago.minutas.auth.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.sago.minutas.R
+import com.sago.minutas.auth.domain.LoginResult
+import com.sago.minutas.auth.domain.LoginUseCase
+import com.sago.minutas.core.ui.UiText
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class LoginViewModel @Inject constructor(
+    private val loginUseCase: LoginUseCase,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(LoginUiState())
+    val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
+
+    fun onGoogleClick() {
+        if (_uiState.value.isLoading) return
+        _uiState.value = LoginUiState(isLoading = true)
+
+        viewModelScope.launch {
+            _uiState.value = when (val result = loginUseCase()) {
+                is LoginResult.Success -> LoginUiState(usuario = result.usuario)
+                LoginResult.Cancelled -> LoginUiState(
+                    error = UiText.StringResource(R.string.login_error_cancelled),
+                )
+                LoginResult.NetworkError -> LoginUiState(
+                    error = UiText.StringResource(R.string.error_network),
+                )
+                is LoginResult.Error -> LoginUiState(error = result.toUiText())
+            }
+        }
+    }
+
+    private fun LoginResult.Error.toUiText(): UiText = when (code) {
+        "CONFIG_GOOGLE" -> UiText.StringResource(R.string.login_error_config)
+        "UNAUTHORIZED" -> UiText.StringResource(R.string.error_unauthorized)
+        "FORBIDDEN" -> UiText.StringResource(R.string.error_forbidden)
+        else -> if (message.isBlank()) {
+            UiText.StringResource(R.string.login_error_generic)
+        } else {
+            UiText.Plain(message)
+        }
+    }
+}

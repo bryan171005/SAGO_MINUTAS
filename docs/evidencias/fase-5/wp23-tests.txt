@@ -1,0 +1,48 @@
+# WP23 — Salida de las suites (2026-12-04)
+
+Todo ejecutado en esta máquina con `JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"`.
+
+## Compilación + tests unitarios + lint
+
+```
+.\gradlew.bat assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug
+BUILD SUCCESSFUL in 2m 7s
+```
+
+- `testDebugUnitTest`: **16 clases, 68 tests, 0 fallos, 0 errores, 0 omitidos**.
+  (Antes de WP23 eran 61 tests; WP23 añade 7: 4 en `MinutaDetailViewModelTest` y 3 en
+  `MinutaRepositoryImplTest`.)
+- `lintDebug`: **0 errores, 37 warnings**. Los warnings son los mismos de siempre
+  (`UnusedResources` de colores/strings viejos, avisos de versiones nuevas de dependencias,
+  `CredentialManagerMisuse`, `OldTargetApi`, etc.). Ninguno apunta a `MinutaDetailScreen` ni a
+  `GenerarResumenUseCase`.
+
+## Tests instrumentados (`connectedDebugAndroidTest`, `Pixel_10` API 37)
+
+```
+Starting 32 tests on Pixel_10(AVD) - 17
+Finished 32 tests on Pixel_10(AVD) - 17
+BUILD SUCCESSFUL in 54s
+```
+
+`app/build/outputs/androidTest-results/connected/debug/TEST-Pixel_10(AVD) - 17-_app-.xml`:
+`tests="32" failures="0" errors="0" skipped="0"`.
+
+| Clase | Tests |
+|---|---|
+| `ExampleInstrumentedTest` | 1 |
+| `DataStoreSessionManagerInstrumentedTest` | 5 |
+| `MinutaOfflineIntegrationTest` | 3 |
+| `MinutaDaoTest` | 9 |
+| `MinutaMigracionTest` | 2 (v1→v2 de Fase 4 y **v2→v3 de WP23**) |
+| `SincronizadorPendientesTest` | 7 |
+| `MinutaFormScreenTest` | 3 |
+| `MinutaListScreenTest` | 2 |
+
+Antes de WP23 había 31 tests; el nuevo es
+`MinutaMigracionTest.migra_de_v2_a_v3_agregando_el_resumen_sin_perder_filas`.
+
+## Migración real en el dispositivo
+
+Ver `wp23.md` (base v2 sembrada desde `2.json`, `user_version` 2→3 al abrir la app, columnas
+`resumenIA`/`resumenIAAt` presentes y fila conservada).
