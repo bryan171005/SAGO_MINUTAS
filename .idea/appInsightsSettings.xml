@@ -8,8 +8,8 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="com.example.sgominutas" />
-                  <option name="mobileSdkAppId" value="1:672807690917:android:f85c054844c251d78c234c" />
+                  <option name="appId" value="com.sago.minutas" />
+                  <option name="mobileSdkAppId" value="1:672807690917:android:d3ca2ef77f4cd0f38c234c" />
                   <option name="projectId" value="sago-minutas" />
                   <option name="projectNumber" value="672807690917" />
                 </ConnectionSetting>
