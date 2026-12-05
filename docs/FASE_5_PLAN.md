@@ -485,8 +485,8 @@ Verificación completa en `docs/evidencias/fase-5/tests.txt`: backend 138/138, A
 32 instrumentadas (estas últimas ejecutadas antes de este commit, sin cambios de código desde
 entonces), `lintDebug` 0 errores/37 warnings y web `lint`+`build` en verde. Índice en
 `docs/evidencias/fase-5/README.md`. **No se ejecutó newman contra Render** porque los endpoints
-nuevos devolverían `404` hasta el deploy; queda como paso posterior. El tag `v0.5.0-fase5` no se
-creó: requiere confirmación del usuario.
+nuevos devolverían `404` hasta el deploy; queda como paso posterior. El tag `v0.5.0-fase5` se creó
+y publicó después en `a708b` (2026-12-04), con confirmación del usuario.
 
 ---
 
@@ -552,7 +552,7 @@ el fallback documentado; no se recorta la evidencia de Gemini ni la de Google Si
 - [x] `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `connectedDebugAndroidTest`, `npm run
       typecheck`, `typecheck:scripts`, `build`, `test`, `web lint` y `web build` en verde.
 - [x] Sin secretos, `.env`, `backend/backups/`, `logcat` crudo ni `.idea/misc.xml` en los commits.
-- [ ] Tag `v0.5.0-fase5` creado y publicado **con confirmación del usuario**.
+- [x] Tag `v0.5.0-fase5` creado y publicado **con confirmación del usuario** (`a708b`, 2026-12-04).
 
 ---
 
@@ -647,4 +647,5 @@ Get-ChildItem app\src\main -Recurse -Filter *.kt | Select-String 'FirebaseFirest
 4. Dos PRs por integrante revisados por otro integrante (autor + revisor reales en GitHub), sin push
    directo a `master`.
 5. Sin secretos, `logcat` crudo, `.env`, `backend/backups/` ni `.idea/misc.xml` en los commits.
-6. Tag `v0.5.0-fase5` creado y publicado solo con confirmación del usuario.
+6. Tag `v0.5.0-fase5` creado y publicado solo con confirmación del usuario. **Hecho** en `a708b`
+   (2026-12-04) tras verificar el resumen desde la app.

@@ -419,7 +419,8 @@ Si el resumen tarda y newman corta, sube el timeout en Postman (*Settings → Re
 - [x] newman 29/29 requests y 58/58 assertions sin fallos (`newman.txt`).
 - [x] Evidencias guardadas sin tokens y `README.md` de la fase actualizado.
 - [x] Commit + push a `CopiaHugo`.
-- [ ] Tag `v0.5.0-fase5` con confirmación del usuario.
+- [x] Tag `v0.5.0-fase5` con confirmación del usuario. **Hecho:** tag anotado sobre `a708b`, empujado
+  a `origin` el 2026-12-04.
 
 ### Resultado de la ejecución real (2026-12-04/05)
 

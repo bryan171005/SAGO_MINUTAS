@@ -650,7 +650,7 @@ evidencia en vivo**:
 
 **Pendiente acotado:** (1) que Jonathan y Bryan aporten 2 prompts propios a `AI_USAGE.md`;
 (2) captura del panel de CloudAMQP, sin acceso desde este entorno (se sustituye por
-`origen: "rabbitmq"`); (3) tag `v0.5.0-fase5`, que espera confirmación del usuario. CI/CD y
+`origen: "rabbitmq"`); (3) tag `v0.5.0-fase5`, creado y publicado en `a708b` el 2026-12-04. CI/CD y
 traducciones siguen en Fase 6.
 
 ---
