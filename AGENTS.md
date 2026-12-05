@@ -19,13 +19,15 @@ ViewModel, «Resumen IA» card, v2→v3 migration and 68 unit + 32 instrumented 
 `v0.5.0-fase5` is created and pushed on `a708b` (2026-12-04, with the user's confirmation). Read `docs/FASE_5_PLAN.md`, `docs/DEPLOY_FASE_5.md` and
 `docs/evidencias/fase-5/`.
 
-**Last verified against the repo:** 2026-12-04 (branch `CopiaHugo`; WP17, WP18 and WP19 verified
-end-to-end on `Pixel_10` with backend `0d961` deployed in Render — see
-`docs/evidencias/fase-4/wp17-sincronizacion.md`, `wp18-foto.md` and `wp19-demo.md`; WP23 verified
-end-to-end on `Pixel_10` — 68 unit + 32 instrumented tests, v2→v3 migration, the `404` error path and
-the real summary generated/regenerated from the app, see `wp23.md` and `wp23-resumen-real.txt`; Fase 5
-verified live — deploy `0.5.0-fase5`, newman 29/29 and Gemini `200`, see `deploy-verificacion.txt`,
-`wp21-resumen.json`, `wp22-eventos.json` and `newman.txt`).
+**Last verified against the repo:** 2026-12-05 (branch `sagochapu`, `841d010`). Fase 5 remains
+closed/live as of 2026-12-04 (Render `0.5.0-fase5`, Gemini/newman/RabbitMQ evidence in
+`docs/evidencias/fase-5/`). Fase 6 started on `sagochapu`: WP27 added `app/web/.env.example` and
+`docs/evidencias/fase-6/README.md` (CORS/config contract verified; backend `typecheck/build/test`
+138/138). WP28 added `app/web/src/api/*` and real Google Sign-In in the web panel (`POST /auth/google`
++ `GET /auth/me`, rol `gerente` required, logout/401 handling) -- verified with `npm.cmd run lint`
+and `npm.cmd run build` in `app/web` (exit 0; Vite large-chunk warning, no manual Google browser
+smoke test in this environment). WP29 is pending: `Dashboard.jsx` still reads/writes Firestore directly.
+
 Check `git log -1` for the current HEAD, since this file is versioned too. Recent history: on
 2026-11-30 `migrar:apply` ran and the Postman collection passed against Render; on 2026-12-01
 `storage.rules`, `firestore.rules` and indexes were deployed, tag `v0.3.0-fase2` was created, and WP10
@@ -39,7 +41,7 @@ and were fixed here. On 2026-12-04 Render was redeployed by the user to `0.5.0-f
 index reached `READY`, and the live checks passed: Gemini `200` with `gemini-3.5-flash-lite` (after
 migrating from the retired `gemini-2.5-flash`), events with `origen: "rabbitmq"`, operator `403`, and
 newman 29/29 requests / 58/58 assertions. The collection now uses `{{$randomEmail}}` in `POST
-/usuarios` because a fixed email failed with `409` on reruns.
+/usuarios` because a fixed email failed with `409` on reruns. On 2026-12-05 Fase 6 started on `sagochapu`: `docs/FASE_6_PLAN.md` was added (`c197b0c`), WP27 added web CORS/env config (`ce8a929`/`1a04387`), and WP28 added web API client + Google Sign-In (`a31a66d`/`841d010`, bugfix). Dashboard migration to API (WP29) remains pending.
 
 ## Phase status
 
@@ -50,7 +52,7 @@ newman 29/29 requests / 58/58 assertions. The collection now uses `{{$randomEmai
 | Fase 2 — business API + secure Firestore | **Done**, tag `v0.3.0-fase2`: WP6–WP9 + audit fixes, `migrar:apply`, QA newman 24/24, `storage.rules` y `firestore.rules`/índices desplegados (cliente directo `403`). Nota: capturas de consola y reviews formales pendientes | `docs/FASE_2_PLAN.md`, `docs/MODELO_DATOS.md`, `docs/evidencias/fase-2/README.md` |
 | Fase 3 — Android refactor | **Closing (WP14 pending)**. Verified on the emulator against Render: gerente (A2) and operador + `403` (A3), see `docs/evidencias/fase-3/`. Previous status: WP10–WP13 delivered (WP13 arrived from `sagochapu`/`CopiaHugo` at tip `014f1` on 2026-12-02): Hilt/KSP, Retrofit/OkHttp/serialization, DataStore, Credential Manager, Firebase Auth, `auth/` flow, minutas CRUD (`listar`, `obtener`, `crear`, `cambiarEstatus`, `subirFoto`), `clientes` catálogo + `ClienteDropdown`, navegación por rol (operador → lista, gerente → bandeja `Pendiente`), detalle de minuta con subida de foto, y el `minutascreen.kt` legacy con Firestore **eliminado**. Ojo: `014f1` **no compilaba**; se corrigió el 2026-12-02 (imports `LaunchedEffect`/`height`, `LocalActivity`, `RequestBody` y el fake del test Compose) y se verificó en esta máquina: `assembleDebug`, `assembleDebugAndroidTest`, `testDebugUnitTest` (28 tests, 0 fallos) y `lintDebug` (0 errores, 34 warnings) en verde. WP14 (DoD final, más tests de UI Compose y ejecutar el test instrumentado nuevo) pending | `docs/FASE_3_PLAN.md`, `docs/evidencias/fase-3/README.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` |
 | Fase 4 — offline + Room + foto | **Done** (tag `v0.4.0-fase4` on `c0e08`, pushed 2026-12-04). F4.0 (A1 `connectedDebugAndroidTest` 9/9, A2 gerente en runtime, A3 operador + `403` en runtime), **WP15** (Room 2.8.5, `MinutaEntity`/`MinutaDao`/`SagoDatabase`, `DatabaseModule`, esquema exportado, `MinutaDaoTest` 6/6), **WP16** (UI local-first, integrado en `46013`), **WP17** (WorkManager + `idLocal`; verificado end-to-end el 2026-12-04 con Render `0d961`: `201`/`200` idempotente, offline sin `POST`, sincronización automática al volver la red y reinicio sin red), **WP18** (foto real offline + Coil 3.4.0; verificado el 2026-12-04: dos minutas creadas sin red con foto y sin `POST`, subida automática al volver la red con `fotoUrl` `200`, reinicio sin red con la foto local, captura con cámara y reintento visible) y **WP19** (demo y cierre; verificado el 2026-12-04: C sin foto y D con foto creadas sin red, `force-stop` + reapertura sin red, sincronización automática con `POST` `201` + foto `200`, `GET /minutas` y Firestore, `fotoUrl` `200 image/jpeg`; desviación: el catálogo sin caché obliga a un instante de red entre las dos creaciones) | `docs/FASE_4_PLAN.md`, `docs/evidencias/fase-4/README.md`, `docs/evidencias/fase-4/room-schema.md`, `wp16-offline.md`, `wp17-sincronizacion.md`, `sync-modo-avion.txt`, `wp17-errorsync.txt`, `wp18-foto.md`, `wp18-sync-log.txt`, `wp19-demo.md`, `wp19-verificacion.txt`, `wp19-sync-log.txt`, `wp19-tests.txt`, `wp19-0*.png`, `docs/evidencias/fase-3/a2-gerente-runtime.txt`, `docs/evidencias/fase-3/a3-operador-runtime.txt` |
-| Fases 5–7 — extra, web, docs | **Fase 5 cerrada y verificada en vivo; 6–7 not started.** Fase 5 plan in `docs/FASE_5_PLAN.md` (3rd party + Gemini + RabbitMQ, reparto entre 3). **WP20–WP22** backend desplegado en Render `0.5.0-fase5` (14 paths): Gemini responde `200` con `gemini-3.5-flash-lite` y caché (`wp21-resumen.json`), RabbitMQ escribe eventos con `origen: "rabbitmq"` y el operador recibe `403` (`wp22-eventos*.json`), índice `eventos` `READY`. **WP23** completo y verificado end-to-end (repositorio, caso de uso, ViewModel, tarjeta «Resumen IA», 68 unitarios, 32 instrumentados, migración v2→v3 y **resumen real «Generar»/«Regenerar» desde la app** en `Pixel_10`, con persistencia tras `force-stop`; ver `wp23-resumen-real.txt`). **WP24** con evidencia runtime de Google Sign-In y **WP25** con `docs/AI_USAGE.md` (faltan 2 prompts de Jonathan y Bryan). **WP26** cerrado: Postman 29 requests, newman contra Render **29/29 requests y 58/58 assertions**, `tests.txt` y guía `docs/DEPLOY_FASE_5.md`; el tag `v0.5.0-fase5` quedó creado y publicado en `a708b` (2026-12-04) | `docs/FASE_5_PLAN.md`, `docs/DEPLOY_FASE_5.md`, `docs/AI_USAGE.md`, `docs/evidencias/fase-5/README.md`, `gemini.md`, `colas.md`, `google-signin.md`, `wp23.md`, `wp21-resumen.json`, `wp22-eventos.json`, `newman.txt`, `tests.txt`, `deploy-verificacion.txt`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` §12 |
+| Fases 5-7 - extra, web, docs | **Fase 5 cerrada y verificada en vivo. Fase 6 en progreso (WP27/WP28 listos en `sagochapu`; WP29-WP33 pendientes). Fase 7 not started.** Fase 5: `docs/FASE_5_PLAN.md` completo (Gemini + RabbitMQ + resumen IA + evidencias; tag `v0.5.0-fase5`). Fase 6: `docs/FASE_6_PLAN.md` agregado (`c197b0c`). **WP27** (`ce8a929`/`1a04387`): `app/web/.env.example` + nota CORS/env en `docs/evidencias/fase-6/README.md`; CORS ya configurable por `CORS_ORIGINS` (backend typecheck/build/test 138/138). **WP28** (`a31a66d`/`841d010`): cliente API web (`app/web/src/api/*`) + login Google real en web (`POST /auth/google`, `GET /auth/me`, rol `gerente`, logout/401); `app/web` lint/build OK (Vite chunk warning). Pendiente: WP29 migrar `Dashboard.jsx` a API (aun usa Firestore directo), WP30 deploy web, WP31 CI, WP32 i18n Android, WP33 cierre. | `docs/FASE_5_PLAN.md`, `docs/FASE_6_PLAN.md`, `docs/evidencias/fase-5/README.md`, `docs/evidencias/fase-6/README.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` sec. 12 |
 
 WP6–WP9 of `docs/FASE_2_PLAN.md` are implemented. WP6 adds
 `backend/src/config/storage.ts`, `firestore.rules`, `storage.rules`, `firebase.json`,
@@ -288,7 +290,7 @@ no CI workflow yet; `.github/` only contains PR and issue templates.
 
 ## Web dashboard (`app/web`)
 
-Standalone Vite app — **not** a Gradle module despite living under `app/`. Do not add it to
+Standalone Vite app -- **not** a Gradle module despite living under `app/`. Do not add it to
 `settings.gradle.kts`.
 
 ```powershell
@@ -299,11 +301,17 @@ npm run lint       # oxlint
 npm run build
 ```
 
-Verified on 2026-11-20: `npm run lint` and `npm run build` pass.
+Verified on 2026-11-20: `npm run lint` and `npm run build` pass. Re-verified on 2026-12-05
+(WP28, `sagochapu`): `npm.cmd run lint` and `npm.cmd run build` pass (Vite warns about a large
+chunk; exit 0). WP27 added `app/web/.env.example` (`VITE_API_URL` + `VITE_FIREBASE_*`). WP28 added
+`app/web/src/api/` (client/auth/minutas/usuarios/metricas) and real Google login in `App.jsx`; the
+dashboard data layer is still Firestore-direct until WP29.
 
 ## Current architecture — do not mistake it for the target
 
-Web is still **pre-Fase 2/3** and talks to Firestore directly. Android is migrated to the API:
+Web is **mid-Fase 6** (not finished): login is now real (Firebase Auth web + `POST /api/v1/auth/google`
++ `GET /api/v1/auth/me`, rol gerente) via `app/web/src/api/*` and `App.jsx` (WP28), but
+`Dashboard.jsx` still reads/writes Firestore directly until WP29. Android is migrated to the API:
 `auth/` and all minuta screens use it (WP10, WP13), the legacy Firestore screen is gone, and Room
 (WP15) is now the source the lists and detail paint from (WP16): the UI shows Room first and refreshes
 from the API in parallel, keeping pending rows untouched.
