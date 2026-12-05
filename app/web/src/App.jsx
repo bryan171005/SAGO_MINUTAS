@@ -32,9 +32,11 @@ function App() {
     });
 
     setUnauthorizedHandler(() => {
-      void cerrarSesionFirebase().finally(() => {
+      if (loginEnCurso.current) return;
+      void cerrarSesionFirebase().catch(() => {}).finally(() => {
         setUsuario(null);
         setError("Tu sesion expiro. Inicia sesion de nuevo.");
+        setCargando(false);
       });
     });
 
@@ -48,7 +50,7 @@ function App() {
       try {
         const perfil = await obtenerMiPerfil();
         if (perfil.rol !== "gerente") {
-          await cerrarSesionFirebase();
+          await cerrarSesionFirebase().catch(() => {});
           setUsuario(null);
           setError("Tu cuenta no tiene rol de gerente para este panel.");
         } else {
@@ -78,7 +80,7 @@ function App() {
     try {
       const perfil = await loginConGoogle();
       if (perfil.rol !== "gerente") {
-        await cerrarSesionFirebase();
+        await cerrarSesionFirebase().catch(() => {});
         setUsuario(null);
         setError("Tu cuenta no tiene rol de gerente para este panel.");
         return;

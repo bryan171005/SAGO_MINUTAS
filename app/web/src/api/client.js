@@ -75,7 +75,9 @@ export async function apiRequest(path, { method = "GET", body, auth = true, head
       code,
       details: payload?.error?.details ?? null,
     });
-    if (response.status === 401 && unauthorizedHandler) {
+    // Solo invalidar sesion en requests autenticados; un 401 de login debe
+    // mostrar el mensaje real (token invalido, usuario inactivo, etc.).
+    if (response.status === 401 && auth && unauthorizedHandler) {
       unauthorizedHandler(err);
     }
     throw err;
