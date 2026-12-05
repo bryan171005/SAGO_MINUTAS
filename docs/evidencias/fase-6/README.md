@@ -36,3 +36,35 @@ Notas:
 - `cd backend; npm.cmd run typecheck` OK
 - `cd backend; npm.cmd run build` OK
 - `cd backend; npm.cmd test` OK (7 archivos, 138/138 tests)
+
+## WP28 - Cliente API y auth Google en web
+
+- **Fecha:** 2026-12-05
+- **Rama:** `sagochapu`
+- **Objetivo:** reemplazar el login falso por sesion real de gerente usando Firebase Auth web + API SAGO.
+
+### Cambios realizados
+
+- Se creo `app/web/src/api/client.js`:
+  - base URL desde `VITE_API_URL` (default `http://localhost:3000/api/v1`);
+  - inyeccion de `Authorization: Bearer <idToken>` via proveedor de token;
+  - manejo de errores de red/HTTP (`ApiError`) y mensajes claros para `401/403/5xx`;
+  - callback global para `401` (cierra sesion local).
+- Se crearon modulos API: `app/web/src/api/auth.js`, `minutas.js`, `usuarios.js`, `metricas.js`.
+- `app/web/src/firebase.js` ahora exporta `auth` y `googleProvider` (Firebase Auth web) y lee config desde `VITE_FIREBASE_*` con fallback al proyecto actual. `db` queda temporalmente por compatibilidad con `Dashboard.jsx` (se elimina en WP29).
+- `app/web/src/App.jsx` ahora:
+  - inicia sesion con Google (popup) y obtiene ID token;
+  - llama `POST /api/v1/auth/google` y valida perfil con `GET /api/v1/auth/me`;
+  - bloquea acceso si el rol no es `gerente` o la API responde `403`;
+  - hace logout real (`signOut` + limpieza de estado);
+  - muestra estados de carga/error.
+
+### Verificacion
+
+- `cd app/web; npm.cmd ci` OK (dependencias instaladas; quedan avisos npm audit/install-scripts).
+- `cd app/web; npm.cmd run lint` OK.
+- `cd app/web; npm.cmd run build` OK (exit code 0; Vite reporta warning de chunk grande preexistente/no bloqueante).
+
+### Pendiente (WP29)
+
+- Migrar `Dashboard.jsx` para consumir `/api/v1/*` y eliminar uso de Firestore directo (`db`, `onSnapshot`, etc.).
