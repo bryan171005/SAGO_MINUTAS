@@ -131,6 +131,18 @@
   cuenta real de pruebas (no hay endpoint para reactivarla).
 - **Evidencia:** commits de cierre de Fase 5 y `docs/evidencias/fase-5/README.md`.
 
+### Caso 9 — Verificar el deploy de Fase 5 en vivo
+
+- **Fecha:** 2026-12-04.
+- **Petición (textual):** «listo ya puse todo en render ya checa bien que todo funcione».
+- **Resultado:** smoke test de Render (`0.5.0-fase5`, 14 paths, `401` sin token), comprobación del
+  índice `eventos` en `READY`, resumen real con `gemini-3.5-flash-lite`, eventos con
+  `origen: "rabbitmq"`, `403` de operador y newman completo (29/29 requests, 58/58 assertions).
+- **Decisión humana:** aceptar el cambio de modelo a `gemini-3.5-flash-lite` (el 2.5 ya no existe para
+  claves nuevas) y no marcar la fase como cerrada hasta ver el `200` real y newman en verde.
+- **Evidencia:** `docs/evidencias/fase-5/deploy-verificacion.txt`, `wp21-resumen.json`, `wp22-eventos.json`
+  y `newman.txt`.
+
 > **Pendiente del equipo:** la rúbrica pide 2 prompts por integrante. Aquí están los casos
 > registrados en este repositorio; Jonathan y Bryan deben añadir los suyos con su commit real antes
 > de la entrega. No se rellenan por ellos.
@@ -180,10 +192,13 @@ No incluyas correos, telefonos ni identificadores internos.
 
 ### 3.5 Estado real
 
-Implementado y probado con simulaciones (138 tests de backend en verde). **No se ha llamado a
-Gemini en vivo**: no hay `GEMINI_API_KEY` en el entorno local y Render sigue sirviendo
-`0.3.0-fase2`. Por eso la rúbrica **no** se marca como ganada todavía
-(`docs/evidencias/fase-5/gemini.md`).
+Implementado y probado con simulaciones (138 tests de backend en verde) y, desde el 2026-12-04,
+**verificado en vivo**: Render sirve `0.5.0-fase5` y `POST /minutas/{id}/resumen` responde `200` con
+`gemini-3.5-flash-lite` (39 palabras; la segunda llamada sin `forzar` sale de caché en 0.36 s).
+Evidencia en `docs/evidencias/fase-5/wp21-resumen.json` y `wp21-verificacion.txt`.
+
+> Durante el deploy, `gemini-2.5-flash` respondió `404` («no longer available to new users»). Se
+> migró el modelo a `gemini-3.5-flash-lite` en código, `render.yaml`, OpenAPI y documentación.
 
 ---
 
@@ -196,7 +211,10 @@ Gemini en vivo**: no hay `GEMINI_API_KEY` en el entorno local y Render sigue sir
 | Fakes de Fase 5 | El código entrante añadió métodos a la interfaz sin actualizar los fakes | `assembleDebugAndroidTest` | Fakes completados (`14fe8`) |
 | Versión de Coil | La última versión exige `compileSdk 37` | Metadatos del AAR / lint | Fijar 3.4.0 (`gradle/libs.versions.toml`) |
 | Caché del resumen | Un `upsert` normal podía pisar `resumenIA` al refrescar | Revisión del flujo de Room | `guardarResumen` separado (`fb320`) |
-| Falsa sensación de «probado» | El endpoint existe en el repo pero no en Render | `GET /openapi.json` → `0.3.0-fase2` | Se documenta como pendiente, no como verificado |
+| Falsa sensación de «probado» | El endpoint existe en el repo pero no en Render | `GET /openapi.json` → `0.3.0-fase2` | Se documenta como pendiente hasta el deploy; desde el 2026-12-04 Render sirve `0.5.0-fase5` y el resumen responde `200` |
+| Modelo de Gemini retirado | `gemini-2.5-flash` devolvía `404` y el endpoint `502` | Prueba directa a `generateContent` con la clave real | Migrar a `gemini-3.5-flash-lite` en código, `render.yaml` y OpenAPI |
+| Evidencia con mojibake | El primer `wp21-resumen.json` guardó «atendiA3» en vez de «atendió» | Revisión del JSON con `node` antes de commitear | Re-leer la respuesta como UTF-8 y regenerar la evidencia; nunca publicar texto corrupto |
+| newman con `409` en `POST /usuarios` | El email fijo ya existía y arrastraba un `TypeError` en cascada | Salida de newman | Usar `{{$randomEmail}}` en el body |
 | Tests instrumentados | `connectedDebugAndroidTest` desinstala la app al terminar y borra sus datos | Observado el 2026-12-04 | Reinstalar y no usar la app como almacén de evidencias |
 
 **Lección:** la IA acelera mucho, pero no sustituye la ejecución. Los tres fallos de compilación y el

@@ -1,9 +1,11 @@
 # Cómo desplegar y verificar la Fase 5 en Render (guía paso a paso)
 
-**Fecha:** 2026-12-04
-**Rama a desplegar:** `CopiaHugo` (punta `f7835` al escribir esta guía)
+**Fecha:** 2026-12-04 (guía escrita antes del deploy; **resultado verificado al final**)
+**Rama a desplegar:** `CopiaHugo` (punta `63be3` tras el cambio a `gemini-3.5-flash-lite`)
 **Servicio:** `sago-api` en Render (Docker, plan free, `backend/render.yaml`)
-**Estado de partida:** Render sirve `0.3.0-fase2`; `/api/v1/eventos` responde `404`.
+**Estado de partida:** Render servía `0.3.0-fase2` y `/api/v1/eventos` respondía `404`.
+**Estado actual:** Render sirve `0.5.0-fase5`; Gemini, RabbitMQ y newman verificados el 2026-12-04/05
+(ver §11).
 **Meta:** servir `0.5.0-fase5`, generar un resumen real con Gemini, ver un evento con
 `origen: "rabbitmq"` y ejecutar newman. Al final se crea el tag `v0.5.0-fase5`.
 
@@ -365,8 +367,11 @@ Si el resumen tarda y newman corta, sube el timeout en Postman (*Settings → Re
 ## 9. Cerrar la fase (5 min)
 
 1. Añade a `docs/evidencias/fase-5/`:
-   - `deploy-verificacion.txt`, `wp21-resumen.json`, `wp22-eventos.json`, `wp22-eventos-403.txt`,
-     `wp22-cloudamqp.png`, `newman.txt` y, si aplica, `wp23-resumen-real.png` / `wp23-resumen.json`.
+   - `deploy-verificacion.txt`, `wp21-resumen.json`, `wp21-verificacion.txt`, `wp22-eventos.json`,
+     `wp22-eventos-tipo.json`, `wp22-eventos-403.txt`, `newman.txt` y, si aplica,
+     `wp23-resumen-real.png` / `wp23-resumen.json`.
+   - `wp22-cloudamqp.png` solo si tienes acceso al panel de CloudAMQP; si no, la marca
+     `origen: "rabbitmq"` en `/eventos` es la prueba válida y así debe documentarse.
 2. Actualiza `tests.txt` (o añade `deploy-tests.txt`) con la corrida de newman y la versión servida.
 3. Actualiza `docs/FASE_5_PLAN.md` §0, `docs/evidencias/fase-5/README.md` y
    `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` §12: IA +3 y Colas +3 pasan a verificados.
@@ -391,7 +396,7 @@ Si el resumen tarda y newman corta, sube el timeout en Postman (*Settings → Re
 |---|---|---|
 | `/openapi.json` sigue en `0.3.0-fase2` | El deploy no tomó la rama o falló el build | Revisa *Events/Logs*; `Manual Deploy` de `CopiaHugo`; confirma el commit desplegado |
 | `/api/v1/eventos` → `404` | Deploy viejo | Igual que arriba; el path existe desde `0.5.0-fase5` |
-| `502 AI_UNAVAILABLE` | Key ausente/inválida, modelo no disponible o timeout | Revisa `GEMINI_API_KEY`, `GEMINI_MODEL` y los logs del backend; sube `GEMINI_TIMEOUT_MS` a 30000 |
+| `502 AI_UNAVAILABLE` | Key ausente/inválida, modelo no disponible o timeout | Revisa `GEMINI_API_KEY`, `GEMINI_MODEL` y los logs del backend; sube `GEMINI_TIMEOUT_MS` a 30000. Si Google responde `404 NOT_FOUND`, el modelo está retirado: usa `gemini-3.5-flash-lite` |
 | `[eventos] consumidor omitido` | `EVENTOS_MODO` o `RABBITMQ_URL` mal | Pon `rabbitmq`, pega la `amqps://…` completa y `SAGO_CONSUMER=on` |
 | Eventos con `origen: "firestore"` | El productor no alcanzó el broker | URL/TLS incorrectos o instancia dormida; mira el log de publicación |
 | `sin conexion al broker (…); reintento` | CloudAMQP caído o credenciales rotadas | Reinicia la instancia y actualiza `RABBITMQ_URL` |
@@ -404,14 +409,31 @@ Si el resumen tarda y newman corta, sube el timeout en Postman (*Settings → Re
 
 ## 11. Checklist final
 
-- [ ] `GEMINI_API_KEY` cargada en Render (nunca en git).
-- [ ] `RABBITMQ_URL` cargada en Render y `EVENTOS_MODO=rabbitmq`.
-- [ ] Índice `eventos` desplegado y *Enabled*.
-- [ ] `/openapi.json` → `0.5.0-fase5` con 14 paths.
-- [ ] `POST …/resumen` → `200` con texto real.
-- [ ] `GET /eventos` → `200` con `origen: "rabbitmq"`.
-- [ ] `GET /eventos` con operador → `403`.
-- [ ] newman 29/29 sin fallos (`newman.txt`).
-- [ ] Evidencias guardadas sin tokens y `README.md` de la fase actualizado.
-- [ ] Commit + push a `CopiaHugo`.
+- [x] `GEMINI_API_KEY` cargada en Render (nunca en git).
+- [x] `RABBITMQ_URL` cargada en Render y `EVENTOS_MODO=rabbitmq`.
+- [x] Índice `eventos` desplegado y `READY`.
+- [x] `/openapi.json` → `0.5.0-fase5` con 14 paths.
+- [x] `POST …/resumen` → `200` con texto real (`gemini-3.5-flash-lite`, 39 palabras).
+- [x] `GET /eventos` → `200` con `origen: "rabbitmq"`.
+- [x] `GET /eventos` con operador → `403`.
+- [x] newman 29/29 requests y 58/58 assertions sin fallos (`newman.txt`).
+- [x] Evidencias guardadas sin tokens y `README.md` de la fase actualizado.
+- [x] Commit + push a `CopiaHugo`.
 - [ ] Tag `v0.5.0-fase5` con confirmación del usuario.
+
+### Resultado de la ejecución real (2026-12-04/05)
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| `/health`, `/docs/`, `/openapi.json` | `200`, `0.5.0-fase5`, 14 paths | `deploy-verificacion.txt` |
+| `/resumen` sin token | `401` | `deploy-verificacion.txt` |
+| `POST /minutas/{id}/resumen` (gerente) | `200` en 4.7 s, `gemini-3.5-flash-lite`, 39 palabras | `wp21-resumen.json`, `wp21-verificacion.txt` |
+| Repetición con `forzar:false` | `200` en 0.36 s, mismo `resumenIAAt` (caché) | `wp21-verificacion.txt` |
+| Índice `eventos` | `READY` | `deploy-verificacion.txt` |
+| `GET /eventos` | `200` con `origen: "rabbitmq"` | `wp22-eventos.json` |
+| `GET /eventos` y `/usuarios` con operador | `403` | `wp22-eventos-403.txt` |
+| newman | 29/29 requests, 58/58 assertions, 15.1 s | `newman.txt` |
+
+Desviaciones: `gemini-2.5-flash` respondió `404` por estar retirado (se migró a
+`gemini-3.5-flash-lite`); el primer newman falló con `409` por un email fijo (ahora
+`{{$randomEmail}}`); no hay captura de CloudAMQP ni prueba del resumen desde la app.

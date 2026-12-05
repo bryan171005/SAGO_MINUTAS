@@ -1079,7 +1079,7 @@
                                                       "description":  "Solo gerente. Si no se envia uid, la API genera uno y el proveedor es legacy.",
                                                       "body":  {
                                                                    "mode":  "raw",
-                                                                   "raw":  "{\n  \"nombre\": \"Maria Lopez\",\n  \"email\": \"maria@example.com\",\n  \"rol\": \"operador\"\n}",
+                                                                   "raw":  "{\n  \"nombre\": \"Maria Lopez\",\n  \"email\": \"{{$randomEmail}}\",\n  \"rol\": \"operador\"\n}",
                                                                    "options":  {
                                                                                    "raw":  {
                                                                                                "language":  "json"

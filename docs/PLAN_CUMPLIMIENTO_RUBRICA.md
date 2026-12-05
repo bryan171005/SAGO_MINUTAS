@@ -375,6 +375,10 @@ git push origin --delete Copia CopiaHugo Hugo copia-main   # revisar antes
 
 **Criterio de aceptación:** en vivo se ve un mensaje publicado y consumido, y una minuta con resumen generado por IA.
 
+**Estado 2026-12-04:** criterio cumplido en vivo. Gemini responde `200` con
+`gemini-3.5-flash-lite` y la cola escribe eventos con `origen: "rabbitmq"` (`wp21-resumen.json`,
+`wp22-eventos.json`, `newman.txt`). Falta la prueba del resumen desde la app (sin AVD al cierre).
+
 ---
 
 ### Fase 6 — Panel web + CI/CD + traducciones (2 días)
@@ -619,7 +623,7 @@ git checkout -b feature/backend-api
 
 ---
 
-## 12. Estado real al cierre de Fase 5 (2026-12-04)
+## 12. Estado real al cierre de Fase 5 (2026-12-04, verificado en vivo)
 
 Las tablas de §1 son el **análisis inicial del 12/11/2026** y se conservan como historia. El estado
 real hoy, con evidencia en `docs/evidencias/`, es:
@@ -627,21 +631,26 @@ real hoy, con evidencia en `docs/evidencias/`, es:
 | Criterio | Estado real | Evidencia |
 |---|---|---|
 | **Arquitectura (15)** | Capas por feature (`data/domain/ui`), Hilt, ViewModels, repositorios, casos de uso y Room | `AGENTS.md` §arquitectura; `app/src/main/java/com/sago/minutas/` |
-| **Problema real (15)** | Roles, foto en Storage, offline con Room/WorkManager, métricas y resumen IA | Fases 3–5; `docs/evidencias/fase-4/README.md` |
-| **API + Swagger (15)** | API propia en Render con `/docs`; contrato `0.5.0-fase5` (14 paths) | `backend/openapi.yaml`; snapshot en `docs/evidencias/fase-2/api/openapi.json` |
-| **BD Cloud (10)** | Firestore con reglas cerradas e índices desplegados; modelo documentado | `docs/evidencias/fase-2/reglas-desplegadas.txt`; `docs/MODELO_DATOS.md` |
-| **3rd Party (15)** | Google Sign-In verificado en runtime (login, `/auth/me`, `401`, logout) + Gemini implementado y probado con `fetch` simulado | `docs/evidencias/fase-5/google-signin.md`, `gemini.md` |
+| **Problema real (15)** | Roles, foto en Storage, offline con Room/WorkManager, métricas y resumen IA en vivo | Fases 3–5; `docs/evidencias/fase-4/README.md`; `wp21-resumen.json` |
+| **API + Swagger (15)** | API propia en Render con `/docs`; contrato `0.5.0-fase5` (14 paths) **desplegado** | `backend/openapi.yaml`; `docs/evidencias/fase-5/deploy-verificacion.txt` |
+| **BD Cloud (10)** | Firestore con reglas cerradas e índices desplegados (incluido el compuesto `eventos`) | `docs/evidencias/fase-2/reglas-desplegadas.txt`; `docs/MODELO_DATOS.md` |
+| **3rd Party (15)** | Google Sign-In verificado en runtime (login, `/auth/me`, `401`, logout) + **Gemini respondiendo en vivo** | `google-signin.md`, `gemini.md`, `wp21-resumen.json` |
 | **Git (15)** | 3 autores, ramas `feature/*`, PRs #6 y #7 y tags por fase | `git shortlog -sne`; `git tag` |
 
-**Extras:** NoSQL (+3) confirmado, Room (+3) confirmado. **IA documentada (+3)** y **Colas (+3)** están
-implementadas y con tests, pero **no se marcan como ganadas** hasta que Render sirva `0.5.0-fase5` con
-`GEMINI_API_KEY` y `RABBITMQ_URL`: hoy `/openapi.json` responde `0.3.0-fase2` y `/api/v1/eventos`
-`404`. CI/CD y traducciones siguen en Fase 6.
+**Extras:** NoSQL (+3), Room (+3), **IA documentada (+3)** y **Colas (+3)** quedan **confirmados con
+evidencia en vivo**:
 
-**Pendiente para cerrar de verdad Fase 5 (solo con el panel de Render):** cargar secretos,
-desplegar `CopiaHugo`, desplegar el índice `eventos`, ejecutar newman y guardar `wp21-resumen.json`,
-`wp22-eventos.json`, captura de CloudAMQP y `newman.txt`. Después, tag `v0.5.0-fase5` con
-confirmación del usuario.
+- `POST /api/v1/minutas/{id}/resumen` → `200` con `gemini-3.5-flash-lite`, 39 palabras, caché en
+  0.36 s (`wp21-resumen.json`, `wp21-verificacion.txt`).
+- `GET /api/v1/eventos` → `200` con eventos `origen: "rabbitmq"` tras crear/autorizar una minuta;
+  operador `403` (`wp22-eventos.json`, `wp22-eventos-403.txt`). El índice `eventos` está `READY`.
+- newman contra Render: **29/29 requests, 58/58 assertions**, 0 fallos (`newman.txt`).
+- `AI_USAGE.md` documenta la política y 8 casos reales con commit.
+
+**Pendiente acotado:** (1) probar el resumen **desde la app** con el endpoint ya operativo, sin AVD
+al cierre; (2) que Jonathan y Bryan aporten 2 prompts propios a `AI_USAGE.md`; (3) captura del panel
+de CloudAMQP, sin acceso desde este entorno (se sustituye por `origen: "rabbitmq"`); (4) tag
+`v0.5.0-fase5`, que espera confirmación del usuario. CI/CD y traducciones siguen en Fase 6.
 
 ---
 

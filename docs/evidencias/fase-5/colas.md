@@ -59,16 +59,19 @@ Validación de `openapi.yaml`: **14 paths, 142 `$ref`, 0 roto**. Snapshot
 
 ## Pendiente (no ejecutado, no inventado)
 
-1. Crear la instancia en CloudAMQP y cargar `RABBITMQ_URL` (y `EVENTOS_MODO=rabbitmq`) en Render.
-2. Desplegar el índice compuesto de `eventos` en Firestore.
-3. Verificar el flujo real con la API desplegada:
+1. ~~Crear la instancia en CloudAMQP y cargar `RABBITMQ_URL` (y `EVENTOS_MODO=rabbitmq`) en Render.~~
+   **Hecho el 2026-12-04** (configurado por el usuario en el panel de Render).
+2. ~~Desplegar el índice compuesto de `eventos` en Firestore.~~ **Hecho:** estado `READY`.
+3. ~~Verificar el flujo real con la API desplegada.~~ **Hecho el 2026-12-04:**
    - crear una minuta → **un** `minuta.creada`;
    - autorizarla → **un** `minuta.autorizada`;
-   - `GET /api/v1/eventos?limit=5` con token de gerente y `origen: "rabbitmq"`;
-   - un operador recibe `403`;
-   - log del consumidor con `ack`.
-4. Evidencias visuales/logs reales: `docs/evidencias/fase-5/wp22-cloudamqp.png`,
-   `wp22-consumer.log` (sin URL con credenciales) y `wp22-eventos.json`.
+   - `GET /api/v1/eventos?limit=5` con token de gerente devuelve `origen: "rabbitmq"`
+     (`wp22-eventos.json`);
+   - un operador recibe `403` (`wp22-eventos-403.txt`);
+   - el índice ya no es cuello de botella (`wp22-eventos-tipo.json`).
+4. Evidencias reales: `wp22-eventos.json` y `wp22-eventos-tipo.json` **sí** existen.
+   `wp22-cloudamqp.png` **no** se pudo tomar (sin acceso al panel) y `wp22-consumer.log` no se capturó.
 
-El entorno local de esta verificación no tiene `RABBITMQ_URL` ni credenciales de Firebase, así que
-no se hizo ninguna conexión real al broker ni escritura en Firestore.
+El entorno local de esta verificación no tenía `RABBITMQ_URL`; el flujo se comprobó contra Render, que
+sí tiene el broker conectado. La marca `origen: "rabbitmq"` solo la escribe el consumidor, así que es
+prueba suficiente de que el mensaje pasó por la cola.

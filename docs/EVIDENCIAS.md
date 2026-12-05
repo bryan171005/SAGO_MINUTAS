@@ -117,8 +117,10 @@ Las evidencias de la Fase 5 viven en
 [`evidencias/fase-5/README.md`](evidencias/fase-5/README.md): Google Sign-In repetido en runtime
 (`google-signin.md` + `wp24-*.png`), Gemini y colas con sus tests (`gemini.md`, `colas.md`), el
 resumen IA en la app (`wp23.md`), la verificación completa de cierre (`tests.txt`) y el snapshot
-`0.5.0-fase5` del contrato. Lo que depende de Render (llamada real a Gemini, CloudAMQP, newman de los
-endpoints nuevos) está marcado como pendiente de deploy, sin capturas inventadas.
+`0.5.0-fase5` del contrato (14 paths). El deploy quedó verificado el 2026-12-04:
+`deploy-verificacion.txt`, el resumen real (`wp21-resumen.json`, `wp21-verificacion.txt`), los eventos
+con `origen: "rabbitmq"` (`wp22-eventos*.json`) y newman **29/29 requests con 58/58 assertions**
+(`newman.txt`). Único pendiente relacionado: probar el resumen **desde la app** (sin AVD al cierre).
 
 El uso de IA en el proyecto y dentro del producto se documenta en
 [`AI_USAGE.md`](AI_USAGE.md), con la política del equipo, los casos reales con su commit y la sección

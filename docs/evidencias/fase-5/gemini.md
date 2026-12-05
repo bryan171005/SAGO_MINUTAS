@@ -78,9 +78,12 @@ posteriores para que no induzca a error:
 - La UI de WP23 **ya existe**: repositorio, GenerarResumenUseCase, MinutaDetailViewModel, tarjeta
   «Resumen IA» y Room v3. Ver `docs/evidencias/fase-5/wp23.md`.
 - El total de tests del backend es **138** (7 archivos), no 123: se sumaron los de WP22 y WP23.
-- `backend/.env` **sí existe** en esta máquina, pero **sin** `GEMINI_API_KEY` ni
-  `RABBITMQ_URL`; por eso sigue sin haber llamada real a Gemini.
+- `backend/.env` **sí existe** en esta máquina; desde el 2026-12-04 contiene la `GEMINI_API_KEY` real
+  (gitignored y nunca impresa).
 - `POST /api/v1/minutas/{id}/resumen` ya está en la colección Postman y el snapshot
   `docs/evidencias/fase-2/api/openapi.json` está regenerado en `0.5.0-fase5` (14 paths).
-- Render **sigue sirviendo `0.3.0-fase2`** (comprobado el 2026-12-04: `/api/v1/eventos` → `404`),
-  así que `wp21-resumen.json` continúa pendiente de deploy y de `GEMINI_API_KEY`.
+- Render **ya sirve `0.5.0-fase5`** desde el 2026-12-04 y la llamada real está hecha: `200` con
+  `gemini-3.5-flash-lite`, 39 palabras y caché en 0.36 s (`wp21-resumen.json`,
+  `wp21-verificacion.txt`). `gemini-2.5-flash` respondió `404` por estar retirado para claves nuevas.
+- Sigue pendiente **generar el resumen desde la app** (sin AVD al cierre); el endpoint es el mismo,
+  así que no hace falta más backend.
