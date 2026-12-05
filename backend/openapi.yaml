@@ -958,7 +958,7 @@ components:
         resumenIAModelo:
           type: string
           nullable: true
-          example: "gemini-2.5-flash"
+          example: "gemini-3.5-flash-lite"
     NuevaMinuta:
       type: object
       required: [cliente, vendedor, fecha, hora]

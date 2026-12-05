@@ -1,0 +1,18 @@
+Verificacion del deploy de Fase 5
+Fecha: 2026-12-04 (hora local; las marcas de los eventos son UTC del 2026-12-05)
+Servicio: https://sago-api.onrender.com
+
+GET /health                              -> 200
+GET /openapi.json                        -> 200 version=0.5.0-fase5 paths=14
+GET /docs/                               -> 200
+POST /api/v1/minutas/x/resumen (sin token) -> 401
+GET /api/v1/eventos (sin token)          -> 401
+
+Indice compuesto de 'eventos' (tipo ASC, createdAt DESC):
+  desplegado con: npx firebase-tools deploy --only firestore:indexes --project sago-minutas
+  resultado del despliegue: Deploy complete!
+  estado al verificar: READY (confirmado con Firestore Admin API)
+
+Nota: no se incluyen tokens ni cabeceras Authorization.
+
+GET /api/v1/eventos?tipo=minuta.creada&limit=5 (gerente) -> 200 con el indice ya READY

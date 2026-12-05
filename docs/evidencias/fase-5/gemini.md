@@ -10,7 +10,7 @@
 
 | Archivo | Cambio |
 |---|---|
-| `backend/src/config/env.ts` | `GEMINI_API_KEY` (`""`), `GEMINI_MODEL` (`gemini-2.5-flash`), `GEMINI_TIMEOUT_MS` (`15000`) y las variables de colas para WP22. |
+| `backend/src/config/env.ts` | `GEMINI_API_KEY` (`""`), `GEMINI_MODEL` (`gemini-3.5-flash-lite` desde 2026-12-05; antes `gemini-2.5-flash`, ya retirado para claves nuevas), `GEMINI_TIMEOUT_MS` (`15000`) y las variables de colas para WP22. |
 | `backend/src/config/gemini.ts` | Interfaz `GeneradorResumen`, entrada acotada sin PII, llamada REST `generateContent` con `fetch` nativo + `AbortController`, normalización/validación de la respuesta y `generadorGemini` lazy. |
 | `backend/src/minutas/minuta.types.ts` | `Minuta` expone `resumenIA`, `resumenIAAt`, `resumenIAModelo`; `MinutasRepository.guardarResumenIA(...)`. |
 | `backend/src/minutas/minuta.adapter.ts` | Lee los tres campos con compatibilidad (`null` en documentos viejos) y `serializarResumenIA(...)`. |

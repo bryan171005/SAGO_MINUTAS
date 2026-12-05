@@ -105,9 +105,9 @@ cambiar el prompt sin publicar la app y el coste/cuota queda en un solo punto.
 - Llamada REST a `generateContent` con `fetch` nativo de Node 22 (sin SDK nuevo) o el SDK oficial
   `@google/genai`, lo que resulte más simple al implementar. **Sea cual sea, detrás de una interfaz
   inyectable `GeneradorResumen` para poder testear sin red.**
-- Modelo configurable: `GEMINI_MODEL` (por defecto `gemini-2.5-flash`; confirmar el identificador
-  vigente en la documentación de Google al implementar). `temperature` baja (~0.3) y
-  `maxOutputTokens` ~256 para que el resumen sea corto y barato.
+- Modelo configurable: `GEMINI_MODEL` (por defecto `gemini-3.5-flash-lite`; `gemini-2.5-flash`
+  quedó retirado para claves nuevas, Google devuelve `404` y recomienda el 3.5 lite). `temperature`
+  baja (~0.3) y `maxOutputTokens` ~256 para que el resumen sea corto y barato.
 - **Prompt de sistema:** «Redacta un resumen profesional en español, en un solo párrafo de máximo 90
   palabras, usando únicamente los datos proporcionados. No inventes clientes, fechas ni
   actividades. No incluyas datos personales ni correos.»
@@ -202,7 +202,7 @@ red.
 **Tareas**
 
 1. `backend/src/config/env.ts`: añadir `GEMINI_API_KEY` (default `""`), `GEMINI_MODEL` (default
-   `gemini-2.5-flash`), `GEMINI_TIMEOUT_MS` (default `15000`), `EVENTOS_MODO`
+   `gemini-3.5-flash-lite`), `GEMINI_TIMEOUT_MS` (default `15000`), `EVENTOS_MODO`
    (`firestore` | `rabbitmq`, default `firestore`), `RABBITMQ_URL` (default `""`),
    `RABBITMQ_EXCHANGE` (`sago.eventos`), `RABBITMQ_QUEUE` (`sago.minutas.eventos`) y
    `SAGO_CONSUMER` (default `on`).
@@ -540,7 +540,7 @@ el fallback documentado; no se recorta la evidencia de Gemini ni la de Google Si
 | Riesgo | Nivel | Mitigación |
 |---|---|---|
 | Render free duerme y Gemini tarda en responder | Alto | timeout de 15 s, `502` claro, botón de reintento, calentar el servicio antes de la demo y video de respaldo |
-| Cuota o coste de Gemini | Medio | `gemini-2.5-flash`, `maxOutputTokens` bajo, caché en Firestore y `forzar` solo cuando se necesite |
+| Cuota o coste de Gemini | Medio | `gemini-3.5-flash-lite`, `maxOutputTokens` bajo, caché en Firestore y `forzar` solo cuando se necesite |
 | CloudAMQP free limita conexiones/mensajes | Medio | una sola conexión con canal compartido, `prefetch(1)`, cola durable y `EVENTOS_MODO=firestore` como respaldo |
 | El consumidor tumba la API | Alto | consumidor aislado en `eventos.consumer.ts`, errores capturados, reconexión con backoff, `SAGO_CONSUMER=off` en tests |
 | Eventos duplicados por reintentos | Medio | `messageId`/id determinista + `create` idempotente en `eventos/{id}` + `ack` tras escribir |

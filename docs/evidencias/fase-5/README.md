@@ -101,10 +101,16 @@ Después:
 
 ```powershell
 newman run backend/postman/SAGO.postman_collection.json `
-  --env-var baseUrl=https://sago-api.onrender.com/api/v1 `
-  --env-var token=<token gerente> --env-var tokenOperador=<token operador> `
-  --env-var minutaId=<id> --env-var clienteId=<id> --env-var usuarioUid=<uid>
+  --env-var baseUrl=https://sago-api.onrender.com `
+  --env-var token=<Firebase ID token del gerente> `
+  --env-var tokenOperador=<Firebase ID token del operador> `
+  --reporters cli --reporter-cli-no-assertions
 ```
+
+`baseUrl` es la **raíz** (la colección usa `{{baseUrl}}/health` y `{{baseUrl}}/api/v1/...`), no
+`/api/v1`. `minutaId`, `clienteId` y `usuarioUid` los rellenan los propios requests; `fixturesDir`
+ya apunta a `backend/postman/fixtures/` y se resuelve desde la raíz del repo. El guion completo está
+en `docs/DEPLOY_FASE_5.md`.
 
 ## 4. Desviaciones anotadas
 
