@@ -85,5 +85,7 @@ posteriores para que no induzca a error:
 - Render **ya sirve `0.5.0-fase5`** desde el 2026-12-04 y la llamada real está hecha: `200` con
   `gemini-3.5-flash-lite`, 39 palabras y caché en 0.36 s (`wp21-resumen.json`,
   `wp21-verificacion.txt`). `gemini-2.5-flash` respondió `404` por estar retirado para claves nuevas.
-- Sigue pendiente **generar el resumen desde la app** (sin AVD al cierre); el endpoint es el mismo,
-  así que no hace falta más backend.
+- El resumen **desde la app** también está hecho: se generó y regeneró en `Pixel_10` contra Render y
+  persistió tras `force-stop` (`wp23-resumen-real.png`, `wp23-resumen-real.txt`). No queda trabajo de
+  backend ni de app para esta fase; la única desviación fue sembrar la sesión del AVD con un ID token
+  real porque Credential Manager respondió «No credentials available».

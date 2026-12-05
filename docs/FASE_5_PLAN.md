@@ -21,9 +21,9 @@ que **se verificó en vivo** o **sigue pendiente**.
 | WP | Estado | Qué existe | Qué falta |
 |---|---|---|---|
 | WP20 | **Hecho y probado en vivo** | `config/gemini.ts`, campos `resumenIA*`, `guardarResumenIA`, tests con `fetch` simulado (6/6) | Nada de código; la clave se probó contra Google y vía el endpoint |
-| WP21 | **Hecho y verificado en vivo** | `POST /minutas/{id}/resumen` con caché/`forzar`/`502`, OpenAPI `0.5.0-fase5`, tests (9/9); Render `200` con `gemini-3.5-flash-lite`, 39 palabras y caché en 0.36 s (`wp21-resumen.json`) | Nada de backend; el resumen **desde la app** no se reejecutó (sin AVD) |
+| WP21 | **Hecho y verificado en vivo** | `POST /minutas/{id}/resumen` con caché/`forzar`/`502`, OpenAPI `0.5.0-fase5`, tests (9/9); Render `200` con `gemini-3.5-flash-lite`, 39 palabras y caché en 0.36 s (`wp21-resumen.json`) | Nada de backend; el resumen desde la app se verificó en `wp23-resumen-real.txt` |
 | WP22 | **Hecho y verificado en vivo** | `amqplib`, productor/consumidor, `/eventos`, índice, fallback Firestore, tests (14/14); CloudAMQP conectado, `EVENTOS_MODO=rabbitmq`, índice `READY`, eventos `origen: "rabbitmq"` y `403` de operador | La captura del panel de CloudAMQP (sin acceso); la prueba válida es `origen: "rabbitmq"` |
-| WP23 | **Hecho en código y probado en el emulador** | DTO/dominio, Room v3 (`3.json`), `MinutaApi.generarResumen`, DAO `guardarResumen`, `MinutaRepository.generarResumen` (persiste en Room), `GenerarResumenUseCase`, ViewModel, tarjeta «Resumen IA», strings, tests unitarios e instrumentados y migración v2→v3 verificada | **En vivo desde la app:** falta abrir el detalle con Render ya operativo y capturar el resumen real |
+| WP23 | **Hecho y verificado en vivo** | DTO/dominio, Room v3 (`3.json`), `MinutaApi.generarResumen`, DAO `guardarResumen`, `MinutaRepository.generarResumen` (persiste en Room), `GenerarResumenUseCase`, ViewModel, tarjeta «Resumen IA», strings, tests unitarios e instrumentados, migración v2→v3 y **resumen real «Generar»/«Regenerar» en el emulador** (`wp23-resumen-real.txt`) | Nada de código; única desviación: la sesión del AVD se sembró con un ID token real porque Credential Manager no tenía credencial |
 | WP24 | **Hecho** | `docs/evidencias/fase-5/google-signin.md` + `wp24-*.png` + `wp24-logcat.txt`: login real, `/auth/me` tras `force-stop`, `401` con token invalidado y logout, repetidos en `Pixel_10` el 2026-12-04 | Nada de código; el `403` de inactivo sigue cubierto por `backend/tests/auth.test.ts` (no se desactiva la única cuenta real) |
 | WP25 | **Hecho** | `docs/AI_USAGE.md`: política, 8 casos con commit real, sección Gemini (prompt, límites, PII), errores detectados y checklist de revisión | Que Jonathan y Bryan añadan 2 prompts propios con su commit antes de la entrega |
 | WP26 | **Hecho y verificado en vivo** | Postman con **29 requests** (resumen, `/eventos` y negativo `403` de operador), `docs/evidencias/fase-5/README.md`, `tests.txt` y `newman.txt` (29/29 requests, 58/58 assertions) | El tag `v0.5.0-fase5` espera confirmación del usuario |
@@ -49,6 +49,8 @@ Verificación en vivo del 2026-12-04/05 (evidencia en `docs/evidencias/fase-5/`)
 - `GET /eventos` devuelve eventos con `origen: "rabbitmq"` y el operador recibe `403`
   (`wp22-eventos.json`, `wp22-eventos-403.txt`).
 - newman completo contra Render: **29/29 requests y 58/58 assertions**, 0 fallos (`newman.txt`).
+- Resumen **desde la app** en `Pixel_10`: «Generar» y «Regenerar» contra Render, dos timestamps
+  distintos y persistencia tras `force-stop` (`wp23-resumen-real.png`, `wp23-resumen-real.txt`).
 - `gemini-2.5-flash` ya no está disponible para claves nuevas (`404`); el proyecto migró a
   `gemini-3.5-flash-lite` en código, `render.yaml`, OpenAPI y documentación.
 
@@ -532,9 +534,9 @@ el fallback documentado; no se recorta la evidencia de Gemini ni la de Google Si
       `gemini-3.5-flash-lite`, 39 palabras; `wp21-resumen.json`).
 - [x] La segunda llamada sin `forzar` devuelve el resumen cacheado **sin** llamar a Gemini (0.36 s,
       mismo `resumenIAAt`); con `forzar=true` lo regenera (cambió el timestamp y el texto).
-- [ ] El resumen se ve en el detalle de Android, se guarda en Room v3 y sobrevive a un reinicio sin
-      red; la migración v2→v3 está probada. **Parcial:** Room v3, persistencia y migración probadas;
-      falta la prueba con el endpoint ya operativo (sin AVD al cierre).
+- [x] El resumen se ve en el detalle de Android, se guarda en Room v3 y sobrevive a un reinicio sin
+      red; la migración v2→v3 está probada. **Hecho:** resumen real «Generar»/«Regenerar» contra
+      Render y persistencia tras `force-stop` (`wp23-resumen-real.txt`); migración probada antes.
 - [x] Crear una minuta publica **un** `minuta.creada`; autorizar/rechazar publica **un** evento; el
       consumidor escribe `eventos/{id}` y hace `ack`; `/eventos` lo devuelve con
       `origen: "rabbitmq"` y `403` para operador.
@@ -622,7 +624,8 @@ Get-ChildItem app\src\main -Recurse -Filter *.kt | Select-String 'FirebaseFirest
 | `gemini.md` | Contrato, prompt, decisión de caché y verificación en vivo |
 | `wp21-resumen.json` | Respuesta real de `POST /minutas/{id}/resumen` (sin tokens) |
 | `wp21-verificacion.txt` | Modelo, timestamp, número de palabras y prueba de caché |
-| `wp21-*.png` | **Pendiente:** resumen visible en la app y en el detalle (sin AVD al cierre) |
+| `wp21-*.png` | No se capturó el endpoint por `curl`; el resumen se ve en `wp23-resumen-real.png` |
+| `wp23-resumen-real.png` / `.txt` | Resumen real «Generar»/«Regenerar» desde la app y persistencia tras reiniciar |
 | `colas.md` | Topología, productor, consumidor, fallback y prueba real |
 | `wp22-cloudamqp.png` | **No disponible:** sin acceso al panel; sustituido por `origen: "rabbitmq"` |
 | `wp22-eventos.json` | Salida real de `GET /eventos` con `origen: "rabbitmq"` |

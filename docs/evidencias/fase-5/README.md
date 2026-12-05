@@ -50,6 +50,7 @@ marca como **pendiente**; no se rellena con suposiciones.
 | Tests | `wp23-tests.txt` | Unitarios nuevos e instrumentados (incluye el caso v2→v3) |
 | Detalle con tarjeta | `wp23-detalle-resumen.png` | Botón «Generar resumen» en el detalle |
 | Camino de error | `wp23-error-backend-404.png` | Render `0.3.0-fase2` → `404` traducido en la UI (histórico, previo al deploy) |
+| Resumen real en la app | `wp23-resumen-real.png`, `wp23-resumen-real.txt` | «Generar» y «Regenerar» contra Render `0.5.0-fase5`; persiste tras `force-stop` |
 
 ### WP25 — Documentación del uso de IA
 
@@ -74,7 +75,7 @@ marca como **pendiente**; no se rellena con suposiciones.
 | Google Sign-In | ✅ (Fase 3) | ✅ login, `/auth/me`, `401`, logout | ✅ `0.5.0-fase5` (auth sin cambios) |
 | Gemini | ✅ 138 tests de backend | ⚠️ solo el camino de error `404` (histórico) | ✅ `200` con `gemini-3.5-flash-lite` y caché |
 | RabbitMQ / `/eventos` | ✅ 14 tests de colas | No aplica (backend) | ✅ eventos `origen: "rabbitmq"`, `403` de operador |
-| Resumen IA en la app | ✅ 68 unitarias + 32 instrumentadas | ⚠️ migración v2→v3 y error `404`; sin prueba con resumen real | ✅ endpoint listo (la app no se reejecutó) |
+| Resumen IA en la app | ✅ 68 unitarias + 32 instrumentadas | ✅ resumen real generado y regenerado; persiste tras reiniciar | ✅ endpoint y app en vivo (`wp23-resumen-real.txt`) |
 | Contrato OpenAPI | ✅ `0.5.0-fase5`, lint válido | — | ✅ Render sirve `0.5.0-fase5` |
 | Postman/newman | ✅ 29 requests | — | ✅ 29/29 requests, 58/58 assertions |
 
@@ -128,8 +129,10 @@ en `docs/DEPLOY_FASE_5.md`.
 - `wp22-cloudamqp.png` (captura del panel de CloudAMQP) **no existe**: no hay acceso a ese panel desde
   este entorno. La prueba válida de que el mensaje pasó por el broker es `origen: "rabbitmq"` en
   `GET /api/v1/eventos` (`wp22-eventos.json`), campo que solo escribe el consumidor de la cola.
-- El resumen **desde la app** en el emulador sigue pendiente: no había AVD activo al cerrar y
-  `connectedDebugAndroidTest` desinstala la app. El endpoint ya responde `200` en vivo.
+- El resumen **desde la app** ya se probó en el emulador el 2026-12-04 (`wp23-resumen-real.png` y
+  `wp23-resumen-real.txt`): «Generar» y «Regenerar» contra Render y persistencia tras `force-stop`.
+  Desviación: Credential Manager respondió «No credentials available» en el AVD y la sesión se
+  restauró sembrando un ID token real de Firebase en DataStore (sin exponerlo).
 - `AI_USAGE.md` tiene 5 casos propios; falta que Jonathan y Bryan aporten 2 prompts con su commit real.
 - `gemini-2.5-flash` dejó de estar disponible para claves nuevas (`404`); el proyecto usa
   `gemini-3.5-flash-lite` desde el 2026-12-04.

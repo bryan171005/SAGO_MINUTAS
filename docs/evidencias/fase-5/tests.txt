@@ -110,6 +110,8 @@ Los dos fallos del primer intento se corrigieron en la colección, no en la API:
 - `GET /api/v1/eventos` y `GET /api/v1/usuarios` con token de operador → `403`
   (`wp22-eventos-403.txt`).
 
-Pendiente y no cubierto por esta corrida: generar el resumen **desde la app** en el emulador. No
-había emulador activo (`adb devices` vacío) y `connectedDebugAndroidTest` desinstala la app, así que
-esa comprobación queda para cuando se levante el AVD.
+Pendiente y no cubierto por esta corrida: nada de la API. La prueba **desde la app** se hizo aparte
+en `Pixel_10` el 2026-12-04: «Generar» y «Regenerar» con dos timestamps distintos y persistencia tras
+`force-stop` (`wp23-resumen-real.png`, `wp23-resumen-real.txt`). Desviación: Credential Manager
+respondió «No credentials available» y la sesión del AVD se restauró sembrando un ID token real de
+Firebase en DataStore (sin exponerlo); la UI, el ViewModel, la API, Gemini y Room son los reales.

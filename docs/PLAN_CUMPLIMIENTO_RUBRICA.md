@@ -377,7 +377,8 @@ git push origin --delete Copia CopiaHugo Hugo copia-main   # revisar antes
 
 **Estado 2026-12-04:** criterio cumplido en vivo. Gemini responde `200` con
 `gemini-3.5-flash-lite` y la cola escribe eventos con `origen: "rabbitmq"` (`wp21-resumen.json`,
-`wp22-eventos.json`, `newman.txt`). Falta la prueba del resumen desde la app (sin AVD al cierre).
+`wp22-eventos.json`, `newman.txt`). El resumen también se generó y regeneró desde la app en
+`Pixel_10` y persistió tras `force-stop` (`wp23-resumen-real.txt`).
 
 ---
 
@@ -647,10 +648,10 @@ evidencia en vivo**:
 - newman contra Render: **29/29 requests, 58/58 assertions**, 0 fallos (`newman.txt`).
 - `AI_USAGE.md` documenta la política y 8 casos reales con commit.
 
-**Pendiente acotado:** (1) probar el resumen **desde la app** con el endpoint ya operativo, sin AVD
-al cierre; (2) que Jonathan y Bryan aporten 2 prompts propios a `AI_USAGE.md`; (3) captura del panel
-de CloudAMQP, sin acceso desde este entorno (se sustituye por `origen: "rabbitmq"`); (4) tag
-`v0.5.0-fase5`, que espera confirmación del usuario. CI/CD y traducciones siguen en Fase 6.
+**Pendiente acotado:** (1) que Jonathan y Bryan aporten 2 prompts propios a `AI_USAGE.md`;
+(2) captura del panel de CloudAMQP, sin acceso desde este entorno (se sustituye por
+`origen: "rabbitmq"`); (3) tag `v0.5.0-fase5`, que espera confirmación del usuario. CI/CD y
+traducciones siguen en Fase 6.
 
 ---
 

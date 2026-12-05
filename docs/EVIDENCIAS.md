@@ -120,7 +120,8 @@ resumen IA en la app (`wp23.md`), la verificación completa de cierre (`tests.tx
 `0.5.0-fase5` del contrato (14 paths). El deploy quedó verificado el 2026-12-04:
 `deploy-verificacion.txt`, el resumen real (`wp21-resumen.json`, `wp21-verificacion.txt`), los eventos
 con `origen: "rabbitmq"` (`wp22-eventos*.json`) y newman **29/29 requests con 58/58 assertions**
-(`newman.txt`). Único pendiente relacionado: probar el resumen **desde la app** (sin AVD al cierre).
+(`newman.txt`). El resumen también se generó y regeneró **desde la app** en `Pixel_10`
+(`wp23-resumen-real.png`, `wp23-resumen-real.txt`); no quedan pendientes funcionales de la fase.
 
 El uso de IA en el proyecto y dentro del producto se documenta en
 [`AI_USAGE.md`](AI_USAGE.md), con la política del equipo, los casos reales con su commit y la sección
