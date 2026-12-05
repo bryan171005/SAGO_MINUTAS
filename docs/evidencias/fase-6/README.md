@@ -1,6 +1,6 @@
-# Evidencias — Fase 6 (WP27+)
+﻿# Evidencias - Fase 6 (WP27+)
 
-## WP27 — Contrato de consumo web + CORS/config
+## WP27 - Contrato de consumo web + CORS/config
 
 - **Fecha:** 2026-12-05
 - **Rama:** `sagochapu`
@@ -8,14 +8,14 @@
 
 ### Cambios realizados
 
-- Se agregó `app/web/.env.example` con:
-  - `VITE_API_URL` (base de la API, incluye `/api/v1`).
-  - Variables `VITE_FIREBASE_*` para Auth web (Google Sign-In en WP28).
-- Se verificó que CORS ya es configurable por entorno:
+- Se agrego `app/web/.env.example` con:
+  - `VITE_API_URL` (base de la API, incluye `/api/v1`, sin slash final).
+  - Variables `VITE_FIREBASE_*` para Auth web (Google Sign-In en WP28), con la config publica del proyecto ya presente en `app/web/src/firebase.js`.
+- Se verifico que CORS ya es configurable por entorno:
   - `backend/src/config/env.ts` lee `CORS_ORIGINS` (lista separada por comas, default `http://localhost:5173,http://localhost:3000`).
-  - `backend/src/config/cors.ts` permite solo orígenes explícitos, responde sin cabeceras CORS a orígenes no permitidos y no usa `*`.
+  - `backend/src/config/cors.ts` permite solo origenes explicitos, responde sin cabeceras CORS a origenes no permitidos y no usa `*`.
   - `backend/.env.example` ya documenta `CORS_ORIGINS`.
-- Se verificó que `backend/render.yaml` expone `CORS_ORIGINS` como variable de entorno (actualmente `http://localhost:5173`).
+- Se verifico que `backend/render.yaml` expone `CORS_ORIGINS` como variable de entorno (actualmente `http://localhost:5173`).
 
 ### Configuracion requerida para despliegue web (sin secretos)
 
@@ -28,9 +28,11 @@ CORS_ORIGINS=http://localhost:5173,https://<tu-app>.vercel.app
 Notas:
 - No commitear secretos ni URLs privadas sensibles.
 - No usar `*` en CORS.
-- Las claves Firebase web son publicas por diseno, pero deben restringirse por dominio en Firebase/Google Cloud Console.
+- Las claves Firebase web son publicas por diseno (identificadores de cliente), pero deben restringirse por dominio en Firebase/Google Cloud Console.
 - El backend no requiere cambios de contrato para el panel: ya expone auth, minutas, clientes, usuarios, metricas y eventos (OpenAPI `0.5.0-fase5`).
 
 ### Verificacion
 
-Ver salida de `npm.cmd run typecheck`, `npm.cmd run build` y `npm.cmd test` en `backend/` (WP27).
+- `cd backend; npm.cmd run typecheck` OK
+- `cd backend; npm.cmd run build` OK
+- `cd backend; npm.cmd test` OK (7 archivos, 138/138 tests)
