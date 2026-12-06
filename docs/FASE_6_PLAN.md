@@ -19,6 +19,8 @@ nada de Fases 1–5.
 
 ---
 
+> **Estado (2026-12-05):** en eature/fase6-panel-gps, commit 32bc6, subido a origin. Hecho y verificado: panel web contra la API, GPS, idioma es/en y CI escrito. Pendiente: ejecutar CI en GitHub, PR y protección de ramas (WP31), dominio del panel y CORS, verificar minuta aprobada en la app, rotar la API key web. Detalle en docs/PLAN_CUMPLIMIENTO_RUBRICA.md §13.
+
 ## 0. Estado real de partida (verificado hoy, no supuesto)
 
 ### 0.1 Panel web (`app/web/`, Vite independiente)
