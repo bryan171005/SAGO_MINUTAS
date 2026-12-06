@@ -19,6 +19,7 @@
     <string name="error_internal">Error interno del servidor</string>
     <string name="error_payload_too_large">El archivo es demasiado grande</string>
 
+    <string name="idioma_selector">Idioma:</string>
     <string name="logout">Cerrar sesión</string>
     <string name="sesion_restaurando">Restaurando sesión…</string>
 
@@ -81,6 +82,16 @@
     <string name="minuta_bandeja_gerente_titulo">Bandeja de autorización</string>
     <string name="minuta_bandeja_vacia">No hay minutas pendientes</string>
     <string name="minuta_no_encontrada">Minuta no encontrada</string>
+
+    <!-- Ubicacion GPS -->
+    <string name="minuta_ubicacion">Ubicación GPS</string>
+    <string name="minuta_ubicacion_capturar">Capturar ubicación</string>
+    <string name="minuta_ubicacion_actualizar">Actualizar ubicación</string>
+    <string name="minuta_ubicacion_capturando">Obteniendo ubicación…</string>
+    <string name="minuta_ubicacion_quitar">Quitar ubicación</string>
+    <string name="minuta_ubicacion_sin">Sin ubicación registrada</string>
+    <string name="minuta_ubicacion_error">No se pudo obtener la ubicación. Revisa el permiso de GPS e inténtalo de nuevo.</string>
+    <string name="minuta_ubicacion_abrir_mapa">Abrir en mapas</string>
 
     <!-- Foto de minuta -->
     <string name="minuta_subir_foto">Subir foto</string>

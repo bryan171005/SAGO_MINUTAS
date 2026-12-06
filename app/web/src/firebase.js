@@ -1,19 +1,19 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore"; // Importamos Firestore para las minutas
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
 
-// Tus credenciales reales de la app Web
+// Firebase SOLO se usa para Auth (Google Sign-In). Los datos de negocio van por
+// la API REST (src/api/*), nunca por Firestore desde el navegador.
 const firebaseConfig = {
-  apiKey: "AIzaSyCZ7qUD9g6p76M2gUD72J8QH3jXtzTX7ag",
-  authDomain: "sago-minutas.firebaseapp.com",
-  projectId: "sago-minutas",
-  storageBucket: "sago-minutas.firebasestorage.app",
-  messagingSenderId: "672807690917",
-  appId: "1:672807690917:web:4ee039ec357716428c234c",
-  measurementId: "G-GG2MWKG297"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
-// Inicializamos la aplicación de Firebase
 const app = initializeApp(firebaseConfig);
 
-// Inicializamos y exportamos la base de datos para que la lea el Dashboard
-export const db = getFirestore(app);
+export const auth = getAuth(app);
+export const googleProvider = new GoogleAuthProvider();

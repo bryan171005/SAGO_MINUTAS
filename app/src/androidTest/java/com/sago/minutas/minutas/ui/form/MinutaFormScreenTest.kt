@@ -19,6 +19,8 @@ import com.sago.minutas.clientes.domain.ClienteRepository
 import com.sago.minutas.clientes.domain.ListaClientes
 import com.sago.minutas.clientes.ui.ClienteListViewModel
 import com.sago.minutas.clientes.ui.createClienteListViewModel
+import androidx.test.platform.app.InstrumentationRegistry
+import com.sago.minutas.core.location.ProveedorUbicacion
 import com.sago.minutas.core.network.ApiResult
 import com.sago.minutas.minutas.data.local.AlmacenFotos
 import com.sago.minutas.minutas.domain.Actividades
@@ -42,7 +44,7 @@ class MinutaFormScreenTest {
         val fakeRepo = FakeMinutaRepository()
 
         val clienteViewModel = createClienteListViewModel(FakeClienteRepository())
-        val formViewModel = MinutaFormViewModel(CrearMinutaUseCase(fakeRepo), fakeAdjuntar(fakeRepo))
+        val formViewModel = MinutaFormViewModel(CrearMinutaUseCase(fakeRepo), fakeAdjuntar(fakeRepo), fakeUbicacion())
 
         composeRule.setContent {
             MinutaFormScreen(
@@ -54,19 +56,19 @@ class MinutaFormScreenTest {
         }
 
         // Seleccionar cliente desde el dropdown
-        composeRule.onNodeWithText("Seleccionar cliente").performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.cliente_seleccionar)).performClick()
         composeRule.onNodeWithText("Acme").performClick()
 
         // Llenar campos
-        composeRule.onNodeWithText("Vendedor").performTextInput("Juan Perez")
-        composeRule.onNodeWithText("Fecha (yyyy-mm-dd o dd/mm/yyyy)").performTextInput("2026-12-01")
-        composeRule.onNodeWithText("Hora (HH:mm)").performTextInput("09:30")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_campo_vendedor)).performTextInput("Juan Perez")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_campo_fecha)).performTextInput("2026-12-01")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_campo_hora)).performTextInput("09:30")
 
         // Marcar actividad Talachear
-        composeRule.onNodeWithText("Talachear").performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_actividad_talachear)).performClick()
 
         // Crear minuta
-        composeRule.onNodeWithText("Crear minuta").performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_boton_crear)).performClick()
 
         // Verificar que el use case recibio los datos correctos
         assertTrue(fakeRepo.wasCalled)
@@ -86,7 +88,7 @@ class MinutaFormScreenTest {
         var creada: Minuta? = null
 
         val clienteViewModel = createClienteListViewModel(FakeClienteRepository())
-        val formViewModel = MinutaFormViewModel(CrearMinutaUseCase(fakeRepo), fakeAdjuntar(fakeRepo))
+        val formViewModel = MinutaFormViewModel(CrearMinutaUseCase(fakeRepo), fakeAdjuntar(fakeRepo), fakeUbicacion())
 
         composeRule.setContent {
             MinutaFormScreen(
@@ -97,12 +99,12 @@ class MinutaFormScreenTest {
             )
         }
 
-        composeRule.onNodeWithText("Seleccionar cliente").performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.cliente_seleccionar)).performClick()
         composeRule.onNodeWithText("Acme").performClick()
-        composeRule.onNodeWithText("Vendedor").performTextInput("Juan")
-        composeRule.onNodeWithText("Fecha (yyyy-mm-dd o dd/mm/yyyy)").performTextInput("2026-12-01")
-        composeRule.onNodeWithText("Hora (HH:mm)").performTextInput("09:30")
-        composeRule.onNodeWithText("Crear minuta").performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_campo_vendedor)).performTextInput("Juan")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_campo_fecha)).performTextInput("2026-12-01")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_campo_hora)).performTextInput("09:30")
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_boton_crear)).performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000) { creada != null }
         assertEquals("m-1", creada?.id)
@@ -115,7 +117,7 @@ class MinutaFormScreenTest {
         val useCase = CrearMinutaUseCase(fakeRepo)
 
         val clienteViewModel = createClienteListViewModel(FakeClienteRepository())
-        val formViewModel = MinutaFormViewModel(useCase, fakeAdjuntar(fakeRepo))
+        val formViewModel = MinutaFormViewModel(useCase, fakeAdjuntar(fakeRepo), fakeUbicacion())
 
         composeRule.setContent {
             MinutaFormScreen(
@@ -127,8 +129,8 @@ class MinutaFormScreenTest {
         }
 
         // El boton deberia estar deshabilitado inicialmente (no hay cliente seleccionado)
-        composeRule.onNodeWithText("Crear minuta").assertIsDisplayed()
-        composeRule.onNodeWithText("Crear minuta").assertIsNotEnabled()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_boton_crear)).assertIsDisplayed()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_boton_crear)).assertIsNotEnabled()
     }
 }
 
@@ -226,6 +228,9 @@ private class FakeMinutaRepository : MinutaRepository {
 
     override suspend fun reintentarFoto(id: String) = Unit
 }
+
+private fun fakeUbicacion(): ProveedorUbicacion =
+    ProveedorUbicacion(InstrumentationRegistry.getInstrumentation().targetContext)
 
 /** Use case real con dependencias falsas: los tests de UI no adjuntan foto. */
 private fun fakeAdjuntar(repo: MinutaRepository): AdjuntarFotoUseCase =

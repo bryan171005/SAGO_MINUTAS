@@ -1,0 +1,33 @@
+== Fase 6 - verificacion de cierre (2026-12-05/06) ==
+Equipo: Pixel_10 (AVD, API 37) + Node 22 + Vite 8.
+
+== Android ==
+.\gradlew.bat testDebugUnitTest lintDebug
+  BUILD SUCCESSFUL
+  testDebugUnitTest: 73 tests, 0 failures / 0 errors (incluye IdiomaAppTest)
+  lintDebug: 0 errores, 40 warnings
+
+.\gradlew.bat assembleDebug assembleDebugAndroidTest   -> BUILD SUCCESSFUL
+
+.\gradlew.bat connectedDebugAndroidTest   (Pixel_10, API 37)
+  34 tests, 0 failures, 0 errors, 1 skipped
+  El omitido es ProveedorUbicacionTest#obtiene_el_punto_inyectado_en_el_emulador (assumeNotNull):
+  en la suite completa el AVD no entrega el fix simulado dentro de la ventana del test.
+  Ejecutado solo, con el punto inyectado: OK (2 tests); obtuvo
+  UbicacionCapturada(latitud=25.54389, longitud=-103.40123).
+  Nota: las pruebas de formulario y lista pasan a leer textos de strings.xml,
+  porque el emulador esta en en-US y ahora carga values-en.
+
+== Backend (sin cambios; regresion) ==
+npm run typecheck / typecheck:scripts / npm test -> 7 archivos, 138 tests, OK
+
+== Web (app/web) ==
+npm run lint -> sin errores; npm run build -> OK (238 modulos)
+
+== CI (.github/workflows) ==
+android-ci.yml, backend-ci.yml, web-ci.yml: YAML valido (parseado).
+NO ejecutados en GitHub: se confirmaran en el primer push.
+
+== Panel en vivo (Render 0.5.0-fase5) ==
+Login gerente real, 31 minutas, validar/rechazar, resumen IA del servidor, PDF y CSV.
+Evidencia: docs/evidencias/fase-6/.

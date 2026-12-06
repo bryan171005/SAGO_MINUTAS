@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sago.minutas.R
 import com.sago.minutas.auth.ui.SessionUiState
 import com.sago.minutas.core.network.ApiResult
 import com.sago.minutas.core.session.Rol
@@ -63,8 +64,8 @@ class MinutaListScreenTest {
             )
         }
 
-        composeRule.onNodeWithText("Reintentar").assertIsDisplayed()
-        composeRule.onAllNodesWithText("Sin sincronizar").assertCountEquals(1)
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.minuta_reintentar)).assertIsDisplayed()
+        composeRule.onAllNodesWithText(composeRule.activity.getString(R.string.minuta_sin_sincronizar)).assertCountEquals(1)
 
         guardarCaptura("wp16-01-lista-sin-sincronizar.png")
     }
@@ -89,8 +90,8 @@ class MinutaListScreenTest {
             )
         }
 
-        composeRule.onAllNodesWithText("Reintentar").assertCountEquals(0)
-        composeRule.onAllNodesWithText("Sin sincronizar").assertCountEquals(0)
+        composeRule.onAllNodesWithText(composeRule.activity.getString(R.string.minuta_reintentar)).assertCountEquals(0)
+        composeRule.onAllNodesWithText(composeRule.activity.getString(R.string.minuta_sin_sincronizar)).assertCountEquals(0)
     }
 
     private fun viewModel(repo: MinutaRepository) = MinutaListViewModel(

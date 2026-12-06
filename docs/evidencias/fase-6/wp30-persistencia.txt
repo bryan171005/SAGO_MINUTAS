@@ -1,0 +1,7 @@
+== WP30 persistencia del idioma (Pixel_10, API 37) ==
+1. Login mostrado en ingles (locale del sistema en-US, sin idioma guardado).
+2. Toque en "Espanol": "Continuar con Google" visible; cmd locale get-app-locales com.sago.minutas -> [es]
+3. am force-stop com.sago.minutas; am start MainActivity
+   -> "Continuar con Google" visible: el espanol persiste tras reiniciar.
+4. Toque en "English": "Continue with Google" visible.
+Capturas: wp30-es.png (espanol tras force-stop), wp30-en.png (ingles).

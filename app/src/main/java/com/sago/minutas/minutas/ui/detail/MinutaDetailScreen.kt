@@ -1,5 +1,7 @@
 package com.sago.minutas.minutas.ui.detail
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,6 +47,7 @@ fun MinutaDetailScreen(
     viewModel: MinutaDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val contexto = LocalContext.current
 
     LaunchedEffect(minutaId) {
         if (minutaId.isNotBlank()) {
@@ -131,6 +135,37 @@ fun MinutaDetailScreen(
                     text = "${stringResource(R.string.minuta_fecha)}: ${minuta.fecha} ${minuta.hora}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+
+                // GPS capturado en el formulario (WP: ubicacion de la visita).
+                minuta.ubicacion?.let { ubicacion ->
+                    if (ubicacion.latitud != null && ubicacion.longitud != null) {
+                        Text(
+                            text = stringResource(R.string.minuta_ubicacion),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = ubicacion.texto?.takeIf { it.isNotBlank() }
+                                ?: String.format(
+                                    java.util.Locale.US,
+                                    "%.5f, %.5f",
+                                    ubicacion.latitud,
+                                    ubicacion.longitud,
+                                ),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val url = "geo:${ubicacion.latitud},${ubicacion.longitud}" +
+                                    "?q=${ubicacion.latitud},${ubicacion.longitud}"
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                runCatching { contexto.startActivity(intent) }
+                            },
+                        ) {
+                            Text(text = stringResource(R.string.minuta_ubicacion_abrir_mapa))
+                        }
+                    }
+                }
 
                 minuta.detalles.takeIf { it.isNotEmpty() }?.let { detalles ->
                     Text(
