@@ -106,26 +106,26 @@ body {
 .sago-button:active {
   transform: translateY(1px);
   box-shadow: 0 2px 6px rgba(139, 20, 26, 0.3);
-}.sago-button:disabled {
-  opacity: 0.75;
-  cursor: not-allowed;
-  transform: none;
 }
-
 .sago-error {
-  margin: 16px 0 0;
-  padding: 12px 14px;
+  margin: 18px 0 0 0;
+  padding: 10px 12px;
   border-radius: 8px;
-  background: rgba(139, 20, 26, 0.16);
-  border: 1px solid rgba(163, 24, 31, 0.35);
-  color: #ffd7d9;
+  background-color: rgba(226, 28, 36, 0.12);
+  border: 1px solid rgba(226, 28, 36, 0.35);
+  color: #ff8a90;
   font-size: 0.92rem;
   line-height: 1.4;
-  text-align: left;
 }
 
 .sago-help {
-  margin: 18px 0 0;
+  margin: 16px 0 0 0;
   color: var(--sago-gray);
-  font-size: 0.88rem;
+  font-size: 0.85rem;
+}
+
+.sago-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
 }

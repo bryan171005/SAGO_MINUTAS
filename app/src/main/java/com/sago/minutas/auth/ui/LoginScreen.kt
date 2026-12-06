@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +31,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sago.minutas.R
 import com.sago.minutas.auth.domain.Usuario
 import com.sago.minutas.core.ui.asString
+import com.sago.minutas.core.ui.idioma.IDIOMA_ESPANOL
+import com.sago.minutas.core.ui.idioma.IDIOMA_INGLES
+import com.sago.minutas.core.ui.idioma.cambiarIdioma
+import com.sago.minutas.core.ui.idioma.idiomaActual
 import com.sago.minutas.core.ui.theme.SagoDarkRed
 import com.sago.minutas.core.ui.theme.SagoGray
 import com.sago.minutas.core.ui.theme.SagoInk
@@ -129,6 +135,34 @@ fun LoginScreen(
             color = SagoGray,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 24.dp),
+        )
+
+        SelectorIdioma(modifier = Modifier.padding(top = 24.dp))
+    }
+}
+
+@Composable
+private fun SelectorIdioma(modifier: Modifier = Modifier) {
+    val activo = idiomaActual()
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.idioma_selector),
+            style = MaterialTheme.typography.bodyMedium,
+            color = SagoGray,
+        )
+        FilterChip(
+            selected = activo == IDIOMA_ESPANOL,
+            onClick = { cambiarIdioma(IDIOMA_ESPANOL) },
+            label = { Text("Español") },
+        )
+        FilterChip(
+            selected = activo == IDIOMA_INGLES,
+            onClick = { cambiarIdioma(IDIOMA_INGLES) },
+            label = { Text("English") },
         )
     }
 }

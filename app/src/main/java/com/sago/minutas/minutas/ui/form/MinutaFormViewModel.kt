@@ -2,6 +2,8 @@ package com.sago.minutas.minutas.ui.form
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sago.minutas.core.location.ProveedorUbicacion
+import com.sago.minutas.core.location.UbicacionCapturada
 import com.sago.minutas.minutas.domain.Actividades
 import com.sago.minutas.minutas.domain.AdjuntarFotoUseCase
 import com.sago.minutas.minutas.domain.CrearMinutaUseCase
@@ -25,10 +27,32 @@ import javax.inject.Inject
 class MinutaFormViewModel @Inject constructor(
     private val crearMinutaUseCase: CrearMinutaUseCase,
     private val adjuntarFotoUseCase: AdjuntarFotoUseCase,
+    private val proveedorUbicacion: ProveedorUbicacion,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MinutaFormUiState())
     val uiState: StateFlow<MinutaFormUiState> = _uiState.asStateFlow()
+
+    /** Captura el punto GPS de la visita (una sola lectura, sin updates continuos). */
+    fun capturarUbicacion() {
+        if (_uiState.value.capturandoUbicacion) return
+        _uiState.update { it.copy(capturandoUbicacion = true, errorUbicacion = null) }
+
+        viewModelScope.launch {
+            val ubicacion = proveedorUbicacion.obtenerUbicacion()
+            _uiState.update { estado ->
+                estado.copy(
+                    capturandoUbicacion = false,
+                    ubicacion = ubicacion ?: estado.ubicacion,
+                    errorUbicacion = if (ubicacion == null) "ubicacion_no_disponible" else null,
+                )
+            }
+        }
+    }
+
+    fun limpiarUbicacion() {
+        _uiState.update { it.copy(ubicacion = null, errorUbicacion = null) }
+    }
 
     fun crearMinuta(
         cliente: String,
@@ -42,6 +66,7 @@ class MinutaFormViewModel @Inject constructor(
         recolectarDesecho: Boolean = false,
         recolectarRenovado: Boolean = false,
         foto: OrigenFoto? = null,
+        ubicacion: UbicacionCapturada? = null,
     ) {
         if (_uiState.value.isLoading) return
         _uiState.value = _uiState.value.copy(isLoading = true, error = null)
@@ -62,6 +87,9 @@ class MinutaFormViewModel @Inject constructor(
                             recolectarDesecho = recolectarDesecho,
                             recolectarRenovado = recolectarRenovado,
                         ),
+                        latitud = ubicacion?.latitud,
+                        longitud = ubicacion?.longitud,
+                        ubicacionTexto = ubicacion?.texto,
                     )
                 )
                 if (foto != null) {
@@ -94,4 +122,7 @@ data class MinutaFormUiState(
     val isLoading: Boolean = false,
     val minutaCreada: Minuta? = null,
     val error: String? = null,
+    val capturandoUbicacion: Boolean = false,
+    val ubicacion: UbicacionCapturada? = null,
+    val errorUbicacion: String? = null,
 )

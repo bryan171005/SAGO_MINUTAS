@@ -1,12 +1,17 @@
 package com.sago.minutas.minutas.ui.form
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -27,11 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.core.content.ContextCompat
 import coil3.compose.AsyncImage
 import com.sago.minutas.R
 import com.sago.minutas.core.ui.mensajeError
@@ -42,6 +49,7 @@ import com.sago.minutas.clientes.ui.ClienteListViewModel
 import com.sago.minutas.core.ui.theme.SagoInk
 import com.sago.minutas.minutas.domain.OrigenFoto
 import java.io.File
+import java.util.Locale
 
 @Composable
 fun MinutaFormScreen(
@@ -75,6 +83,32 @@ fun MinutaFormScreen(
         fotoCamara = null
     }
     val modeloFoto: Any? = fotoGaleria ?: fotoCamara
+
+    val contexto = LocalContext.current
+    var permisoUbicacionDenegado by remember { mutableStateOf(false) }
+    val lanzarPermisoUbicacion = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { permisos ->
+        val concedido = permisos[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            permisos[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        permisoUbicacionDenegado = !concedido
+        if (concedido) viewModel.capturarUbicacion()
+    }
+    val solicitarUbicacion: () -> Unit = {
+        val fino = ContextCompat.checkSelfPermission(contexto, Manifest.permission.ACCESS_FINE_LOCATION)
+        val grueso = ContextCompat.checkSelfPermission(contexto, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (fino == PackageManager.PERMISSION_GRANTED || grueso == PackageManager.PERMISSION_GRANTED) {
+            permisoUbicacionDenegado = false
+            viewModel.capturarUbicacion()
+        } else {
+            lanzarPermisoUbicacion.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                ),
+            )
+        }
+    }
 
     LaunchedEffect(state.minutaCreada) {
         state.minutaCreada?.let(onMinutaCreada)
@@ -213,6 +247,82 @@ fun MinutaFormScreen(
             }
         }
 
+        // GPS opcional: un solo punto por minuta. Sin permiso se puede crear igual.
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.minuta_ubicacion),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            val ubicacion = state.ubicacion
+            if (ubicacion == null) {
+                Text(
+                    text = stringResource(R.string.minuta_ubicacion_sin),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                ubicacion.texto?.takeIf { it.isNotBlank() }?.let { texto ->
+                    Text(
+                        text = texto,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Text(
+                    text = String.format(Locale.US, "%.5f, %.5f", ubicacion.latitud, ubicacion.longitud),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(
+                    onClick = solicitarUbicacion,
+                    enabled = !state.capturandoUbicacion,
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (ubicacion == null) {
+                                R.string.minuta_ubicacion_capturar
+                            } else {
+                                R.string.minuta_ubicacion_actualizar
+                            },
+                        ),
+                    )
+                }
+                if (state.capturandoUbicacion) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.minuta_ubicacion_capturando),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                if (ubicacion != null && !state.capturandoUbicacion) {
+                    TextButton(onClick = { viewModel.limpiarUbicacion() }) {
+                        Text(text = stringResource(R.string.minuta_ubicacion_quitar))
+                    }
+                }
+            }
+
+            if (permisoUbicacionDenegado || state.errorUbicacion != null) {
+                Text(
+                    text = stringResource(R.string.minuta_ubicacion_error),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+
         if (state.isLoading) {
             androidx.compose.material3.CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -234,6 +344,7 @@ fun MinutaFormScreen(
                     recolectarRenovado = recolectarRenovado,
                     foto = fotoGaleria?.let(OrigenFoto::Galeria)
                         ?: fotoCamara?.let(OrigenFoto::Archivo),
+                    ubicacion = state.ubicacion,
                 )
             },
             enabled = !state.isLoading && clienteId.isNotBlank() && vendedor.isNotBlank() && fecha.isNotBlank() && hora.isNotBlank(),

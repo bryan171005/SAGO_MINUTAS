@@ -384,7 +384,10 @@ git push origin --delete Copia CopiaHugo Hugo copia-main   # revisar antes
 
 ### Fase 6 — Panel web + CI/CD + traducciones (2 días)
 
-**Rama:** `feature/web-ci-cd` · **Responsable:** Integrante C
+**Plan detallado:** `docs/FASE_6_PLAN.md` (WP27-WP31, estado real de partida y evidencias).
+
+**Rama real:** `feature/fase6-panel-gps` (commit `32bc6`, subida a `origin` el 2026-12-05). El nombre
+`feature/web-ci-cd` del plan original no se usó. **Responsable:** Integrante C
 
 1. Migrar el dashboard React de Firestore directo a la **API REST** (`fetch`/axios con token). Eliminar `firebase.js` o reducirlo a Auth.
 2. Login real del panel con Google (misma cuenta/rol gerente).
@@ -654,5 +657,24 @@ evidencia en vivo**:
 traducciones siguen en Fase 6.
 
 ---
+
+## 13. Estado real al cierre de Fase 6 (2026-12-05, rama `feature/fase6-panel-gps`)
+
+Fase 6 **no está cerrada**: el código y las pruebas locales están hechos, pero falta el PR, la
+protección de ramas, la ejecución de CI en GitHub y el dominio del panel.
+
+| Criterio | Estado real | Evidencia |
+|---|---|---|
+| Panel web contra la API (sin Firestore) | **Hecho y verificado en vivo** contra Render `0.5.0-fase5`: login gerente, 31 minutas, validar/rechazar, resumen IA del servidor, PDF y CSV. Firebase solo para Auth | `docs/evidencias/fase-6/wp27-login.md`, `wp28-panel.md`, `wp28-aprobar.md`, `wp27-grep.txt`, `reporte-pdf.pdf`, `reporte.csv` |
+| GPS en Android | **Hecho.** Permisos en runtime, ubicación enviada a la API, mapa en el detalle. `ProveedorUbicacionTest` 2/2 ejecutado solo con un punto simulado | `docs/evidencias/fase-6/tests.txt` |
+| Idioma español/inglés sin reiniciar | **Hecho y verificado** en emulador (cambio en vivo y persistencia tras `force-stop`). Falta captura con el sistema en español | `docs/evidencias/fase-6/wp30-i18n.md`, `wp30-persistencia.txt`, `wp30-es.png`, `wp30-en.png` |
+| CI/CD (`android-ci`, `backend-ci`, `web-ci`) | **Escrito y validado como YAML**, pero **no ejecutado en GitHub** (falta el push de la rama y el PR) | `.github/workflows/` |
+| Protección de ramas y PR revisado | **Pendiente.** Requiere permisos de GitHub y un revisor del equipo | — |
+| Panel en URL pública y CORS | **Pendiente.** El dominio del panel aún no está decidido; `CORS_ORIGINS` sigue en `http://localhost:5173` | `backend/render.yaml` |
+| Rotar y restringir la API key web | **Pendiente.** Requiere la consola de Google Cloud | — |
+| Verificar en la app una minuta aprobada desde el panel | **Pendiente.** Requiere iniciar sesión con Google en el emulador | `docs/evidencias/fase-6/wp28-aprobar.md` |
+
+**Suites:** Android 73 unitarios (0 fallos) y 34 instrumentados (0 fallos, 1 omitido: GPS dentro de la
+suite), lint 0 errores / 40 avisos; backend 138 tests; web lint y build OK (`tests.txt`).
 
 *Documento generado como plan de trabajo. La estimación de puntos es orientativa y debe validarse con el profesor antes de la entrega.*

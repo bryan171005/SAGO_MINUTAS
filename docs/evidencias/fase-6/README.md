@@ -1,70 +1,51 @@
-﻿# Evidencias - Fase 6 (WP27+)
+# Fase 6 — evidencias
 
-## WP27 - Contrato de consumo web + CORS/config
+Estado: panel web contra la API en vivo, GPS en la app Android, idioma español/inglés y workflows de CI escritos. Pendientes: ejecutar CI en GitHub (WP29), protección de ramas y PRs (WP31), y el dominio del panel en CORS.
 
-- **Fecha:** 2026-12-05
-- **Rama:** `sagochapu`
-- **Objetivo:** dejar listo el contrato/config para que el panel web consuma la API REST sin parches.
+## Índice
 
-### Cambios realizados
+| Archivo | Qué demuestra |
+|---|---|
+| `wp27-login.md` | Login real con Google como gerente y sesión restaurada tras recargar |
+| `wp27-grep.txt` | Sin Firestore ni claves `AIza` en el código del panel; lint y build verdes |
+| `wp28-panel.md` | Pantallas del panel, endpoint que usa cada una y estados de error |
+| `wp28-aprobar.md` | Validación y rechazo de minutas desde el panel (`PATCH /estatus`) |
+| `wp28-bandeja.jpeg` | Bandeja «Todas las Minutas» con conteos reales |
+| `wp28-detalle-gps.jpeg` | Detalle de minuta con ubicación GPS y mapa |
+| `wp28-reporte-ia.jpeg` | Generador de reportes con diagnóstico IA del servidor |
+| `wp28-usuarios.jpeg`, `wp28-clientes.jpeg` | Catálogos de personal y clientes contra la API |
+| `reporte-pdf.pdf` | PDF generado desde el panel (31 registros, diagnóstico IA, anexo) |
+| `reporte.csv` | CSV exportado desde el panel (31 registros) |
+| `deploy-verificacion.txt` | `/health`, `/openapi.json`, CORS desde `localhost:5173` y `401` sin token |
+| `wp30-i18n.md`, `wp30-persistencia.txt` | Idioma español/inglés: selector, cambio sin reiniciar y persistencia tras `force-stop` |
+| `wp30-es.png`, `wp30-en.png` | Login en español y en inglés (emulador) |
+| `tests.txt` | Salida de Android (unitarios, lint, instrumentados), backend y web |
 
-- Se agrego `app/web/.env.example` con:
-  - `VITE_API_URL` (base de la API, incluye `/api/v1`, sin slash final).
-  - Variables `VITE_FIREBASE_*` para Auth web (Google Sign-In en WP28), con la config publica del proyecto ya presente en `app/web/src/firebase.js`.
-- Se verifico que CORS ya es configurable por entorno:
-  - `backend/src/config/env.ts` lee `CORS_ORIGINS` (lista separada por comas, default `http://localhost:5173,http://localhost:3000`).
-  - `backend/src/config/cors.ts` permite solo origenes explicitos, responde sin cabeceras CORS a origenes no permitidos y no usa `*`.
-  - `backend/.env.example` ya documenta `CORS_ORIGINS`.
-- Se verifico que `backend/render.yaml` expone `CORS_ORIGINS` como variable de entorno (actualmente `http://localhost:5173`).
+## Comandos de reproducción
 
-### Configuracion requerida para despliegue web (sin secretos)
+```powershell
+# Android (JAVA_HOME = Android Studio JBR)
+.\gradlew.bat testDebugUnitTest assembleDebug lintDebug
+.\gradlew.bat connectedDebugAndroidTest
 
-En Render (`sago-api` > Environment), ajustar `CORS_ORIGINS` para incluir el origen real del web desplegado, por ejemplo:
+# GPS del emulador (el AVD no entrega fixes con `adb emu geo fix`)
+adb shell appops set com.sago.minutas android:fine_location foreground
+adb shell cmd location providers add-test-provider gps --requiresSatellite
+adb shell cmd location providers set-test-provider-enabled gps true
+adb shell cmd location providers set-test-provider-location gps --location 25.54389,-103.40123
 
-```text
-CORS_ORIGINS=http://localhost:5173,https://<tu-app>.vercel.app
+# Panel web
+cd app/web
+npm run dev          # http://localhost:5173, con .env.local apuntando a Render
+npm run lint
+npm run build
 ```
 
-Notas:
-- No commitear secretos ni URLs privadas sensibles.
-- No usar `*` en CORS.
-- Las claves Firebase web son publicas por diseno (identificadores de cliente), pero deben restringirse por dominio en Firebase/Google Cloud Console.
-- El backend no requiere cambios de contrato para el panel: ya expone auth, minutas, clientes, usuarios, metricas y eventos (OpenAPI `0.5.0-fase5`).
+## Desviaciones y limitaciones honestas
 
-### Verificacion
-
-- `cd backend; npm.cmd run typecheck` OK
-- `cd backend; npm.cmd run build` OK
-- `cd backend; npm.cmd test` OK (7 archivos, 138/138 tests)
-
-## WP28 - Cliente API y auth Google en web
-
-- **Fecha:** 2026-12-05
-- **Rama:** `sagochapu`
-- **Objetivo:** reemplazar el login falso por sesion real de gerente usando Firebase Auth web + API SAGO.
-
-### Cambios realizados
-
-- Se creo `app/web/src/api/client.js`:
-  - base URL desde `VITE_API_URL` (default `http://localhost:3000/api/v1`);
-  - inyeccion de `Authorization: Bearer <idToken>` via proveedor de token;
-  - manejo de errores de red/HTTP (`ApiError`) y mensajes claros para `401/403/5xx`;
-  - callback global para `401` (cierra sesion local).
-- Se crearon modulos API: `app/web/src/api/auth.js`, `minutas.js`, `usuarios.js`, `metricas.js`.
-- `app/web/src/firebase.js` ahora exporta `auth` y `googleProvider` (Firebase Auth web) y lee config desde `VITE_FIREBASE_*` con fallback al proyecto actual. `db` queda temporalmente por compatibilidad con `Dashboard.jsx` (se elimina en WP29).
-- `app/web/src/App.jsx` ahora:
-  - inicia sesion con Google (popup) y obtiene ID token;
-  - llama `POST /api/v1/auth/google` y valida perfil con `GET /api/v1/auth/me`;
-  - bloquea acceso si el rol no es `gerente` o la API responde `403`;
-  - hace logout real (`signOut` + limpieza de estado);
-  - muestra estados de carga/error.
-
-### Verificacion
-
-- `cd app/web; npm.cmd ci` OK (dependencias instaladas; quedan avisos npm audit/install-scripts).
-- `cd app/web; npm.cmd run lint` OK.
-- `cd app/web; npm.cmd run build` OK (exit code 0; Vite reporta warning de chunk grande preexistente/no bloqueante).
-
-### Pendiente (WP29)
-
-- Migrar `Dashboard.jsx` para consumir `/api/v1/*` y eliminar uso de Firestore directo (`db`, `onSnapshot`, etc.).
+- **GPS en la suite completa:** `ProveedorUbicacionTest` se omite (`assumeNotNull`) cuando corre junto al resto de la suite, porque el punto simulado no llega dentro de esa ventana. Ejecutado solo, con el punto inyectado, pasa 2/2 y obtiene la coordenada esperada.
+- **Permiso en Android 37:** la ubicación se rechaza si la app está en segundo plano; el test trae `MainActivity` al frente antes de pedir el fix.
+- **Login de Google:** el popup requirió intervención humana. El resto de las pruebas del panel se hizo sobre esa sesión real.
+- **CORS:** Render solo permite `http://localhost:5173`. Para desplegar el panel hay que añadir su dominio real.
+- **Rotación de la API key web:** no se hizo porque requiere la consola de Google Cloud.
+- **Eliminar:** la API no borra minutas ni usuarios físicamente. El panel usa baja lógica y «Rechazar».

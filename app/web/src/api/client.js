@@ -1,3 +1,6 @@
+// Cliente HTTP unico del panel. Toda la app pasa por aqui para hablar con la
+// API SAGO; el SDK de Firebase solo se usa para Auth (ver firebase.js/auth.js).
+
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1").replace(/\/$/, "");
 
 let tokenProvider = null;
@@ -75,7 +78,7 @@ export async function apiRequest(path, { method = "GET", body, auth = true, head
       code,
       details: payload?.error?.details ?? null,
     });
-    // Solo invalidar sesion en requests autenticados; un 401 de login debe
+    // Solo invalidar la sesion en requests autenticados: un 401 de login debe
     // mostrar el mensaje real (token invalido, usuario inactivo, etc.).
     if (response.status === 401 && auth && unauthorizedHandler) {
       unauthorizedHandler(err);

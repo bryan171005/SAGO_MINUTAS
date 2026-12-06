@@ -1,452 +1,621 @@
-# FASE 6 — Panel web, CI/CD y traducciones
+# FASE 6 — Panel web contra la API, CI/CD y traducciones
 
-**Objetivo de la fase:** cerrar la parte pendiente de la rubrica en producto y calidad de entrega:
-migrar el panel web de Firestore directo a la **API REST** de SAGO, agregar **CI/CD** con GitHub
-Actions y completar las **traducciones** de Android (es/en) con selector de idioma. Con esto se
-cubren los pendientes de `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` §4.2/§5 (Fase 6) y se deja listo el
-cierre documental de Fase 7.
+**Objetivo de la fase:** cerrar el criterio **Panel web gerencial** y ganar el extra **GitHub Actions
++ español/inglés (+3)** de la rúbrica (`docs/PLAN_CUMPLIMIENTO_RUBRICA.md` §Fase 6 y checklist §9).
+En concreto: el dashboard React deja de leer Firestore directo y pasa a usar la **API REST** con
+Google Sign-In real, se crean **tres workflows de GitHub Actions** verdes (`android-ci`,
+`backend-ci`, `web-ci`) y la app Android se traduce a **español/inglés con selector**.
 
-**Duracion de la rubrica:** 2 dias — **Estimacion real de este plan:** 2 a 2.5 dias.
+> El extra de la rúbrica exige **las dos cosas a la vez**: tres workflows verdes **y** app en
+> español/inglés con selector. Si falta una, el extra no cuenta. Por eso WP29 y WP30 son
+> interdependientes para el cierre, no alternativos.
 
-**Estado al escribir este plan (2026-12-05):** Fase 5 esta **cerrada y verificada en vivo** (tag
-`v0.5.0-fase5` sobre `a708b`, Render `0.5.0-fase5`, Gemini/RabbitMQ/newman verificados). Este plan
-no reabre Fase 5; solo arrastra un pendiente menor de evidencia: Jonathan y Bryan deben agregar 2
-prompts propios en `docs/AI_USAGE.md` antes de la entrega final.
+**Duración de la rúbrica:** 2 días · **Estimación real de este plan:** 2.5–3 días.
+
+**Estado al escribir este plan (2026-12-04):** Fase 5 **cerrada y verificada en vivo** (tag
+`v0.5.0-fase5` sobre `a708b`; Render `0.5.0-fase5`, newman 29/29). Rama de trabajo `CopiaHugo` en
+`507cf`; el único cambio local es `.idea/misc.xml`, que **nunca** se commitea. Este plan no reabre
+nada de Fases 1–5.
 
 ---
 
-## 1. Punto de partida real (verificado, no supuesto)
+> **Estado (2026-12-05):** en eature/fase6-panel-gps, commit 32bc6, subido a origin. Hecho y verificado: panel web contra la API, GPS, idioma es/en y CI escrito. Pendiente: ejecutar CI en GitHub, PR y protección de ramas (WP31), dominio del panel y CORS, verificar minuta aprobada en la app, rotar la API key web. Detalle en docs/PLAN_CUMPLIMIENTO_RUBRICA.md §13.
 
-| Pieza | Estado real | Como se comprobo |
+## 0. Estado real de partida (verificado hoy, no supuesto)
+
+### 0.1 Panel web (`app/web/`, Vite independiente)
+
+| Aspecto | Lo que hay hoy | Referencia |
 |---|---|---|
-| Panel web | **Sigue usando Firestore directo** (`firebase/firestore` + `db`); el "login" solo hace `setLogeado(true)`; crea usuarios con `contrasena` en texto plano y borra documentos directo | `app/web/src/firebase.js`, `App.jsx`, `Dashboard.jsx` |
-| API backend | Ya expone todo lo que el web necesita: `POST /auth/google`, `GET /auth/me`, `GET/PATCH /minutas`, `GET /clientes`, `GET/POST/DELETE /usuarios`, `GET /metricas/resumen`, `GET /eventos` (14 paths, OpenAPI `0.5.0-fase5`) | `backend/openapi.yaml`, rutas en `backend/src/*/*.routes.ts` |
-| Auth del backend | Valida Firebase ID token y devuelve rol/perfil; CORS configurable por `CORS_ORIGINS` | `backend/src/config/env.ts`, `config/cors.ts`, `auth/*` |
-| Despliegue API | Render sirve `sago-api` en `https://sago-api.onrender.com` (Docker, `render.yaml`) | `render.yaml`, verificacion en vivo de Fase 5 |
-| CI/CD | **No existe**: no hay `.github/workflows/` | listado de `.github/` |
-| Traducciones Android | Solo `app/src/main/res/values/strings.xml` (es); no hay `values-en/`, no hay `locales_config.xml`, no hay selector de idioma, no hay `AppCompatDelegate`/locale config en manifest | listado de `app/src/main/res/`, `AndroidManifest.xml`, `app/build.gradle.kts` |
-| Textos hardcodeados Android | Quedan algunos literales en Kotlin (`text/label/contentDescription = "..."`) que no pasan por `strings.xml` | busqueda en `app/src/main/java` |
-| Web build/lint | Vite + React + oxlint; `npm run lint` y `npm run build` pasan (verificado antes) | `app/web/package.json` |
-| Credenciales web | `app/web/src/firebase.js` tiene la config publica de Firebase hardcodeada; la key web es publica pero debe quedar restringida por dominio y movida a `VITE_*` | `app/web/src/firebase.js` |
+| Stack | Vite 8 + React 19.2 + Tailwind 4 + oxlint; JavaScript, sin TypeScript ni router | `app/web/package.json` |
+| Datos | **Firestore directo**: `onSnapshot` de `minutas` y `usuarios`, `updateDoc` del estatus, `addDoc` de usuarios, `deleteDoc` | `app/web/src/Dashboard.jsx` (18.4 KB) |
+| Login | **Falso**: un botón hace `setLogeado(true)`; no pide credenciales | `app/web/src/App.jsx` |
+| Config | `firebase.js` con la config hardcodeada (incluida la API key `AIza…`) y `firebase` 12.15.0 como dependencia | `app/web/src/firebase.js` |
+| Env | No hay `.env`, ni `.env.example`, ni ninguna variable `VITE_*` | `app/web/` |
+| Pantallas | Todas las minutas, Pendientes de Revisión, Historial Autorizado, Control de Usuarios (con contraseña en texto plano) y un modal de detalle | `Dashboard.jsx` |
+| Deploy | `Dockerfile` (node:20 build → nginx) y `nginx.conf` listos, pero **no hay hosting configurado** | `app/web/Dockerfile` |
+| `firebase.json` | Solo `firestore` + `storage` en `backend/`; **no existe bloque `hosting`** | `backend/firebase.json` |
 
-**Consecuencia:** la Fase 6 es principalmente integracion (web -> API), automatizacion (Actions) y
-pulido de i18n Android. No requiere cambios de modelo de negocio grandes; los endpoints ya existen.
+### 0.2 API REST (ya lista para el panel)
+
+`backend/openapi.yaml` está en `0.5.0-fase5` con **14 paths**. Lo que el panel necesita ya existe:
+
+| Necesidad del panel | Endpoint | Rol |
+|---|---|---|
+| Login con Google | `POST /api/v1/auth/google` (`{idToken}` → `{usuario}`) | público |
+| Perfil y rol de la sesión | `GET /api/v1/auth/me` | autenticado |
+| Listar/filtrar/paginar | `GET /api/v1/minutas?page&limit&estatus&cliente&vendedor&fechaDesde&fechaHasta&orderBy&order` → `{items, meta{page,limit,total,totalPages}}` | autenticado |
+| Detalle | `GET /api/v1/minutas/{id}` → `{minuta}` | autenticado |
+| Autorizar / rechazar | `PATCH /api/v1/minutas/{id}/estatus` `{estatus}` | gerente |
+| Foto | `POST /api/v1/minutas/{id}/foto` (multipart `foto`) | operador/gerente |
+| Resumen IA | `POST /api/v1/minutas/{id}/resumen` `{forzar?}` → `{minuta}` | autenticado |
+| Catálogo de clientes | `GET /api/v1/clientes` | autenticado |
+| Usuarios | `GET/POST /api/v1/usuarios`, `DELETE /api/v1/usuarios/{uid}` (baja **lógica**) | gerente |
+| Métricas | `GET /api/v1/metricas/resumen` → `total`, `porEstatus`, `porCliente`, `porDia` | gerente |
+| Eventos | `GET /api/v1/eventos` | gerente |
+
+Esquemas confirmados: `Minuta` trae `clienteNombre`, `vendedorNombre`, `fecha` (`dd/mm/yyyy`),
+`fechaISO`, `hora` (`HH:mm:ss`), `actividades`, `estatus`, `fotoUrl`, `resumenIA`,
+`resumenIAAt`, `resumenIAModelo`. `UsuarioListado` trae `uid, nombre, email, rol, activo,
+proveedor, fechaAlta`. `NuevoUsuario` exige `nombre, email, rol` (**no** contraseña).
+
+### 0.3 CORS (bloqueante si no se toca)
+
+`backend/src/config/cors.ts` solo autoriza los orígenes de `CORS_ORIGINS`, cuyo default es
+`http://localhost:5173,http://localhost:3000`. En `backend/render.yaml` el valor está fijado a
+**solo** `http://localhost:5173`, así que hoy el panel desplegado recibiría la respuesta **sin
+cabeceras CORS** y el navegador la bloquearía. **Hay que añadir el dominio real del panel en Render
+y en `render.yaml`** antes de dar la fase por buena.
+
+### 0.4 Traducciones Android
+
+| Aspecto | Estado | Referencia |
+|---|---|---|
+| Strings | **84** en `values/strings.xml` (español), varios con `%s` (`error_al_crear_minuta`, `minuta_detalle_titulo`, …) | `app/src/main/res/values/strings.xml` |
+| Inglés | **No existe** `values-en/` | — |
+| Config de locales | **No existe** `res/xml/locales_config.xml` | — |
+| Manifest | Sin `android:localeConfig`; ya tiene `supportsRtl` y el `FileProvider` | `app/src/main/AndroidManifest.xml` |
+| AppCompat | **No está** en dependencias; el tema es `android:Theme.Material.Light.NoActionBar` y `MainActivity` es `ComponentActivity` | `gradle/libs.versions.toml`, `res/values/themes.xml`, `MainActivity.kt` |
+| Pantalla de perfil | **No existe** el paquete `perfil/` ni la ruta; `Route` solo tiene login, lista, formulario, bandeja y detalle | `navigation/Routes.kt` |
+
+> `AppCompatDelegate.setApplicationLocales` es la vía soportada con `minSdk 24` (`LocaleManager` es
+> API 33+). Requiere añadir `androidx.appcompat` y que la actividad sea `AppCompatActivity`.
+
+### 0.5 CI/CD
+
+| Aspecto | Estado |
+|---|---|
+| Workflows | **Ninguno**: `.github/` solo tiene plantillas de PR e issues |
+| Lint Kotlin | **No hay** `ktlint`, `detekt` ni `spotless`; el workflow Android de la rúbrica pide `ktlintCheck` |
+| Locks | `backend/package-lock.json` y `app/web/package-lock.json` existen → `npm ci` es viable |
+| Toolchain | Gradle 9.3.1, AGP 9.1.1, Kotlin 2.2.10, compileSdk **36.1** (`minorApiLevel = 1`), Java 11 bytecode |
+| JDK local | Android Studio JBR **25.0.2**; la rúbrica pide JDK 17 en CI |
+| Ramas | Default remota **`master`** (en `7dfe0`); el trabajo real vive en `CopiaHugo`; Render sigue `CopiaHugo` |
+| Baseline QA | 68 unit Android, 32 instrumentados, 138 backend, `lintDebug` 0 errores, web lint/build verdes |
+
+### 0.6 Lo que la rúbrica pide y hoy falta
+
+| Ítem de la rúbrica | Hoy | Brecha |
+|---|---|---|
+| Dashboard contra la API REST | Firestore directo | WP27 + WP28 |
+| Login real con Google | Botón falso | WP27 |
+| `VITE_API_URL`, `VITE_FIREBASE_*` y rotar/restringir la API key | Hardcodeada | WP27 |
+| Pantallas: bandeja, historial, detalle con foto, métricas, usuarios | Datos Firestore y sin métricas | WP28 |
+| `android.yml`, `backend.yml`, `web.yml` | No existen | WP29 |
+| `values-en/`, `locales_config.xml`, `android:localeConfig`, selector en `perfil` | No existen | WP30 |
+| Checks obligatorios en la protección de ramas | No configurados | WP31 |
 
 ---
 
-## 2. Alcance
+## 1. Alcance
 
 ### Incluido
 
-- Migrar `app/web` para consumir la **API REST** (`fetch`/axios) con token Bearer.
-- Login real del panel con **Google Sign-In** (Firebase Auth web) y validacion de rol `gerente` via
-  `POST /api/v1/auth/google` / `GET /api/v1/auth/me`.
-- Pantallas web minimas de gerente: bandeja pendientes, historial/autorizadas, detalle con foto,
-  metricas/resumen y gestion de usuarios (listar, crear, desactivar).
-- Eliminar el uso de Firestore directo para datos de negocio del dashboard (`minutas`/`usuarios`).
-  Mantener Firebase solo para autenticacion web si se usa el SDK web de Auth.
-- Variables de entorno web: `VITE_API_URL`, `VITE_FIREBASE_*`; no commitear secretos.
-- CORS/backend listo para el origen real del panel desplegado.
-- GitHub Actions: `android.yml`, `backend.yml`, `web.yml` con checks utiles y artefacto APK.
-- Traducciones Android: `values-en/strings.xml`, `locales_config.xml`, manifest y selector de idioma
-  (AppCompat per-app language).
-- Evidencias: checks verdes en PR, captura de Render/Vercel, captura de cambio de idioma.
+- Migrar el panel a la API con sesión real de Google y rol **gerente**.
+- Las cinco pantallas de la rúbrica (bandeja, historial, detalle con foto, métricas, usuarios) sobre
+  la API, con paginación y filtros.
+- Variables de entorno web, `.env.example`, rotación/restringido de la API key y CORS de producción.
+- Tres workflows de GitHub Actions con artefactos y `ktlintCheck`.
+- Traducción completa `es`/`en`, `locales_config.xml`, `localeConfig` y selector de idioma en una
+  pantalla `perfil` nueva.
+- Protección de ramas con los 3 checks y evidencia.
 
-### Fuera de alcance (y a que fase pertenece)
+### Fuera de alcance (y a qué fase pertenece)
 
-| Tema | Fase / nota |
+| Tema | Fase |
 |---|---|
-| Nuevas funciones de negocio (nuevos endpoints no previstos) | solo si un gap bloquea el web; debe ser minimo y documentado |
-| Notificaciones push / worker separado | no requerido por la rubrica |
-| Reescritura visual completa del web | no requerida; basta que sea claro y funcione contra la API |
-| Documentacion final, video, ensayo y freeze | Fase 7 |
-| Publicacion en Play Store | no requerida |
+| README con diagramas Mermaid, `docs/API.md`, datos de demo, ensayo y video | Fase 7 |
+| Tests de UI del panel y E2E con Playwright | Fase 7 (si sobra tiempo) |
+| Deploy del panel a un dominio propio con TLS | Fase 7 / infraestructura |
+| Publicación en Firebase App Distribution | Opcional, requiere cuenta; no bloquea |
+| Refactor de capas Android o cambios de Room | Cerrado en Fases 3–5 |
+| Pub/Sub, FCM, notificaciones | No está en la rúbrica |
 
 ---
 
-## 3. Decisiones de diseno (cerradas antes de codificar)
+## 2. Decisiones de diseño (cerradas antes de codificar)
 
-### 3.1 El web no toca Firestore para datos
+### 2.1 El panel habla **solo** con la API REST
 
-Despues de la migracion, el web lee/escribe minutas, usuarios y metricas **solo** por la API. La
-unica excepcion aceptable es Firebase Auth web para obtener el ID token de Google; ese token se envia
-a `POST /api/v1/auth/google` y luego como `Authorization: Bearer <idToken>`.
+- Se elimina todo import de `firebase/firestore` en `app/web/src`. El SDK de Firebase queda
+  **únicamente** para Auth (`firebase/auth`), porque el navegador necesita
+  `signInWithPopup(auth, new GoogleAuthProvider())` para obtener el **ID token**. Sin SDK de Auth no
+  hay Google Sign-In en web.
+- `firebase.js` se reduce a `initializeApp` + `getAuth` leyendo `import.meta.env.VITE_FIREBASE_*`.
+- Regla verificable en el DoD: `grep` de `firebase/firestore` y de `collection(`/`onSnapshot(` en
+  `app/web/src` **sin resultados**.
 
-### 3.2 Un cliente HTTP pequeno y unico
+### 2.2 La API key web se rota y se restringe (no es un secreto, pero está mal expuesta)
 
-Crear `app/web/src/api/` (o equivalente) con:
-- `client.js`: base URL (`import.meta.env.VITE_API_URL`), inyeccion de Bearer token, parseo de JSON
-  y manejo de `401/403`.
-- `auth.js`, `minutas.js`, `usuarios.js`, `metricas.js`: funciones por recurso.
-No duplicar `fetch` con headers en cada componente.
+La API key de Firebase es pública por diseño, pero **hoy está hardcodeada en `firebase.js` y en el
+historial de Git**, y el repo no declara ninguna restricción por dominio: hay que verificarla en la
+consola. Medidas, en este orden:
 
-### 3.3 Sesion web = token + perfil
+1. Crear una key nueva en Google Cloud Console → *APIs & Services → Credentials*.
+2. Restringirla por **HTTP referrers**: `http://localhost:5173/*`, `https://<dominio-del-panel>/*` y
+   los dominios de Firebase Hosting que se usen.
+3. Añadir el dominio del panel a *Firebase Auth → Settings → Authorized domains*.
+4. Poner la key nueva **solo** en `app/web/.env` (ignorado) y en las variables del hosting.
+5. Borrar la key vieja cuando el panel nuevo esté verificado.
+6. `app/web/.env.example` documenta las claves **sin valores reales**.
 
-- Login: Google popup/redirect -> ID token -> `POST /api/v1/auth/google`.
-- Guardar sesion en memoria; opcionalmente persistir solo lo necesario y siempre poder recuperar con
-  `GET /api/v1/auth/me`.
-- Si rol != `gerente`, mostrar "sin permiso" y no cargar el panel.
-- Logout: cerrar sesion Firebase web y limpiar estado local.
+> Requiere acceso a la consola con la cuenta dueña del proyecto `sago-minutas`. Si no se consigue en
+> la fase, se documenta como pendiente con captura; **no** se inventa que se rotó.
 
-### 3.4 CORS y despliegue
+### 2.3 Sesión y autorización en el navegador
 
-`CORS_ORIGINS` en Render debe incluir el origen real del web (Vercel/Firebase Hosting/local). No usar
-`*` con credenciales; mantener la lista explicita. El cambio de CORS es config/infra, no una excusa
-para abrir la API.
+- Firebase Auth mantiene la sesión (persistencia por defecto). Antes de cada request se pide
+  `await user.getIdToken()`; en un `401` se reintenta **una** vez con `getIdToken(true)` y, si vuelve
+  a fallar, se cierra sesión y se vuelve al login.
+- Tras el login, `POST /auth/google` devuelve `{usuario}` y el panel exige `rol === "gerente"`. Un
+  operador ve una pantalla «Acceso solo para gerentes» y se le cierra la sesión: la API ya le daría
+  `403`, pero no se le deja navegar a medias.
+- El token **nunca** se escribe en `localStorage` a mano ni en logs; se obtiene del SDK en memoria.
 
-### 3.5 CI pragmatica (verde y util)
+### 2.4 Cliente API propio, sin axios
 
-Los workflows deben correr en `pull_request` y en `push` a ramas de trabajo/main segun convenga, pero
-sin depender de secretos para compilar/pruebas basicas:
+`app/web/src/api/` con un `cliente.js` (~80 líneas) sobre `fetch`:
 
-- Android: JDK 17, cache Gradle, `assembleDebug`, `testDebugUnitTest`, `lintDebug`, subir APK debug.
-- Backend: Node 22, `npm ci`, `typecheck`, `typecheck:scripts`, `build`, `test`.
-- Web: Node 22, `npm ci`, `lint`, `build`.
-- Despliegue automatico: solo si el secreto/hook existe; si no, dejar el job de build verde y
-  documentar el deploy manual/hook.
+- `VITE_API_URL` (por defecto `https://sago-api.onrender.com/api/v1`), sin barra final.
+- `Authorization: Bearer <idToken>`, `Content-Type: application/json` salvo en `FormData`.
+- Errores normalizados `{ status, code, message }` leyendo el cuerpo de la API (`CODIGO`,
+  `mensaje`), con mensajes en español equivalentes a los de Android (`AI_UNAVAILABLE`, `409`, `403`…).
+- Un módulo por recurso: `minutas.js`, `usuarios.js`, `metricas.js`, `auth.js`.
 
-### 3.6 i18n Android por recursos
+Menos dependencias, mismo resultado, y `npm ci` sigue siendo rápido.
 
-- Todo texto visible nuevo/modificado debe ir a `strings.xml`.
-- Agregar `values-en/strings.xml` con las mismas claves.
-- Agregar `res/xml/locales_config.xml` y `android:localeConfig` en el manifest.
-- Usar `AppCompatDelegate.setApplicationLocales(...)` para el selector.
-- No traducir nombres propios, IDs, marcas ni payloads tecnicos.
+### 2.5 Pantallas y paridad con Android
 
----
+No se añade router: se conserva el patrón actual de `seccionActiva` (estado de React) y se separan
+componentes. Mapa de datos:
 
-## 4. Work packages (3 personas)
-
-| WP | Objetivo | Responsable | Revisor |
-|---|---|---|---|
-| F6.0 | Base y reparto | A+B+C | todos |
-| WP27 | Contrato de consumo web + CORS/config | A | C |
-| WP28 | Cliente API y auth Google en web | C | A |
-| WP29 | Migracion del dashboard a la API | C | B |
-| WP30 | Deploy del web y smoke test end-to-end | C | A |
-| WP31 | GitHub Actions (Android/backend/web) | A | B |
-| WP32 | Traducciones Android + selector de idioma | B | A |
-| WP33 | Cierre, evidencias y checklist rubrica | C | A+B |
-
-> Regla: un WP no se da por cerrado sin prueba local/CI, evidencia y commit pequeno.
-
-### F6.0 — Base y reparto (0.5 h) · A+B+C
-
-**Tareas**
-1. Crear rama de trabajo (`feature/web-ci-cd` o la que el equipo acuerde) desde `master`/`develop`
-   segun la estrategia vigente; no tocar `master` directo.
-2. Confirmar que `origin/sagochapu` se actualizara (hoy lleva 10 commits atras respecto a esta rama).
-3. Revisar que cada quien tenga Node 22, JDK 17/Android Studio JBR y acceso al repo.
-4. Congelar alcance: solo Fase 6 + pendientes menores de evidencia.
-
-**Criterio de salida:** rama creada, responsables asignados, sin cambios fuera de alcance.
-
----
-
-### WP27 — Contrato de consumo web + CORS/config (0.5 dia) · A · revisor C
-
-**Objetivo:** que el web pueda llamar a la API desplegada/local sin parches.
-
-**Tareas**
-1. Revisar `backend/src/config/cors.ts` y `env.ts`: permitir origen local Vite y el origen de
-   despliegue del web por `CORS_ORIGINS`.
-2. Confirmar que los endpoints que usa el panel existen y tienen el shape esperado por OpenAPI:
-   auth, minutas (listar/detalle/cambiar estatus), clientes, usuarios, metricas.
-3. Si falta un dato de UI menor, resolverlo sin romper contrato (ej. exponer campo ya existente), no
-   inventar endpoints grandes.
-4. Documentar variables de Render necesarias para web: `CORS_ORIGINS`, y recordar que no se commitean
-   secretos.
-5. Agregar `app/web/.env.example` con `VITE_API_URL` y `VITE_FIREBASE_*`.
-
-**Verificacion**
-```powershell
-cd backend
-npm.cmd run typecheck
-npm.cmd run build
-npm.cmd test
-```
-
-**Criterio de salida:** el backend acepta el origen del web y existe `.env.example` del web.
-
-**Evidencia:** diff de CORS/env + nota de configuracion en `docs/evidencias/fase-6/`.
-
----
-
-### WP28 — Cliente API y auth Google en web (0.5 dia) · C · revisor A
-
-**Objetivo:** reemplazar el login falso por una sesion real de gerente.
-
-**Tareas**
-1. Crear cliente HTTP (`app/web/src/api/client.js`) con `VITE_API_URL`, header Bearer y manejo de
-   errores.
-2. Implementar auth web:
-   - iniciar sesion con Google (Firebase Auth web) para obtener ID token;
-   - llamar `POST /api/v1/auth/google`;
-   - cargar perfil con `GET /api/v1/auth/me` cuando haga falta.
-3. Guardar estado de sesion (usuario, rol, token/idToken vigente) y proteger el dashboard.
-4. Mostrar error claro si el usuario no es gerente o esta inactivo (`403`).
-5. Logout real (Firebase signOut + limpiar estado).
-6. Mantener Firebase web **solo** para Auth; no reintroducir lecturas Firestore de negocio.
-
-**Verificacion**
-```powershell
-cd app/web
-npm.cmd run lint
-npm.cmd run build
-```
-
-**Criterio de salida:** un gerente entra al panel; un no-gerente/no autorizado no ve datos.
-
-**Evidencia:** captura login real + captura de rechazo/403 o usuario no gerente.
-
----
-
-### WP29 — Migracion del dashboard a la API (1 dia) · C · revisor B
-
-**Objetivo:** que el panel haga su trabajo contra la API, no contra Firestore.
-
-**Tareas**
-1. Reemplazar `onSnapshot/getDocs/addDoc/updateDoc/deleteDoc` por llamadas a la API.
-2. Minutas:
-   - bandeja pendientes: `GET /api/v1/minutas?estatus=Pendiente`
-   - historial/autorizadas: filtro por estatus o vista equivalente
-   - detalle: `GET /api/v1/minutas/{id}` y mostrar `fotoUrl`
-   - autorizar/rechazar: `PATCH /api/v1/minutas/{id}/estatus`
-3. Usuarios:
-   - listar: `GET /api/v1/usuarios`
-   - crear: `POST /api/v1/usuarios` (sin contrasena en texto plano)
-   - baja: `DELETE /api/v1/usuarios/{uid}`
-4. Metricas: `GET /api/v1/metricas/resumen`.
-5. Estados de carga, vacio y error visibles (no solo `alert`).
-6. Quitar dependencia funcional de `db`/Firestore para estos datos. Si `firebase.js` queda, reducirlo
-   a config de Auth.
-
-**Verificacion**
-```powershell
-cd app/web
-npm.cmd run lint
-npm.cmd run build
-```
-Smoke manual: login gerente, listar pendientes, autorizar una minuta, ver metricas, crear y desactivar usuario de prueba.
-
-**Criterio de salida:** el panel opera contra la API desplegada/local y no escribe Firestore directo.
-
-**Evidencia:** capturas de bandeja, detalle con foto, metricas y usuarios; log de red mostrando `/api/v1/*`.
-
----
-
-### WP30 — Deploy del web y smoke test end-to-end (0.5 dia) · C · revisor A
-
-**Objetivo:** tener URL publica del panel para la demo.
-
-**Tareas**
-1. Desplegar `app/web` en Vercel o Firebase Hosting (una sola opcion, la que el equipo cierre).
-2. Configurar `VITE_API_URL=https://sago-api.onrender.com/api/v1` y `VITE_FIREBASE_*` en el hosting.
-3. Agregar el origen del deploy a `CORS_ORIGINS` en Render.
-4. Revisar que la key web de Firebase quede restringida por dominio (Firebase console) y anotar el
-   procedimiento; no pegar secretos en docs.
-5. Smoke test productivo: login, listar, autorizar, metricas, logout.
-
-**Criterio de salida:** URL publica del panel funcionando contra Render.
-
-**Evidencia:** `docs/evidencias/fase-6/web-deploy.md` + URL + capturas.
-
----
-
-### WP31 — GitHub Actions (1 dia) · A · revisor B
-
-**Objetivo:** checks verdes y repetibles en PR.
-
-**Tareas**
-1. Crear `.github/workflows/android.yml`:
-   - `actions/checkout`, JDK 17, Gradle cache
-   - `./gradlew assembleDebug testDebugUnitTest lintDebug`
-   - subir `app-debug.apk` como artifact
-2. Crear `.github/workflows/backend.yml`:
-   - Node 22 + cache npm
-   - `npm ci`, `npm run typecheck`, `npm run typecheck:scripts`, `npm run build`, `npm test`
-   - working-directory `backend`
-3. Crear `.github/workflows/web.yml`:
-   - Node 22 + cache npm
-   - `npm ci`, `npm run lint`, `npm run build`
-   - working-directory `app/web`
-4. Disparadores: `pull_request` y `push` a ramas relevantes; evitar duplicar trabajo innecesario.
-5. No meter secretos en YAML. Los deploy hooks son opcionales y solo si existen secretos.
-6. Documentar como activar branch protection / required checks (captura si hay permisos).
-
-**Verificacion local previa**
-```powershell
-# Android
-$env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
-
-# Backend
-cd backend; npm.cmd run typecheck; npm.cmd run typecheck:scripts; npm.cmd run build; npm.cmd test
-
-# Web
-cd app/web; npm.cmd run lint; npm.cmd run build
-```
-
-**Criterio de salida:** los 3 workflows existen y pasan en GitHub.
-
-**Evidencia:** captura del PR con checks verdes + enlaces a runs.
-
----
-
-### WP32 — Traducciones Android + selector de idioma (0.5-1 dia) · B · revisor A
-
-**Objetivo:** ganar el extra de traducciones (parte del +3 CI/CD + traducciones).
-
-**Tareas**
-1. Auditar strings visibles hardcodeados en Kotlin/Compose y moverlos a `strings.xml`.
-2. Crear `app/src/main/res/values-en/strings.xml` con todas las claves de `values/strings.xml`.
-3. Crear `app/src/main/res/xml/locales_config.xml` con `es` y `en`.
-4. Habilitar per-app language:
-   - agregar dependencia/configuracion necesaria (`AppCompat` si se usa `AppCompatDelegate`);
-   - ajustar `AndroidManifest.xml` (`android:localeConfig` y/o `AppLocalesMetadata`);
-   - asegurar compatibilidad con el tema actual.
-5. Agregar selector de idioma en una pantalla existente (Perfil/ajustes o accion en lista/bandeja):
-   opciones Espanol / English; aplicar con `AppCompatDelegate.setApplicationLocales(...)`.
-6. Verificar que el cambio se vea sin reinicio completo y que no rompa login/lista/detalle.
-
-**Verificacion**
-```powershell
-$env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
-```
-Smoke manual en emulador: cambiar ES->EN->ES.
-
-**Criterio de salida:** la app cambia de idioma y no quedan textos clave hardcodeados.
-
-**Evidencia:** `wp32-idioma-es.png`, `wp32-idioma-en.png`, nota de locale config.
-
----
-
-### WP33 — Cierre, evidencias y checklist rubrica (0.5 dia) · C · revisor A+B
-
-**Objetivo:** dejar Fase 6 demostrable.
-
-**Tareas**
-1. Crear `docs/evidencias/fase-6/README.md` con indice.
-2. Guardar evidencias: web URL, login, bandeja, detalle foto, metricas, usuarios, workflows verdes,
-   selector de idioma.
-3. Actualizar `docs/EVIDENCIAS.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` (estado real) y `AGENTS.md`
-   si el estado del repo cambia.
-4. Confirmar que no se commitearon `.env`, secretos, `node_modules/`, `dist/`, `build/`.
-5. Hacer commit(s) por WP y push. Tag solo si el usuario lo pide.
-
-**Criterio de salida:** Fase 6 trazable con evidencia real y checks verdes.
-
----
-
-## 5. Orden, dependencias y calendario
-
-```
-F6.0 ──┬── WP27 (A) ──┬── WP28 (C) ── WP29 (C) ── WP30 (C) ──┐
-       │             │                                        ├── WP33
-       ├── WP31 (A) ─┴────────────────────────────────────────┤
-       └── WP32 (B) ──────────────────────────────────────────┘
-```
-
-| Dia | A | B | C |
-|---|---|---|---|
-| 1 (manana) | WP27 CORS/env + revisar contrato | WP32 auditoria strings/locales | WP28 cliente API + auth web |
-| 1 (tarde) | WP31 workflows backend/web/android | WP32 selector idioma + pruebas | WP29 migracion dashboard |
-| 2 (manana) | Ajustes de CI/CORS | QA Android ES/EN + capturas | WP30 deploy web + smoke test |
-| 2 (tarde) | Revisiones PR | Revisiones PR | WP33 evidencias/cierre |
-
-Dependencias clave:
-- WP28 depende de WP27 (CORS/URL base claras).
-- WP29 depende de WP28.
-- WP30 depende de WP29 y de CORS en Render.
-- WP31 puede avanzar en paralelo desde el dia 1.
-- WP32 es independiente del web.
-
----
-
-## 6. Definition of Done (Fase 6)
-
-Fase 6 se considera cerrada cuando:
-
-- [ ] El web inicia sesion con Google y consume la API (sin Firestore directo para datos).
-- [ ] El gerente puede ver pendientes, autorizar/rechazar, ver detalle/foto y consultar metricas.
-- [ ] El gerente puede listar/crear/desactivar usuarios desde el web via API.
-- [ ] El web esta desplegado en una URL publica y CORS permite ese origen.
-- [ ] Existen workflows de Android, backend y web y corren en verde.
-- [ ] Android tiene `values-en`, `locales_config.xml` y selector de idioma funcional.
-- [ ] No hay secretos, `.env`, service accounts ni artefactos generados en git.
-- [ ] `docs/evidencias/fase-6/` tiene capturas/logs reales.
-- [ ] `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` y `AGENTS.md` reflejan el estado real.
-
----
-
-## 7. Riesgos y mitigaciones
-
-| Riesgo | Impacto | Mitigacion |
+| Vista | Llamada | Notas |
 |---|---|---|
-| CORS bloquea el web desplegado | login/listados fallan | probar con origen local y productivo; `CORS_ORIGINS` explicito en Render |
-| Token de Firebase web expira y el fetch falla en silencio | UX rota | centralizar refresh/getIdToken en `client.js`; manejar `401` |
-| El web sigue usando Firestore por accidente | no cumple la fase | eliminar imports de `firebase/firestore` y buscar `collection(` / `onSnapshot(` antes de cerrar |
-| AppCompat/locale rompe tema Compose | regresion Android | introducir AppCompat de forma minima, probar smoke y `lintDebug` |
-| Workflows fallan por entorno Windows/Gradle | CI rojo | usar comandos estandar y JDK 17; validar local antes de subir |
-| Restriccion de key Firebase web olvidada | riesgo de seguridad | documentar restriccion por dominio y no exponer keys nuevas |
-| PRs grandes mezclan web+ci+i18n | revision dificil | un PR por WP, commits pequenos |
+| Login | `signInWithPopup` → `POST /auth/google` | botón real; sin formulario de contraseña |
+| Bandeja | `GET /minutas?estatus=Pendiente&orderBy=fecha&order=desc` | aprobar/rechazar con `PATCH` |
+| Historial | `GET /minutas?estatus=Autorizado` y `?estatus=Rechazado` | dos pestañas, no dos listas |
+| Todas | `GET /minutas` con filtros `cliente`, `vendedor`, `fechaDesde`, `fechaHasta` | paginación `page`/`limit=20` |
+| Detalle | `GET /minutas/{id}` | `fotoUrl` con `<img>`, actividades, resumen IA, «Generar/Regenerar» |
+| Métricas | `GET /metricas/resumen` | tarjetas + tablas por estatus, cliente y día |
+| Usuarios | `GET/POST /usuarios`, `DELETE /usuarios/{uid}` | **se elimina el campo contraseña**; «Desactivar» = baja lógica |
+
+**Corrección de seguridad obligatoria:** el formulario actual pide una contraseña en texto plano y la
+guarda en Firestore. La API no acepta contraseñas; el alta pide `nombre`, `email` y `rol`, y el
+acceso real es Google. El botón «Eliminar» pasa a «Desactivar» (la API no borra el documento).
+
+### 2.6 Traducciones con AppCompat (no con `LocaleManager`)
+
+- Añadir `androidx.appcompat:appcompat` (última estable compatible con `compileSdk 36.1`).
+- `Theme.SGOMINUTAS` pasa a parent `Theme.AppCompat.DayNight.NoActionBar`; `MainActivity` pasa a
+  `AppCompatActivity` (sigue siendo `ComponentActivity`, así que `setContent` de Compose funciona).
+- `res/xml/locales_config.xml` con `es` y `en`; `android:localeConfig="@xml/locales_config"` en
+  `<application>`.
+- Para persistir el idioma en API < 33, declarar el servicio de AppCompat:
+  ```xml
+  <service
+      android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+      android:enabled="false"
+      android:exported="false">
+      <meta-data
+          android:name="autoStoreLocales"
+          android:value="true" />
+  </service>
+  ```
+- Selector en `perfil/` con tres opciones: **Sistema**, **Español**, **English**. Las dos primeras
+  usan `AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("es"))` /
+  `forLanguageTags("en")`; «Sistema» usa `LocaleListCompat.getEmptyLocaleList()`.
+- La traducción es **de textos de UI**, no de datos: `clienteNombre`, `detalles`, estatus y resumen
+  IA siguen viniendo de la API tal cual. `Pendiente/Autorizado/Rechazado` son valores de contrato:
+  se traducen solo para mostrarlos, con un mapa en la UI.
+- `lintDebug` con `MissingTranslation` debe dar **0 errores**: es la verificación real de que no
+  falta ninguna clave.
+
+### 2.7 CI: tres workflows, ramas reales
+
+- Los workflows corren en `push` y `pull_request` sobre `CopiaHugo` y `master`. La rúbrica habla de
+  `main`; aquí la rama por defecto es `master` y el trabajo vive en `CopiaHugo`. Se documenta la
+  desviación y **no** se renombra la rama sin confirmación del usuario.
+- **Deploy:** el hook de Render solo se dispara desde la rama que Render despliega (`CopiaHugo`), y
+  solo si existe el secreto `RENDER_DEPLOY_HOOK_URL`. Nunca en PRs.
+- **Sin secretos en los workflows:** `google-services.json` está versionado, así que el build Android
+  no necesita secretos. Los tokens (`RENDER_DEPLOY_HOOK_URL`, `FIREBASE_TOKEN` si se usa Hosting) van
+  en *Settings → Secrets*, jamás en el YAML.
+- `concurrency` por rama para cancelar runs viejos y `timeout-minutes` para no colgar la cola.
+
+### 2.8 Ramas, PRs y reparto
+
+Se trabaja desde `CopiaHugo` con ramas `feature/*` cortas y PR a `CopiaHugo`; **nunca** push directo
+a `master`. El tag de cierre se crea **solo con confirmación del usuario**. Reparto (seudónimos de la
+rúbrica §6.4; los nombres reales de GitHub se ponen al abrir los PRs):
+
+| Integrante | Rol principal | Work packages | Ramas | PRs | Revisa |
+|---|---|---|---|---|---|
+| **A** | Backend/infra, CI | WP29 (+ apoyo en WP27) | `ci/workflows`, `ci/backend-deploy` | 2 | PRs de C |
+| **B** | Android | WP30 | `feature/i18n-es-en`, `feature/perfil-idioma` | 2 | PRs de A |
+| **C** | Web, QA, evidencias | WP27, WP28, WP31 | `feature/web-api-auth`, `feature/web-pantallas`, `feature/qa-fase6` | 3 | PRs de B |
+
+Carga estimada: C ≈ 1.5 días (web), B ≈ 1 día (i18n), A ≈ 1 día (CI + deploy). A y C comparten la
+prueba del panel contra Render; B y C comparten la captura bilingüe.
 
 ---
 
-## 8. Evidencias esperadas
+## 3. Work packages
 
-Crear `docs/evidencias/fase-6/` con:
+### F6.0 — Arranque y baseline (30 min, los 3)
 
-```text
-docs/evidencias/fase-6/
-  README.md
-  web-login.png
-  web-bandeja.png
-  web-detalle-foto.png
-  web-metricas.png
-  web-usuarios.png
-  web-network-api.png
-  web-deploy.md
-  ci-android.png
-  ci-backend.png
-  ci-web.png
-  wp32-idioma-es.png
-  wp32-idioma-en.png
+1. `git checkout CopiaHugo && git pull` y confirmar `git log -1` = `507cf` (o el HEAD del día) y
+   `git status` con solo `.idea/misc.xml`.
+2. Repetir el baseline de §0: `grep -r "firebase/firestore" app/web/src`, comprobar que no hay
+   `.github/workflows/`, que no existe `values-en/` y que `openapi.yaml` dice `0.5.0-fase5`.
+3. Crear las ramas de §2.8 y una issue por WP.
+4. Decidir con el usuario **quién tiene acceso** a Google Cloud (rotar la key) y a GitHub Settings
+   (protección de ramas). Sin esos accesos, WP27.4 y WP31 quedan documentados como pendientes.
+5. **No** pedir tokens por el chat ni commitear `.env`. La API key nueva se carga en `app/web/.env`
+   local y en el hosting.
+
+---
+
+### WP27 — Panel: Auth real + cliente API + entorno (1 día) · **C** · revisor **A**
+
+**Objetivo:** que el panel arranque, haga login con Google, obtenga el rol y hable con la API con un
+cliente único. Sin tocar todavía las pantallas.
+
+**Tareas**
+
+1. `app/web/.env.example` con `VITE_API_URL`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`,
+   `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` (sin valores reales) y `.env` en `.gitignore`
+   (ya está cubierto por la regla raíz `.env`, verificar que aplica a `app/web/.env`).
+2. `app/web/src/firebase.js`: `initializeApp` con `import.meta.env` y `getAuth`; **cero** Firestore.
+3. `app/web/src/api/cliente.js` + `auth.js`: `fetch` con Bearer, reintento único en `401`, errores
+   normalizados y timeout con `AbortController` (~20 s, Render free duerme).
+4. Rotar/restringir la API key de §2.2 y dejar el dominio del panel en `CORS_ORIGINS`
+   (`backend/render.yaml` + variable en Render). **Prueba real:** un `fetch` desde el navegador al
+   panel contra Render no debe dar error de CORS.
+5. `App.jsx`: pantalla de login real (botón «Continuar con Google»), estado
+   `cargando/error/autenticado`, y pantalla de «solo gerentes» si el rol no es `gerente`.
+6. Reemplazar el `setLogeado(true)` y borrar cualquier ruta que permita entrar sin token.
+
+**Criterio de aceptación**
+
+- Con la cuenta gerente (`hugoponcegonzalez50@gmail.com`) el panel entra y `GET /auth/me` responde
+  `200` con `rol: "gerente"`.
+- Con un token inválido o caducado, el panel vuelve al login sin pantalla en blanco.
+- `grep -r "firebase/firestore" app/web/src` → **sin resultados**; `grep -r "AIza" app/web/src` →
+  sin resultados.
+- `npm run lint` y `npm run build` verdes.
+
+**Evidencia:** `docs/evidencias/fase-6/wp27-login.md` + `wp27-login.png` (sin tokens ni la key a la
+vista), salida de `grep` y del build.
+
+---
+
+### WP28 — Panel: las cinco pantallas contra la API (1 día) · **C** · revisor **B**
+
+**Objetivo:** paridad funcional con el panel actual (y con Android) leyendo **solo** la API.
+
+**Tareas**
+
+1. `api/minutas.js`: listar (filtros + paginación), obtener, cambiar estatus, resumen.
+2. `api/usuarios.js` y `api/metricas.js`.
+3. Componentes: `Bandeja`, `Historial`, `Todas`, `Detalle`, `Metricas`, `Usuarios`, reutilizando el
+   CSS actual (`Dashboard.css`) para no rehacer el diseño.
+4. Bandeja: aprobar/rechazar con `PATCH /estatus`; refrescar la fila con la `minuta` devuelta.
+5. Detalle: `fotoUrl` con `<img>`, actividades, datos de la minuta y tarjeta «Resumen IA» con
+   Generar/Regenerar (`forzar: false/true`) mostrando `resumenIAAt`.
+6. Usuarios: alta con `nombre/email/rol` (sin contraseña) y baja **lógica** con etiqueta
+   «Desactivar»; mostrar `activo` y `proveedor`.
+7. Métricas: `total`, `porEstatus`, `porCliente`, `porDia` en tarjetas y tablas; estado vacío claro.
+8. Paginación visible (`page`, `totalPages`) y estados de carga/error/vacío en cada vista. Fechas:
+   mostrar `fecha` (`dd/mm/yyyy`) y no re-formatear a ciegas.
+9. Accesibilidad mínima: `alt` en la foto, botones con texto, foco visible.
+
+**Criterio de aceptación**
+
+- Las cinco vistas pintan datos reales de Render con la cuenta gerente.
+- Aprobar una minuta en el panel se refleja en `GET /minutas` y en la app Android (misma API).
+- Un `403`/`409` se muestra como mensaje en español, no como error de consola.
+- `npm run lint` y `npm run build` verdes.
+
+**Evidencia:** `wp28-panel.md`, `wp28-bandeja.png`, `wp28-detalle.png`, `wp28-metricas.png`,
+`wp28-usuarios.png` (datos de demo o reales ya existentes; sin tokens).
+
+---
+
+### WP29 — GitHub Actions: `android-ci`, `backend-ci`, `web-ci` (0.5 día) · **A** · revisor **C**
+
+**Objetivo:** tres checks verdes y reproducibles, con caché y artefactos.
+
+**Tareas**
+
+1. **ktlint (prerrequisito):** añadir el plugin `org.jlleitschuh.gradle.ktlint` en
+   `gradle/libs.versions.toml` + `build.gradle.kts` y ejecutar `ktlintFormat` **una vez** como commit
+   de baseline (`style(android): aplica ktlint`). Después, `ktlintCheck` debe pasar.
+   *Riesgo:* el plugin puede no soportar Gradle 9.3.1; si falla, alternativa documentada: paso de CI
+   que descarga el CLI de ktlint y ejecuta `ktlint "app/src/**/*.kt"`.
+2. `.github/workflows/android.yml`:
+   - `runs-on: ubuntu-latest`, `timeout-minutes: 30`, `concurrency` por rama.
+   - `actions/checkout@v4`, `actions/setup-java@v4` (**JDK 17 temurin**, como pide la rúbrica),
+     `gradle/actions/setup-gradle@v4` (caché), `chmod +x gradlew`.
+   - SDK: el runner trae Android SDK; instalar `platforms;android-36.1` y `build-tools;36.0.0` con
+     `android-actions/setup-android@v3` + `sdkmanager` (verificar el nombre exacto del paquete en el
+     runner; si `android-36.1` no existe, documentar y compilar con `compileSdk 36` solo en CI).
+   - Pasos: `./gradlew ktlintCheck testDebugUnitTest lintDebug assembleDebug --stacktrace`.
+   - `actions/upload-artifact@v4` con `app/build/outputs/apk/debug/app-debug.apk`.
+   - Nombre del job: **`android-ci`** (es el que se exige en la protección de ramas).
+3. `.github/workflows/backend.yml`:
+   - `actions/setup-node@v4` con Node **22** y `cache: npm`, `cache-dependency-path:
+     backend/package-lock.json`, `working-directory: backend`.
+   - `npm ci` → `npm run typecheck` → `npm run typecheck:scripts` → `npm run build` → `npm test`.
+   - Deploy: paso condicional `if: github.ref == 'refs/heads/CopiaHugo' && github.event_name ==
+     'push'` que hace `curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"` con el secreto. Si el secreto no
+     existe, el paso se salta (no rompe el check).
+   - Nombre del job: **`backend-ci`**.
+4. `.github/workflows/web.yml`:
+   - Node 22, `cache: npm`, `cache-dependency-path: app/web/package-lock.json`,
+     `working-directory: app/web`.
+   - `npm ci` → `npm run lint` → `npm run build`; artefacto `app/web/dist`.
+   - Hosting **opcional**: si se decide publicar, añadir bloque `hosting` en `backend/firebase.json`
+     (`"public": "../app/web/dist"`) y un paso con `FirebaseExtended/action-hosting-deploy@v0` usando
+     `FIREBASE_SERVICE_ACCOUNT` o `FIREBASE_TOKEN`. Si no hay cuenta/credenciales, se deja el build
+     como artefacto y se documenta la desviación.
+   - Nombre del job: **`web-ci`**.
+5. Verificar en un PR de prueba que los **3 checks aparecen y pasan**, y guardar la captura.
+
+**Criterio de aceptación**
+
+- Un PR muestra `android-ci`, `backend-ci` y `web-ci` en verde.
+- Un push a `CopiaHugo` en `backend/` dispara el deploy (o se salta limpio si no hay secreto).
+- El APK queda como artefacto descargable.
+- Los workflows no contienen tokens ni claves; solo referencias a `secrets.*`.
+
+**Evidencia:** `wp29-ci.md`, `wp29-pr-checks.png` (3 checks verdes), `wp29-artefacto.png`, YAML
+versionado.
+
+---
+
+### WP30 — Android: español/inglés + selector de idioma (0.75 día) · **B** · revisor **A**
+
+**Objetivo:** cumplir la mitad i18n del extra, sin reiniciar la app.
+
+**Tareas**
+
+1. Añadir `androidx.appcompat:appcompat` y ajustar `Theme.SGOMINUTAS` +
+   `MainActivity : AppCompatActivity()` (verificar que Compose sigue arrancando).
+2. `res/values-en/strings.xml` con las **84** claves traducidas, conservando `%s` y el sentido. No
+   traducir valores de contrato (`Pendiente`, `Autorizado`, `Rechazado`) en los datos; mapearlos en
+   la UI.
+3. `res/xml/locales_config.xml` (`es`, `en`), `android:localeConfig` en el manifest y el servicio
+   `AppLocalesMetadataHolderService` con `autoStoreLocales=true`.
+4. Nuevo paquete `perfil/` con `PerfilScreen`: nombre, correo, rol, y selector **Sistema / Español /
+   English** con `AppCompatDelegate.setApplicationLocales`; mostrar el idioma activo.
+5. Ruta `Route.PERFIL` y entrada desde la barra superior de la lista y de la bandeja (icono de
+   persona), sin romper el logout existente.
+6. Revisar que ningún texto nuevo quede hardcodeado y que los `contentDescription` también se
+   traduzcan.
+7. `lintDebug` debe pasar con `MissingTranslation` en **0**.
+
+**Criterio de aceptación**
+
+- Al elegir «English», toda la app cambia **sin reiniciar**; al volver a «Español», también.
+- Tras `am force-stop` y reabrir, el idioma elegido se mantiene (API 37 y, si se puede, un AVD API
+  24–32 para el guardado de AppCompat).
+- «Sistema» vuelve al idioma del dispositivo.
+- `values-en/strings.xml` tiene exactamente las mismas claves que `values/strings.xml`.
+- `assembleDebug`, `testDebugUnitTest`, `lintDebug` verdes.
+
+**Evidencia:** `wp30-i18n.md`, `wp30-es.png` y `wp30-en.png` (misma pantalla, dos idiomas),
+`wp30-persistencia.txt` (idioma tras `force-stop`), salida de `lintDebug`.
+
+---
+
+### WP31 — Protección de ramas, QA y cierre (0.5 día) · **C** · revisor **B**
+
+**Objetivo:** que los checks sean obligatorios, que todo esté verde y que la fase quede documentada
+con evidencia real.
+
+**Tareas**
+
+1. **Protección de ramas** (Settings → Branches o Rulesets) sobre `CopiaHugo` y `master`:
+   - *Require a pull request before merging* con **1 aprobación**.
+   - *Require status checks to pass*: `android-ci`, `backend-ci`, `web-ci`.
+   - *Require branches to be up to date* y *Do not allow bypassing* (si el plan lo permite).
+   - **Si el plan gratuito o el repo privado no lo permite**, capturar el aviso y documentar la
+     limitación (la rúbrica admite documentarlo; la Fase 0 ya lo preveía).
+2. QA completo de §5 y `git diff --check`.
+3. `docs/evidencias/fase-6/README.md` con el índice y las desviaciones.
+4. Actualizar `AGENTS.md`, `docs/PLAN_CUMPLIMIENTO_RUBRICA.md` (estado de Fase 6 y checklist de §9),
+   `docs/FASE_0_PLAN.md` (F6-01…F6-05), `README.md` (sección del panel web) y
+   `docs/FASE_6_PLAN.md` con lo **verificado**.
+5. Tag `v0.6.0-fase6` **solo** tras confirmación explícita del usuario.
+
+**Criterio de aceptación**
+
+- Captura de la protección con los 3 checks obligatorios (o del bloqueo, si no se puede).
+- Un PR de prueba no se puede fusionar con un check en rojo (o queda documentado).
+- Índice de evidencias completo y enlazado.
+- Cero secretos en el diff.
+
+---
+
+## 4. Orden, dependencias y calendario
+
+```
+F6.0 ──► WP27 ──► WP28 ──► WP31 ──► tag (con confirmación)
+           │        │        ▲
+           └──► WP29 ────────┤
+                    │        │
+           WP30 ────┴────────┘
 ```
 
-Tambien conservar:
-- URL publica del web.
-- URL/ID de runs de GitHub Actions.
-- nota de `CORS_ORIGINS` y dominios autorizados (sin secretos).
+| WP | Autor | Depende de | Bloquea a | Día |
+|---|---|---|---|---|
+| F6.0 | A+B+C | — | todo | 0.5 h |
+| WP27 | C | F6.0, acceso a Google Cloud | WP28, WP29 (web) | 1 |
+| WP28 | C | WP27 | WP31 | 1 |
+| WP29 | A | F6.0 (ktlint baseline) | WP31 | 0.5 |
+| WP30 | B | F6.0 | WP31 | 0.75 |
+| WP31 | C | WP28, WP29, WP30 | tag | 0.5 |
+
+**Calendario sugerido (3 integrantes en paralelo):**
+
+| Día | A | B | C |
+|---|---|---|---|
+| 1 (mañana) | ktlint baseline + `android.yml` | AppCompat + `values-en` | WP27 (auth + cliente API) |
+| 1 (tarde) | `backend.yml` + `web.yml` | `perfil` + selector + lint | WP28 (bandeja + detalle) |
+| 2 (mañana) | PR de prueba y captura de checks | Prueba bilingüe + persistencia | WP28 (métricas + usuarios) |
+| 2 (tarde) | Apoyo a CORS/deploy | Apoyo a lint i18n | WP31 (protección + QA) |
+| 3 | — | — | Cierre, evidencias y tag |
 
 ---
 
-## 9. Checklist de cierre rapido
+## 5. Checkpoint 6 — fin de Fase 6
 
-Antes de dar Fase 6 por terminada:
+- [ ] El panel entra con Google real, exige rol gerente y `GET /auth/me` responde `200`.
+- [ ] No queda ningún import de `firebase/firestore` ni la API key hardcodeada en `app/web/src`.
+- [ ] Las cinco pantallas (bandeja, historial, detalle con foto, métricas, usuarios) leen de la API
+      pública; aprobar/rechazar desde el panel se ve en Android.
+- [ ] El alta de usuarios ya no pide contraseña y la baja es lógica.
+- [ ] `CORS_ORIGINS` incluye el dominio real del panel en Render y en `render.yaml`.
+- [ ] `android-ci`, `backend-ci` y `web-ci` verdes en un PR, con APK como artefacto.
+- [ ] `ktlintCheck` pasa (plugin o CLI; documentado cuál).
+- [ ] La app cambia es↔en **sin reiniciar**, persiste tras `force-stop` y `lintDebug` da 0
+      `MissingTranslation`.
+- [ ] `values-en/strings.xml` tiene las 84 claves y los `%s` intactos.
+- [ ] Protección de ramas con 1 aprobación y los 3 checks (o limitación documentada con captura).
+- [ ] `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `assembleDebugAndroidTest`, backend
+      (`typecheck`, `typecheck:scripts`, `build`, `test`), web (`lint`, `build`) y
+      `git diff --check` en verde.
+- [ ] `docs/evidencias/fase-6/README.md` completo; `AGENTS.md`, rúbrica, `FASE_0_PLAN.md` y este
+      plan actualizados con lo verificado.
+- [ ] Tag `v0.6.0-fase6` creado y publicado **solo con confirmación del usuario**.
+
+---
+
+## 6. Riesgos y mitigaciones
+
+| Riesgo | Nivel | Mitigación |
+|---|---|---|
+| CORS bloquea el panel en producción | **Alto** | añadir el dominio a `CORS_ORIGINS` en Render **y** `render.yaml`; probar desde el navegador antes de cerrar |
+| La API key web queda sin restringir | **Alto** | rotar, restringir por HTTP referrer y dominio autorizado; si no hay acceso a la consola, documentarlo como pendiente |
+| El botón «Eliminar» de usuarios parece borrar y solo desactiva | Medio | renombrar a «Desactivar», mostrar `activo` y explicar la baja lógica en la UI |
+| `ktlint` no soporta Gradle 9.3.1 | Medio | baseline con `ktlintFormat`; si el plugin falla, CLI de ktlint en el workflow |
+| `platforms;android-36.1` no existe en el runner | Medio | instalar con `sdkmanager`; si no está, compilar en CI con `compileSdk 36` y documentar la diferencia |
+| AppCompat rompe el tema o el arranque de Compose | Medio | cambiar tema y actividad en un commit aislado; `assembleDebug` + prueba en `Pixel_10` antes de seguir |
+| El idioma no persiste en API < 33 | Medio | `autoStoreLocales=true` + prueba en un AVD viejo si hay tiempo; si no, documentar que solo se probó API 37 |
+| Render free duerme y el panel parece roto | Medio | timeout + mensaje «despertando servicio» + reintento; calentar antes de la demo |
+| El plan gratuito no permite protección de ramas | Medio | usar Rulesets si están disponibles; si no, captura del bloqueo y nota en evidencias |
+| Un integrante concentra los commits | Alto | reparto de §2.8, 2–3 PRs por integrante y revisión cruzada |
+| Se commitea `.env` o la key en el historial | Alto | `.gitignore` raíz ya cubre `.env*`; `grep` de `AIza`/`eyJ`/`Bearer` en el diff antes de cada commit |
+| El panel duplica lógica de negocio y se desincroniza | Medio | toda decisión (estatus, rol, resumen) la valida la API; el panel solo pinta y envía |
+
+---
+
+## 7. Comandos de verificación (raíz del repo)
+
+Android:
 
 ```powershell
-# Android
 $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
 
-# Backend
+.\gradlew.bat assembleDebug
+.\gradlew.bat assembleDebugAndroidTest
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat lintDebug
+.\gradlew.bat ktlintCheck
+.\gradlew.bat connectedDebugAndroidTest        # requiere emulador
+```
+
+Backend:
+
+```powershell
 cd backend
+npm.cmd ci
 npm.cmd run typecheck
 npm.cmd run typecheck:scripts
 npm.cmd run build
 npm.cmd test
+```
 
-# Web
-cd ..\app\web
+Web:
+
+```powershell
+cd app\web
+npm.cmd ci
 npm.cmd run lint
 npm.cmd run build
 ```
 
-Y validar manualmente:
-- login gerente en web;
-- autorizar una minuta desde web;
-- ver foto y metricas;
-- crear/desactivar usuario de prueba;
-- cambiar idioma en Android a ingles y volver a espanol.
+Comprobaciones de seguridad y de contrato:
+
+```powershell
+# El panel no debe tocar Firestore ni llevar la key hardcodeada
+Get-ChildItem app\web\src -Recurse -File | Select-String -Pattern "firebase/firestore|onSnapshot|collection\(|AIza"
+# No debe haber secretos ni tokens en el diff
+git diff --cached | Select-String -Pattern "AIza|eyJ|Bearer |RENDER_DEPLOY_HOOK_URL=|amqps://"
+# La UI Android no debe tocar Firebase directo
+Get-ChildItem app\src\main -Recurse -Filter *.kt | Select-String "FirebaseFirestore"
+# Mismas claves en los dos idiomas
+(Select-String -Path app\src\main\res\values\strings.xml -Pattern '<string name="([^"]+)"').Matches.Count
+(Select-String -Path app\src\main\res\values-en\strings.xml -Pattern '<string name="([^"]+)"').Matches.Count
+```
+
+---
+
+## 8. Evidencias de la fase (`docs/evidencias/fase-6/`)
+
+| Archivo | Qué demuestra |
+|---|---|
+| `README.md` | Índice de la fase, comandos de reproducción y desviaciones |
+| `wp27-login.md` / `wp27-login.png` | Login real con Google, rol gerente y `GET /auth/me` `200` |
+| `wp27-grep.txt` | Sin `firebase/firestore`, sin `AIza` y build/lint verdes |
+| `wp28-panel.md` | Mapa pantalla → endpoint y estados de error |
+| `wp28-bandeja.png`, `wp28-detalle.png`, `wp28-metricas.png`, `wp28-usuarios.png` | Las cinco vistas contra la API pública |
+| `wp28-aprobar.md` | Aprobar en el panel y verlo en Android vía la API |
+| `wp29-ci.md` | Triggers, JDK, caché, artefactos y decisión ktlint |
+| `wp29-pr-checks.png` | Los 3 checks verdes en un PR |
+| `wp29-artefacto.png` / `wp29-artefacto.txt` | APK descargable del run |
+| `wp30-i18n.md` | Claves, selector y persistencia |
+| `wp30-es.png`, `wp30-en.png` | La misma pantalla en español e inglés |
+| `wp30-persistencia.txt` | Idioma tras `force-stop` |
+| `wp31-ramas.md` / `wp31-ramas.png` | Protección con 1 aprobación y los 3 checks (o bloqueo documentado) |
+| `tests.txt` | Salida de Android, backend y web del cierre |
+| `deploy-verificacion.txt` | Versión de la API, `CORS` con el dominio del panel y `200` desde el navegador |
+
+> Nada de capturas inventadas ni de `logcat` crudo con tokens. Si algo no se puede probar (por
+> ejemplo, la rotación de la key sin acceso a la consola), se marca como pendiente con la razón.
+
+---
+
+## 9. Definición de terminado (DoD de la fase)
+
+1. Checkpoint 6 completo, con evidencia real y fechada; nada inventado.
+2. El panel funciona contra la URL pública con Google real y rol gerente; sin Firestore ni key
+   hardcodeada.
+3. `android-ci`, `backend-ci` y `web-ci` verdes y obligatorios (o limitación documentada).
+4. App en español e inglés con selector y persistencia, sin reiniciar.
+5. `AGENTS.md`, `PLAN_CUMPLIMIENTO_RUBRICA.md`, `FASE_0_PLAN.md`, `README.md` y este plan
+   actualizados con el estado **verificado**.
+6. PRs revisados por otro integrante (autor + revisor reales en GitHub), sin push directo a
+   `master`.
+7. Sin secretos, `.env`, tokens, `logcat` crudo ni `.idea/misc.xml` en los commits.
+8. Tag `v0.6.0-fase6` creado y publicado solo con confirmación del usuario.

@@ -1,0 +1,116 @@
+<resources>
+    <string name="app_name">SGO MINUTAS</string>
+    <string name="app_tagline">Commercial Monitoring System</string>
+
+    <string name="login_title">Sign in</string>
+    <string name="login_subtitle">Sign in with your Google account to continue</string>
+    <string name="login_button">Continue with Google</string>
+    <string name="login_hint">Your session is used to record and query minutas in the SAGO API.</string>
+    <string name="login_error_cancelled">Sign-in cancelled</string>
+    <string name="login_error_config">The Google web client is not configured in the app</string>
+    <string name="login_error_generic">Could not sign in. Please try again.</string>
+
+    <string name="error_network">No connection to the server</string>
+    <string name="error_unknown">An unexpected error occurred</string>
+    <string name="error_unauthorized">Your session expired. Please sign in again.</string>
+    <string name="error_forbidden">You do not have permission to perform this action</string>
+    <string name="error_conflict">The record already changed status on the server</string>
+    <string name="error_not_found">The requested record was not found</string>
+    <string name="error_internal">Internal server error</string>
+    <string name="error_payload_too_large">The file is too large</string>
+
+    <string name="idioma_selector">Language:</string>
+    <string name="logout">Sign out</string>
+    <string name="sesion_restaurando">Restoring session…</string>
+
+    <!-- Minutas: list -->
+    <string name="minuta_lista_titulo">My minutas</string>
+    <string name="minuta_lista_rol">Role</string>
+    <string name="rol_gerente">Manager</string>
+    <string name="rol_operador">Operator</string>
+    <string name="rol_desconocido">Unknown</string>
+    <string name="error_al_cargar_minutas">Could not load minutas (%s)</string>
+    <string name="error_al_cambiar_estatus">Could not change the status (%s)</string>
+    <string name="minuta_lista_vacia">No minutas registered.</string>
+    <string name="minuta_sin_cliente">No client</string>
+    <string name="minuta_estatus">Status</string>
+    <string name="minuta_fecha">Date</string>
+    <string name="minuta_nueva">New minuta</string>
+
+    <!-- Minutas: form -->
+    <string name="minuta_formulario_titulo">New minuta</string>
+    <string name="minuta_campo_cliente">Client</string>
+    <string name="minuta_campo_vendedor">Salesperson</string>
+    <string name="minuta_campo_fecha">Date (yyyy-mm-dd or dd/mm/yyyy)</string>
+    <string name="minuta_campo_hora">Time (HH:mm)</string>
+    <string name="minuta_campo_detalles">Details</string>
+    <string name="minuta_campo_actividades">Activities</string>
+    <string name="minuta_actividad_talachear">Tire repair</string>
+    <string name="minuta_actividad_semaforear">Traffic light check</string>
+    <string name="minuta_actividad_recolectar_desecho">Scrap collection</string>
+    <string name="minuta_actividad_recolectar_renovado">Retread collection</string>
+    <string name="error_al_crear_minuta">Could not create the minuta (%s)</string>
+    <string name="minuta_boton_crear">Create minuta</string>
+    <string name="minuta_boton_volver">Back</string>
+
+    <!-- Minutas: detail -->
+    <string name="minuta_detalle_titulo">Minuta detail %s</string>
+
+    <!-- AI summary (WP23) -->
+    <string name="minuta_resumen_ia">AI summary</string>
+    <string name="minuta_resumen_vacio">No summary generated yet</string>
+    <string name="minuta_resumen_generar">Generate summary</string>
+    <string name="minuta_resumen_regenerar">Regenerate summary</string>
+    <string name="minuta_resumen_generando">Generating summary with AI…</string>
+    <string name="minuta_resumen_generado">Generated: %s</string>
+    <string name="error_al_generar_resumen">Could not generate the summary (%s)</string>
+    <string name="error_resumen_local">The minuta is not synced yet; sync it to generate the summary</string>
+    <string name="error_ai_unavailable">AI is not available right now; try again later</string>
+
+    <!-- Clients -->
+    <string name="cliente_seleccionar">Select client</string>
+    <string name="cliente_label">Client</string>
+    <string name="error_al_cargar_clientes">Could not load clients (%s)</string>
+
+    <!-- Status -->
+    <string name="minuta_autorizar">Approve</string>
+    <string name="minuta_rechazar">Reject</string>
+    <string name="minuta_cambio_estatus_exitoso">Status updated</string>
+    <string name="minuta_sin_permiso_estatus">You do not have permission to change the status</string>
+
+    <!-- Manager inbox -->
+    <string name="minuta_bandeja_gerente_titulo">Approval inbox</string>
+    <string name="minuta_bandeja_vacia">No pending minutas</string>
+    <string name="minuta_no_encontrada">Minuta not found</string>
+
+    <!-- GPS location -->
+    <string name="minuta_ubicacion">GPS location</string>
+    <string name="minuta_ubicacion_capturar">Capture location</string>
+    <string name="minuta_ubicacion_actualizar">Update location</string>
+    <string name="minuta_ubicacion_capturando">Getting location…</string>
+    <string name="minuta_ubicacion_quitar">Remove location</string>
+    <string name="minuta_ubicacion_sin">No location recorded</string>
+    <string name="minuta_ubicacion_error">Could not get the location. Check the GPS permission and try again.</string>
+    <string name="minuta_ubicacion_abrir_mapa">Open in maps</string>
+
+    <!-- Minuta photo -->
+    <string name="minuta_subir_foto">Upload photo</string>
+    <string name="minuta_capturar_foto">Take photo</string>
+    <string name="minuta_elegir_galeria">Choose from gallery</string>
+    <string name="minuta_foto">Minuta photo</string>
+    <string name="minuta_foto_vacia">No photo yet</string>
+    <string name="minuta_foto_opcional">Optional: attach an evidence photo</string>
+    <string name="minuta_foto_subiendo">Saving and uploading the photo…</string>
+    <string name="minuta_foto_pendiente">Photo saved on the device, pending upload</string>
+    <string name="minuta_reintentar_foto">Retry upload</string>
+    <string name="minuta_sin_sincronizar">Not synced</string>
+    <string name="minuta_error_sync">Sync error: %s</string>
+    <string name="minuta_reintentar">Retry</string>
+    <string name="minuta_refrescar">Refresh</string>
+    <string name="minuta_hay_pendientes">There are minutas not synced yet</string>
+    <string name="minuta_foto_espera_sync">The photo will upload when the minuta syncs</string>
+    <string name="minuta_lista_vacia_sin_red">No connection and no saved minutas</string>
+    <string name="error_minuta_local">The minuta is not synced yet; the photo cannot be uploaded</string>
+    <string name="error_al_subir_foto">Could not upload the photo (%s)</string>
+    <string name="error_al_leer_foto">Could not read the selected image</string>
+</resources>

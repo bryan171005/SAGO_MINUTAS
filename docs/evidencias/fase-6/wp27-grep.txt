@@ -1,0 +1,37 @@
+﻿== Fase 6 - panel sin Firestore ni claves de IA ==
+Fecha: 2026-12-05 19:26:38
+
+== firebase/firestore en app/web/src ==
+C:\Curso Android\SAGO_MINUTAS\app\web\src\firebase.js:5: // la API REST (src/api/*), nunca por Firestore desde el navegador.
+C:\Curso Android\SAGO_MINUTAS\app\web\src\components\ReporteMinutasModal.jsx:122: * El backend llama a Gemini, lo cachea y devuelve `resumenIA`; el navegador
+C:\Curso Android\SAGO_MINUTAS\app\web\src\api\auth.js:7: * POST /auth/google. La API decide el rol con Firestore/ADMIN_EMAILS.
+C:\Curso Android\SAGO_MINUTAS\app\web\src\api\minutas.js:48: * IA del lado servidor: la API llama a Gemini y persiste `resumenIA`.
+C:\Curso Android\SAGO_MINUTAS\app\web\src\api\minutas.js:49: * El navegador nunca ve una clave de Gemini.
+
+== Claves AIza hardcodeadas en src (no en .env) ==
+(sin claves hardcodeadas)
+
+== npm run lint ==
+
+> sago-dashboard@0.0.0 lint
+> oxlint
+
+== npm run build ==
+
+> sago-dashboard@0.0.0 build
+> vite build
+
+[36mvite v8.1.0 [32mbuilding client environment for production...[36m[39m
+[2K
+transforming...Γ£ô 238 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                        0.47 kB Γöé gzip:   0.31 kB
+dist/assets/logosago-Bt-0YSU8.png     19.49 kB
+dist/assets/index-Dec6H-Pb.css         4.39 kB Γöé gzip:   1.44 kB
+dist/assets/purify.es-BAjxTYHx.js     30.53 kB Γöé gzip:  12.16 kB
+dist/assets/index.es-D3B-aHUT.js     151.52 kB Γöé gzip:  48.91 kB
+dist/assets/html2canvas-Dh0V4LbS.js  199.56 kB Γöé gzip:  46.78 kB
+dist/assets/index-ChjKTWPe.js        777.31 kB Γöé gzip: 244.33 kB
+
+[32mΓ£ô built in 579ms[39m

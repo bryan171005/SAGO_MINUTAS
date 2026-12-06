@@ -2,6 +2,10 @@ import { signInWithPopup, signOut } from "firebase/auth";
 import { auth, googleProvider } from "../firebase";
 import { apiRequest } from "./client";
 
+/**
+ * Login real del panel: popup de Google -> ID token de Firebase ->
+ * POST /auth/google. La API decide el rol con Firestore/ADMIN_EMAILS.
+ */
 export async function loginConGoogle() {
   const credencial = await signInWithPopup(auth, googleProvider);
   const idToken = await credencial.user.getIdToken();

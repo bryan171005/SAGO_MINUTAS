@@ -1,0 +1,17 @@
+﻿== API publica y CORS - Fase 6 ==
+Fecha: 2026-12-05 19:28:38
+
+GET /health -> {"status":"ok","uptime":387.64,"timestamp":"2026-12-06T01:28:38.835Z"}
+GET /openapi.json -> version=0.5.0-fase5 paths=14
+
+== Preflight CORS desde el panel local (localhost:5173) ==
+HTTP/1.1 204 No Content
+access-control-allow-headers: Content-Type,Authorization
+access-control-allow-methods: GET,POST,PATCH,PUT,DELETE,OPTIONS
+access-control-allow-origin: http://localhost:5173
+
+== GET /minutas sin token (debe ser 401) ==
+HTTP 401
+
+== POST /resumen sin token (debe ser 401) ==
+HTTP 401
