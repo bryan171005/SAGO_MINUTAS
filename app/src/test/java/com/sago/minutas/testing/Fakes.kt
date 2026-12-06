@@ -1,6 +1,8 @@
 package com.sago.minutas.testing
 
+import android.app.Activity
 import com.sago.minutas.auth.data.FirebaseAuthDataSource
+import io.mockk.mockk
 import com.sago.minutas.auth.data.GoogleCredential
 import com.sago.minutas.auth.data.GoogleSignInDataSource
 import com.sago.minutas.auth.domain.AuthRepository
@@ -19,6 +21,8 @@ fun testUsuario(): Usuario = Usuario(
     ultimoAcceso = "2026-11-19T02:45:55.896Z",
 )
 
+fun testActividad(): Activity = mockk(relaxed = true)
+
 class FakeGoogleSignInDataSource(
     private val credential: GoogleCredential = GoogleCredential("google-token"),
     private val error: Exception? = null,
@@ -26,7 +30,7 @@ class FakeGoogleSignInDataSource(
     var signInCalls = 0
     var clearCalls = 0
 
-    override suspend fun signIn(): GoogleCredential {
+    override suspend fun signIn(actividad: Activity): GoogleCredential {
         signInCalls++
         error?.let { throw it }
         return credential

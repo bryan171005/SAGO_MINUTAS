@@ -3,6 +3,7 @@ package com.sago.minutas.auth.domain
 import com.sago.minutas.auth.data.GoogleSignInCancelledException
 import com.sago.minutas.core.network.ApiResult
 import com.sago.minutas.testing.FakeAuthRepository
+import com.sago.minutas.testing.testActividad
 import com.sago.minutas.testing.FakeFirebaseAuthDataSource
 import com.sago.minutas.testing.FakeGoogleSignInDataSource
 import kotlinx.coroutines.test.runTest
@@ -18,7 +19,7 @@ class LoginUseCaseTest {
         val repository = FakeAuthRepository()
         val useCase = LoginUseCase(google, firebase, repository)
 
-        val result = useCase()
+        val result = useCase(testActividad())
 
         assertTrue(result is LoginResult.Success)
         assertEquals("google-token", firebase.lastGoogleToken)
@@ -32,7 +33,7 @@ class LoginUseCaseTest {
         val repository = FakeAuthRepository()
         val useCase = LoginUseCase(google, firebase, repository)
 
-        val result = useCase()
+        val result = useCase(testActividad())
 
         assertEquals(LoginResult.Cancelled, result)
         assertEquals(0, firebase.signInCalls)
@@ -50,7 +51,7 @@ class LoginUseCaseTest {
             repository,
         )
 
-        val result = useCase()
+        val result = useCase(testActividad())
 
         assertTrue(result is LoginResult.Error)
         val error = result as LoginResult.Error
@@ -67,7 +68,7 @@ class LoginUseCaseTest {
             repository,
         )
 
-        val result = useCase()
+        val result = useCase(testActividad())
 
         assertEquals(LoginResult.NetworkError, result)
     }

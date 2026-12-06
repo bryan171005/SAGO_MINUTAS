@@ -1,5 +1,6 @@
 package com.sago.minutas.auth.domain
 
+import android.app.Activity
 import com.sago.minutas.auth.data.FirebaseAuthDataSource
 import com.sago.minutas.auth.data.GoogleSignInCancelledException
 import com.sago.minutas.auth.data.GoogleSignInConfigException
@@ -12,9 +13,9 @@ class LoginUseCase @Inject constructor(
     private val firebaseAuthDataSource: FirebaseAuthDataSource,
     private val authRepository: AuthRepository,
 ) {
-    suspend operator fun invoke(): LoginResult {
+    suspend operator fun invoke(actividad: Activity): LoginResult {
         val googleCredential = try {
-            googleSignInDataSource.signIn()
+            googleSignInDataSource.signIn(actividad)
         } catch (_: GoogleSignInCancelledException) {
             return LoginResult.Cancelled
         } catch (error: GoogleSignInConfigException) {

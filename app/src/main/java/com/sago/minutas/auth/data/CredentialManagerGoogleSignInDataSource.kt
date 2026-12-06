@@ -1,5 +1,6 @@
 package com.sago.minutas.auth.data
 
+import android.app.Activity
 import android.content.Context
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
@@ -17,7 +18,7 @@ class CredentialManagerGoogleSignInDataSource @Inject constructor(
 ) : GoogleSignInDataSource {
     private val credentialManager = CredentialManager.create(context)
 
-    override suspend fun signIn(): GoogleCredential {
+    override suspend fun signIn(actividad: Activity): GoogleCredential {
         val serverClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
         if (serverClientId.isBlank()) {
             throw GoogleSignInConfigException()
@@ -33,7 +34,7 @@ class CredentialManagerGoogleSignInDataSource @Inject constructor(
             .build()
 
         val result = try {
-            credentialManager.getCredential(context, request)
+            credentialManager.getCredential(actividad, request)
         } catch (_: GetCredentialCancellationException) {
             throw GoogleSignInCancelledException()
         }

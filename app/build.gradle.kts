@@ -128,6 +128,7 @@ implementation(libs.androidx.exifinterface)
     implementation(libs.google.id)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.androidx.junit)

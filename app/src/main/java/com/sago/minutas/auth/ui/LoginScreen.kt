@@ -1,5 +1,6 @@
 package com.sago.minutas.auth.ui
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -106,9 +107,11 @@ fun LoginScreen(
             )
         }
 
+        val actividad = LocalActivity.current
+
         Button(
-            onClick = viewModel::onGoogleClick,
-            enabled = !state.isLoading,
+            onClick = { actividad?.let(viewModel::onGoogleClick) },
+            enabled = !state.isLoading && actividad != null,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),

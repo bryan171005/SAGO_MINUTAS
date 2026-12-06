@@ -6,6 +6,7 @@ import com.sago.minutas.core.network.ApiResult
 import com.sago.minutas.testing.FakeAuthRepository
 import com.sago.minutas.testing.FakeFirebaseAuthDataSource
 import com.sago.minutas.testing.FakeGoogleSignInDataSource
+import com.sago.minutas.testing.testActividad
 import com.sago.minutas.testing.MainDispatcherRule
 import com.sago.minutas.testing.testUsuario
 import kotlinx.coroutines.test.runTest
@@ -30,7 +31,7 @@ class LoginViewModelTest {
             )
         )
 
-        viewModel.onGoogleClick()
+        viewModel.onGoogleClick(testActividad())
 
         assertNotNull(viewModel.uiState.value.usuario)
         assertNull(viewModel.uiState.value.error)
@@ -49,7 +50,7 @@ class LoginViewModelTest {
             )
         )
 
-        viewModel.onGoogleClick()
+        viewModel.onGoogleClick(testActividad())
 
         assertTrue(viewModel.uiState.value.error != null)
         assertNull(viewModel.uiState.value.usuario)
@@ -65,7 +66,7 @@ class LoginViewModelTest {
             )
         )
 
-        viewModel.onGoogleClick()
+        viewModel.onGoogleClick(testActividad())
 
         assertTrue(viewModel.uiState.value.error != null)
     }

@@ -1,5 +1,6 @@
 package com.sago.minutas.auth.ui
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sago.minutas.R
@@ -20,12 +21,12 @@ class LoginViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
-    fun onGoogleClick() {
+    fun onGoogleClick(actividad: Activity) {
         if (_uiState.value.isLoading) return
         _uiState.value = LoginUiState(isLoading = true)
 
         viewModelScope.launch {
-            _uiState.value = when (val result = loginUseCase()) {
+            _uiState.value = when (val result = loginUseCase(actividad)) {
                 is LoginResult.Success -> LoginUiState(usuario = result.usuario)
                 LoginResult.Cancelled -> LoginUiState(
                     error = UiText.StringResource(R.string.login_error_cancelled),
