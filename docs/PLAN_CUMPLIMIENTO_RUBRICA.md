@@ -384,6 +384,8 @@ git push origin --delete Copia CopiaHugo Hugo copia-main   # revisar antes
 
 ### Fase 6 — Panel web + CI/CD + traducciones (2 días)
 
+**Plan detallado:** `docs/FASE_6_PLAN.md` (WP27-WP31, estado real de partida y evidencias).
+
 **Rama:** `feature/web-ci-cd` · **Responsable:** Integrante C
 
 1. Migrar el dashboard React de Firestore directo a la **API REST** (`fetch`/axios con token). Eliminar `firebase.js` o reducirlo a Auth.
