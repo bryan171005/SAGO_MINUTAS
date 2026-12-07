@@ -31,6 +31,7 @@ export interface MinutasService {
   cambiarEstatus(id: string, estatus: EstatusMinuta): Promise<Minuta>;
   guardarFotoUrl(id: string, fotoUrl: string): Promise<Minuta>;
   resumir(id: string, opciones: { forzar: boolean }): Promise<Minuta>;
+  eliminar(id: string): Promise<Minuta>;
 }
 
 function contiene(valor: string | null, busqueda: string): boolean {
@@ -247,6 +248,14 @@ export function crearMinutasService({
         throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
       }
       return actualizada;
+    },
+
+    async eliminar(id) {
+      const eliminada = await repositorio.eliminar(id);
+      if (!eliminada) {
+        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+      }
+      return eliminada;
     },
   };
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "./Dashboard.css";
 import ReporteMinutasModal from "./components/ReporteMinutasModal";
-import { listarTodasLasMinutas, cambiarEstatusMinuta } from "./api/minutas";
+import { listarTodasLasMinutas, cambiarEstatusMinuta, eliminarMinuta } from "./api/minutas";
 import { crearCliente, desactivarCliente, listarClientes } from "./api/clientes";
 import { crearUsuario, desactivarUsuario, listarUsuarios } from "./api/usuarios";
 
@@ -156,6 +156,24 @@ function Dashboard({ alSalir, usuario }) {
           ? `Minuta de "${minuta.cliente}" autorizada correctamente.`
           : `Minuta de "${minuta.cliente}" rechazada.`,
       );
+    } catch (e) {
+      setError(mensajeDeError(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const eliminarMinutaHandler = async (minuta) => {
+    if (!minuta) return;
+    const nombre = minuta.cliente || "este cliente";
+    if (!window.confirm(`¿Eliminar la minuta de ${nombre}? Esta acción no se puede deshacer.`)) return;
+    setOcupado(true);
+    setError("");
+    try {
+      await eliminarMinuta(minuta.id);
+      setMinutasDatos((prev) => prev.filter((m) => m.id !== minuta.id));
+      setMinutaSeleccionada((prev) => (prev?.id === minuta.id ? null : prev));
+      resolverConAviso(`Minuta de ${nombre} eliminada.`);
     } catch (e) {
       setError(mensajeDeError(e));
     } finally {
@@ -575,11 +593,24 @@ function Dashboard({ alSalir, usuario }) {
                                 <button className="action-btn" style={{ borderColor: "#8B141A", color: "#E21C24", padding: "6px 10px" }} disabled={ocupado} onClick={() => cambiarEstatus(minuta, "Rechazado")}>
                                   Rechazar
                                 </button>
+                                <button className="action-btn" style={{ borderColor: "#555", color: "#bbb", padding: "6px 10px" }} disabled={ocupado} onClick={() => eliminarMinutaHandler(minuta)}>
+                                  Eliminar
+                                </button>
                               </>
                             ) : minuta.estatus === "Autorizado" ? (
-                              <span style={{ color: "#28a745", fontSize: "0.9rem", display: "flex", alignItems: "center" }}>✓ Listo</span>
+                              <>
+                                <span style={{ color: "#28a745", fontSize: "0.9rem", display: "flex", alignItems: "center" }}>? Listo</span>
+                                <button className="action-btn" style={{ borderColor: "#555", color: "#bbb", padding: "6px 10px" }} disabled={ocupado} onClick={() => eliminarMinutaHandler(minuta)}>
+                                  Eliminar
+                                </button>
+                              </>
                             ) : (
-                              <span style={{ color: "#E21C24", fontSize: "0.9rem", display: "flex", alignItems: "center" }}>✕ Rechazada</span>
+                              <>
+                                <span style={{ color: "#E21C24", fontSize: "0.9rem", display: "flex", alignItems: "center" }}>? Rechazada</span>
+                                <button className="action-btn" style={{ borderColor: "#555", color: "#bbb", padding: "6px 10px" }} disabled={ocupado} onClick={() => eliminarMinutaHandler(minuta)}>
+                                  Eliminar
+                                </button>
+                              </>
                             )}
                           </div>
                         </td>

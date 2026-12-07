@@ -55,3 +55,10 @@ export async function generarResumenMinuta(id, { forzar = false } = {}) {
   });
   return data.minuta;
 }
+
+export async function eliminarMinuta(id) {
+  const data = await apiRequest(`/minutas/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  return data.minuta;
+}

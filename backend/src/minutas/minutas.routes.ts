@@ -29,6 +29,7 @@ export function crearMinutasRouter({
   router.patch("/:id/estatus", exigirRol("gerente"), controller.cambiarEstatus);
   router.post("/:id/foto", exigirRol("operador", "gerente"), subir, controller.subirFoto);
   router.post("/:id/resumen", exigirRol("operador", "gerente"), controller.resumir);
+  router.delete("/:id", exigirRol("gerente"), controller.eliminar);
 
   return router;
 }

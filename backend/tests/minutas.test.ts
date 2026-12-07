@@ -153,6 +153,14 @@ function crearRepoFalso(inicial: Minuta[] = []) {
       docs.set(id, actualizada);
       return actualizada;
     },
+    async eliminar(id) {
+      const actual = docs.get(id);
+      if (!actual) {
+        return null;
+      }
+      docs.delete(id);
+      return { ...actual };
+    },
   };
 
   return {

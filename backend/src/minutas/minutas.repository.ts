@@ -117,6 +117,22 @@ export function crearMinutasRepository(): MinutasRepository {
         return normalizarMinuta(documento.id, { ...(documento.data() ?? {}), ...cambios });
       });
     },
+
+    async eliminar(id) {
+      const db = getDb();
+      const referencia = db.collection(COLECCION_MINUTAS).doc(id);
+
+      return db.runTransaction(async (transaccion) => {
+        const documento = await transaccion.get(referencia);
+        if (!documento.exists) {
+          return null;
+        }
+
+        const actual = desdeSnapshot(documento);
+        transaccion.delete(referencia);
+        return actual;
+      });
+    },
   };
 }
 

@@ -120,4 +120,5 @@ export interface MinutasRepository {
   actualizarEstatus(id: string, estatus: EstatusMinuta, ahora: string): Promise<Minuta | null>;
   guardarFotoUrl(id: string, fotoUrl: string, ahora: string): Promise<Minuta | null>;
   guardarResumenIA(id: string, resumen: string, modelo: string, ahora: string): Promise<Minuta | null>;
+  eliminar(id: string): Promise<Minuta | null>;
 }

@@ -77,6 +77,11 @@ export function crearMinutasController({ service, subirFoto }: DependenciasMinut
       const minuta = await service.resumir(idDe(req.params.id), { forzar });
       res.status(200).json({ minuta });
     },
+
+    async eliminar(req: Request, res: Response): Promise<void> {
+      const minuta = await service.eliminar(idDe(req.params.id));
+      res.status(200).json({ minuta });
+    },
   };
 }
 
