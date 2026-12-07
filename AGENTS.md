@@ -230,7 +230,7 @@ On Windows with PowerShell execution policy blocking `npm.ps1`, use `npm.cmd` / 
   `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS`, `EVENTOS_MODO`, `RABBITMQ_URL`, `RABBITMQ_EXCHANGE`,
   `RABBITMQ_QUEUE` and `SAGO_CONSUMER`; `amqplib` is a dependency and `firestore.indexes.json` adds
   the `eventos` composite index. Verified locally on 2026-12-04: `typecheck`, `typecheck:scripts`,
-  `build` and `npm test` (7 files, 145 tests). Render now serves `0.6.0-fase6` (14 paths) and the
+  `build` and `npm test` (7 files, 152 tests). Render now serves `0.6.0-fase6` (14 paths) and the
   live checks pass: `/resumen` → `200` with `gemini-3.5-flash-lite` (39 words, cached in 0.36 s),
   `/eventos` → `200` with `origen: "rabbitmq"`, operator `403`, index `READY` and newman 29/29
   requests / 58/58 assertions. Important: `gemini-2.5-flash` is retired for new keys (`404`); the
@@ -305,6 +305,14 @@ npm run build
 
 Verified on 2026-11-20: `npm run lint` and `npm run build` pass.
 
+- `app/web/Dockerfile` is multi-stage (`node:22-alpine` + `npm ci` → `nginx:alpine`) and receives the
+  `VITE_*` variables as build args, so no local config is baked in. `docker-compose.yml` at the root
+  runs API + panel + RabbitMQ locally:
+  `docker compose --env-file app/web/.env.local up --build` (API `:3000`, panel `:8080`, RabbitMQ
+  `:15672`). Render still deploys only `backend/`; the panel has no public hosting yet.
+- The unused `@google/genai` dependency was removed from `app/web/package.json` on 2026-12-07 (the
+  summary is produced by the backend, the browser never calls Gemini).
+
 ## Current architecture — do not mistake it for the target
 
 Web is still **pre-Fase 2/3** and talks to Firestore directly. Android is migrated to the API:
@@ -324,8 +332,10 @@ from the API in parallel, keeping pending rows untouched.
   (version 3 with `MIGRACION_1_2`/`MIGRACION_2_3`, schemas `1.json`–`3.json` exported to
   `app/schemas/`) and `MinutaMappers`; the database `sago.db` is provided by
   `core/di/DatabaseModule.kt`. Coil 3.4.0 (`coil-compose` + `coil-network-okhttp`, pinned because
-  3.6.x needs compileSdk 37) and `androidx.exifinterface:1.4.2` are wired (WP18); AppCompat is still
-  pending.
+  3.6.x needs compileSdk 37) and `androidx.exifinterface:1.4.2` are wired (WP18); AppCompat 1.7.1
+  drives the es/en language switch (Fase 6). `firebase-firestore` was removed from
+  `app/build.gradle.kts` on 2026-12-07 because nothing in `app/src` uses it (Firebase stays only for
+  Auth through the BOM + `firebase-auth`); a duplicated `material-icons-extended` line went too.
 - WP23 is **complete in code and verified locally**: `resumenIA`/`resumenIAAt` in DTO, domain and
   Room v3, `guardarResumen`, `MinutaApi.generarResumen`, `MinutaRepository.generarResumen` (writes
   the summary after `guardarRespuestaServidor`), `GenerarResumenUseCase`, `MinutaDetailViewModel`

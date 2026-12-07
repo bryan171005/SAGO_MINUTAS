@@ -95,11 +95,9 @@ implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.google.android.gms:play-services-location:21.3.0")
-    implementation("androidx.compose.material:material-icons-extended")
 
     implementation(platform(libs.firebase.bom))
     implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)

@@ -133,6 +133,26 @@ El panel usa Firebase solo para el popup de Google; los datos los pide a la API.
 `VITE_FIREBASE_API_KEY` en `.env.local` (ver `.env.example`). El backend solo acepta el origen
 declarado en `CORS_ORIGINS`.
 
+### Todo junto con Docker
+
+Requisitos: Docker Desktop con Compose v2 o superior.
+
+```powershell
+Copy-Item backend\.env.example backend\.env          # completar secretos
+Copy-Item app\web\.env.example app\web\.env.local    # completar datos de Firebase
+docker compose --env-file app\web\.env.local up --build
+```
+
+- API → <http://localhost:3000> (Swagger en `/docs/`).
+- Panel web → <http://localhost:8080>.
+- RabbitMQ → <http://localhost:15672> (usuario y clave `sago`; se cambian con `RABBITMQ_USER` y
+  `RABBITMQ_PASS`).
+
+El compose levanta los tres servicios, pero el backend sigue leyendo su configuración de
+`backend/.env`. Para usar la cola local, pon `EVENTOS_MODO=rabbitmq` y
+`RABBITMQ_URL=amqp://sago:sago@rabbitmq:5672`. Render no usa `docker-compose.yml`: despliega
+`backend/` con su Dockerfile y `render.yaml`.
+
 ## Roles
 
 | Rol | App Android | Panel web |
@@ -141,7 +161,8 @@ declarado en `CORS_ORIGINS`.
 | `gerente` | Bandeja de autorización | Valida/rechaza, usuarios, clientes, métricas, reporte PDF/CSV |
 
 El rol lo decide la API: un perfil existente en Firestore manda; si no, un correo en `ADMIN_EMAILS`
-entra como `gerente`; el resto, como `operador`.
+entra como `gerente`. Cualquier otro correo recibe `403 USUARIO_NO_REGISTRADO`: no hay
+auto-registro, el gerente debe dar de alta el correo antes (`POST /api/v1/usuarios`).
 
 ## Pruebas
 
@@ -149,7 +170,7 @@ entra como `gerente`; el resto, como `operador`.
 |---|---|---|
 | Android unitarias | `.\gradlew.bat testDebugUnitTest` | 73 pruebas, 0 fallos |
 | Android instrumentadas | `.\gradlew.bat connectedDebugAndroidTest` | 9 clases (Room, sync, UI Compose, GPS) |
-| Backend | `cd backend; npm test` | 145 pruebas, 0 fallos |
+| Backend | `cd backend; npm test` | 152 pruebas, 0 fallos |
 | Panel web | `cd app\web; npm run lint; npm run build` | lint y build en verde |
 
 ## Estado por fases

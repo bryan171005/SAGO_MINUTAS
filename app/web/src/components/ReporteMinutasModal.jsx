@@ -90,14 +90,14 @@ export default function ReporteMinutasModal({ minutas = [], onClose }) {
 
     return [
       `Hallazgos operativos (${total} minutas analizadas):`,
-      `- Distribucion de servicios: ${semaforeos} inspecciones de semaforeo, ${talachas} talachas correctivas, ${renovados} recolecciones de renovado y ${desechos} de desecho.`,
+      `- Distribución de servicios: ${semaforeos} inspecciones de semaforeo, ${talachas} talachas correctivas, ${renovados} recolecciones de renovado y ${desechos} de desecho.`,
       clienteMayorActividad
-        ? `- Mayor concentracion operativa detectada en ${clienteMayorActividad[0]} (${clienteMayorActividad[1]} registros).`
+        ? `- Mayor concentración operativa detectada en ${clienteMayorActividad[0]} (${clienteMayorActividad[1]} registros).`
         : "",
-      "Recomendaciones tecnicas SAGO:",
+      "Recomendaciones técnicas SAGO:",
       "- Incrementar frecuencia de semaforeo preventivo en flotas con alta incidencia de talacha para detectar bajas presiones antes de falla estructural.",
-      "- Auditar carcasas enviadas a desecho vs. renovado para maximizar el indice de renovabilidad de la flota.",
-      "- Validar cierres de minutas pendientes con evidencia fotografica y geolocalizacion para trazabilidad completa.",
+      "- Auditar carcasas enviadas a desecho vs. renovado para maximizar el índice de renovabilidad de la flota.",
+      "- Validar cierres de minutas pendientes con evidencia fotográfica y geolocalización para trazabilidad completa.",
     ]
       .filter(Boolean)
       .join("\n");
@@ -106,13 +106,13 @@ export default function ReporteMinutasModal({ minutas = [], onClose }) {
   const componerDiagnostico = (resumenes, listaMinutas) => {
     const total = listaMinutas.length;
     const lineas = [
-      `Diagnostico ejecutivo generado por el servidor (${resumenes.length} de ${total} minutas con resumen IA):`,
+      `Diagnóstico ejecutivo generado por el servidor (${resumenes.length} de ${total} minutas con resumen IA):`,
       ...resumenes.map(({ minuta, resumen }) => `- ${minuta.cliente} (${minuta.fecha}): ${resumen.replace(/\s+/g, " ").trim()}`),
       "",
-      "Recomendaciones tecnicas SAGO:",
-      "- Priorizar el cierre de minutas pendientes con evidencia fotografica y GPS para completar la trazabilidad.",
+      "Recomendaciones técnicas SAGO:",
+      "- Priorizar el cierre de minutas pendientes con evidencia fotográfica y GPS para completar la trazabilidad.",
       "- Revisar las flotas con mayor volumen de talacha para adelantar mantenimiento preventivo.",
-      "- Comparar recolecciones de renovado contra desecho y ajustar la politica de reutilizacion de llantas.",
+      "- Comparar recolecciones de renovado contra desecho y ajustar la política de reutilización de llantas.",
     ];
     return lineas.join("\n");
   };
@@ -260,7 +260,7 @@ export default function ReporteMinutasModal({ minutas = [], onClose }) {
       doc.setTextColor(27, 54, 93);
       doc.setFontSize(9.5);
       doc.setFont("helvetica", "bold");
-      doc.text("DIAGNOSTICO Y RECOMENDACIONES TECNICAS (IA DEL SERVIDOR)", 18, 46);
+      doc.text("DIAGNÓSTICO Y RECOMENDACIONES TÉCNICAS (IA DEL SERVIDOR)", 18, 46);
 
       doc.setTextColor(30, 41, 59);
       doc.setFontSize(8.3);
@@ -287,7 +287,7 @@ export default function ReporteMinutasModal({ minutas = [], onClose }) {
 
     autoTable(doc, {
       startY: inicioTablaY,
-      head: [["#", "Fecha/Hora", "Cliente", "Asesor", "Estatus", "Ubicacion GPS", "Actividades y Detalles"]],
+      head: [["#", "Fecha/Hora", "Cliente", "Asesor", "Estatus", "Ubicación GPS", "Actividades y Detalles"]],
       body: rows,
       styles: { fontSize: 8, cellPadding: 2.5, overflow: "linebreak" },
       headStyles: { fillColor: [27, 54, 93], textColor: 255, fontStyle: "bold" },
@@ -319,7 +319,7 @@ export default function ReporteMinutasModal({ minutas = [], onClose }) {
           doc.setTextColor(255, 255, 255);
           doc.setFontSize(13);
           doc.setFont("helvetica", "bold");
-          doc.text("ANEXO DE EVIDENCIA FOTOGRAFICA Y GEOLOCALIZACION", 14, 12);
+          doc.text("ANEXO DE EVIDENCIA FOTOGRÁFICA Y GEOLOCALIZACIÓN", 14, 12);
 
           let yPos = 26;
           conImagen.forEach(({ minuta: m, dataUrl }, index) => {
@@ -348,11 +348,11 @@ export default function ReporteMinutasModal({ minutas = [], onClose }) {
             doc.setFontSize(8.5);
             doc.setFont("helvetica", "normal");
             doc.text(`Asesor: ${m.vendedor || "N/A"}  |  Estatus: ${m.estatus || "Pendiente"}`, 62, yPos + 15);
-            doc.text(`Ubicacion: ${(m.ubicacionTexto || "No registrada").slice(0, 75)}`, 62, yPos + 21);
+            doc.text(`Ubicación: ${(m.ubicacionTexto || "No registrada").slice(0, 75)}`, 62, yPos + 21);
 
             if (m.latitud && m.longitud) {
               doc.setTextColor(37, 99, 235);
-              doc.textWithLink("Ver ubicacion exacta en Google Maps", 62, yPos + 27, {
+              doc.textWithLink("Ver ubicación exacta en Google Maps", 62, yPos + 27, {
                 url: `https://www.google.com/maps?q=${m.latitud},${m.longitud}`,
               });
             }
@@ -374,7 +374,7 @@ export default function ReporteMinutasModal({ minutas = [], onClose }) {
   // Exportacion alternativa en CSV (compatible con Excel)
   const generarCSV = () => {
     if (minutasFiltradas.length === 0) return;
-    const headers = ["Fecha", "Hora", "Cliente", "Asesor", "Actividades", "Estatus", "Latitud", "Longitud", "Ubicacion", "Detalles"];
+    const headers = ["Fecha", "Hora", "Cliente", "Asesor", "Actividades", "Estatus", "Latitud", "Longitud", "Ubicación", "Detalles"];
     const lines = minutasFiltradas.map((m) =>
       [
         `"${m.fecha || ""}"`,

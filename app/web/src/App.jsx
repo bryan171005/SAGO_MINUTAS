@@ -9,8 +9,8 @@ import { setTokenProvider, setUnauthorizedHandler } from "./api/client";
 function mensajeLogin(error) {
   const code = error?.code || "";
   if (code === "auth/popup-closed-by-user") return "Se cerró la ventana de Google antes de iniciar sesión.";
-  if (code === "auth/cancelled-popup-request") return "La solicitud de inicio de sesion fue cancelada.";
-  if (code === "auth/popup-blocked") return "El navegador bloqueo la ventana de Google. Permite ventanas emergentes.";
+  if (code === "auth/cancelled-popup-request") return "La solicitud de inicio de sesión fue cancelada.";
+  if (code === "auth/popup-blocked") return "El navegador bloqueó la ventana de Google. Permite ventanas emergentes.";
   if (code === "USUARIO_NO_REGISTRADO") return "Este correo no existe.";
   if (error?.status === 403) return error.message || "No tienes permiso para acceder al panel.";
   if (error?.status === 401) return "No se pudo validar tu sesión con la API.";
