@@ -2,7 +2,9 @@ package com.sago.minutas.minutas.ui.detail
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,11 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,22 +25,37 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.sago.minutas.R
 import com.sago.minutas.core.ui.BadgeSinSincronizar
+import com.sago.minutas.core.ui.SagoBadgeEstatus
+import com.sago.minutas.core.ui.SagoCard
+import com.sago.minutas.core.ui.SagoHeader
+import com.sago.minutas.core.ui.SagoPrimaryButton
+import com.sago.minutas.core.ui.SagoSecondaryButton
+import com.sago.minutas.core.ui.SagoSectionTitle
 import com.sago.minutas.core.ui.mensajeError
 import com.sago.minutas.core.ui.rememberCamaraLauncher
 import com.sago.minutas.core.ui.rememberGaleriaLauncher
+import com.sago.minutas.core.ui.theme.SagoBackground
+import com.sago.minutas.core.ui.theme.SagoDarkRed
+import com.sago.minutas.core.ui.theme.SagoGray
 import com.sago.minutas.core.ui.theme.SagoInk
+import com.sago.minutas.core.ui.theme.SagoLightGray
+import com.sago.minutas.core.ui.theme.SagoRed
 import com.sago.minutas.minutas.domain.OrigenFoto
 import java.io.File
+import java.util.Locale
 
 @Composable
 fun MinutaDetailScreen(
@@ -63,132 +80,122 @@ fun MinutaDetailScreen(
         viewModel.adjuntarFoto(minutaId, OrigenFoto.Galeria(uri))
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(SagoBackground),
     ) {
-        Text(
-            text = stringResource(R.string.minuta_detalle_titulo, minutaId),
-            style = MaterialTheme.typography.headlineMedium,
-            color = SagoInk,
-        )
-
-        state.error?.let { errorKey ->
-            Text(
-                text = stringResource(R.string.error_al_cargar_minutas, mensajeError(errorKey)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            SagoHeader(
+                subtitulo = stringResource(R.string.minuta_detalle_titulo, minutaId),
+                onVolver = onVolver,
+                volverDescripcion = stringResource(R.string.minuta_boton_volver),
             )
-        }
 
-        if (state.isLoading || (state.minuta == null && state.isRefreshing)) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
-        }
+            state.error?.let { errorKey ->
+                Text(
+                    text = stringResource(R.string.error_al_cargar_minutas, mensajeError(errorKey)),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
 
-        state.minuta?.let { minuta ->
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.minuta_campo_cliente),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (state.isLoading || (state.minuta == null && state.isRefreshing)) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    color = SagoRed,
                 )
-                Text(
-                    text = minuta.cliente ?: stringResource(R.string.minuta_sin_cliente),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = SagoInk,
-                )
+            }
 
-                Text(
-                    text = stringResource(R.string.minuta_campo_vendedor),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = minuta.vendedor ?: stringResource(R.string.minuta_sin_cliente),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            state.minuta?.let { minuta ->
+                // ---- Datos generales -------------------------------------------------
+                SagoCard {
+                    SagoSectionTitle(texto = stringResource(R.string.minuta_campo_cliente))
+                    Text(
+                        text = minuta.cliente ?: stringResource(R.string.minuta_sin_cliente),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = SagoInk,
+                    )
 
-                Text(
-                    text = stringResource(R.string.minuta_estatus),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = minuta.estatus,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = SagoInk,
-                )
+                    HorizontalDivider(color = SagoLightGray.copy(alpha = 0.35f))
 
-                if (minuta.pendienteSync) {
-                    BadgeSinSincronizar()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            SagoSectionTitle(texto = stringResource(R.string.minuta_campo_vendedor))
+                            Text(
+                                text = minuta.vendedor ?: stringResource(R.string.minuta_sin_cliente),
+                                fontSize = 14.sp,
+                                color = SagoInk,
+                            )
+                        }
+                        SagoBadgeEstatus(estatus = minuta.estatus)
+                    }
+
+                    Text(
+                        text = "${stringResource(R.string.minuta_fecha)}: " +
+                            "${minuta.fecha} ${minuta.hora}",
+                        fontSize = 13.sp,
+                        color = SagoGray,
+                    )
+
+                    if (minuta.pendienteSync) {
+                        BadgeSinSincronizar()
+                    }
+
+                    minuta.detalles.takeIf { it.isNotEmpty() }?.let { detalles ->
+                        HorizontalDivider(color = SagoLightGray.copy(alpha = 0.35f))
+                        SagoSectionTitle(texto = stringResource(R.string.minuta_campo_detalles))
+                        Text(
+                            text = detalles,
+                            fontSize = 14.sp,
+                            color = SagoInk,
+                        )
+                    }
                 }
 
-                Text(
-                    text = "${stringResource(R.string.minuta_fecha)}: ${minuta.fecha} ${minuta.hora}",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-
-                // GPS capturado en el formulario (WP: ubicacion de la visita).
+                // ---- GPS de la visita ------------------------------------------------
                 minuta.ubicacion?.let { ubicacion ->
                     if (ubicacion.latitud != null && ubicacion.longitud != null) {
-                        Text(
-                            text = stringResource(R.string.minuta_ubicacion),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = ubicacion.texto?.takeIf { it.isNotBlank() }
-                                ?: String.format(
-                                    java.util.Locale.US,
-                                    "%.5f, %.5f",
-                                    ubicacion.latitud,
-                                    ubicacion.longitud,
-                                ),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                val url = "geo:${ubicacion.latitud},${ubicacion.longitud}" +
-                                    "?q=${ubicacion.latitud},${ubicacion.longitud}"
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                runCatching { contexto.startActivity(intent) }
-                            },
-                        ) {
-                            Text(text = stringResource(R.string.minuta_ubicacion_abrir_mapa))
+                        SagoCard {
+                            SagoSectionTitle(texto = stringResource(R.string.minuta_ubicacion))
+                            Text(
+                                text = ubicacion.texto?.takeIf { it.isNotBlank() }
+                                    ?: String.format(
+                                        Locale.US,
+                                        "%.5f, %.5f",
+                                        ubicacion.latitud,
+                                        ubicacion.longitud,
+                                    ),
+                                fontSize = 14.sp,
+                                color = SagoInk,
+                            )
+                            SagoSecondaryButton(
+                                texto = stringResource(R.string.minuta_ubicacion_abrir_mapa),
+                                onClick = {
+                                    val url = "geo:${ubicacion.latitud},${ubicacion.longitud}" +
+                                        "?q=${ubicacion.latitud},${ubicacion.longitud}"
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    runCatching { contexto.startActivity(intent) }
+                                },
+                            )
                         }
                     }
                 }
 
-                minuta.detalles.takeIf { it.isNotEmpty() }?.let { detalles ->
-                    Text(
-                        text = stringResource(R.string.minuta_campo_detalles),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = detalles,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-
-                // Foto de la minuta: primero el archivo local (se ve sin red), luego la URL.
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.minuta_foto),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                // ---- Evidencia fotográfica -------------------------------------------
+                SagoCard {
+                    SagoSectionTitle(texto = stringResource(R.string.minuta_foto))
 
                     val modeloFoto: Any? = minuta.fotoLocal?.let(::File) ?: minuta.fotoUrl
                     if (modeloFoto != null) {
@@ -198,13 +205,14 @@ fun MinutaDetailScreen(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(220.dp),
+                                .height(220.dp)
+                                .clip(RoundedCornerShape(12.dp)),
                         )
                     } else {
                         Text(
                             text = stringResource(R.string.minuta_foto_vacia),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp,
+                            color = SagoGray,
                         )
                     }
 
@@ -212,20 +220,18 @@ fun MinutaDetailScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(
+                        SagoPrimaryButton(
+                            texto = stringResource(R.string.minuta_capturar_foto),
                             onClick = lanzarCamara,
                             enabled = !state.subiendoFoto,
                             modifier = Modifier.weight(1f),
-                        ) {
-                            Text(text = stringResource(R.string.minuta_capturar_foto))
-                        }
-                        OutlinedButton(
+                        )
+                        SagoSecondaryButton(
+                            texto = stringResource(R.string.minuta_elegir_galeria),
                             onClick = lanzarGaleria,
                             enabled = !state.subiendoFoto,
                             modifier = Modifier.weight(1f),
-                        ) {
-                            Text(text = stringResource(R.string.minuta_elegir_galeria))
-                        }
+                        )
                     }
 
                     if (state.subiendoFoto) {
@@ -233,10 +239,15 @@ fun MinutaDetailScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = SagoRed,
+                                strokeWidth = 2.dp,
+                            )
                             Text(
                                 text = stringResource(R.string.minuta_foto_subiendo),
-                                style = MaterialTheme.typography.labelMedium,
+                                fontSize = 12.sp,
+                                color = SagoGray,
                             )
                         }
                     }
@@ -245,20 +256,24 @@ fun MinutaDetailScreen(
                         if (minuta.pendienteSync) {
                             Text(
                                 text = stringResource(R.string.minuta_foto_espera_sync),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                color = SagoGray,
                             )
                         } else {
                             Text(
                                 text = stringResource(R.string.minuta_foto_pendiente),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                color = SagoGray,
                             )
                             TextButton(
                                 onClick = { viewModel.reintentarFoto(minutaId) },
                                 enabled = !state.subiendoFoto,
                             ) {
-                                Text(text = stringResource(R.string.minuta_reintentar_foto))
+                                Text(
+                                    text = stringResource(R.string.minuta_reintentar_foto),
+                                    color = SagoDarkRed,
+                                    fontWeight = FontWeight.Bold,
+                                )
                             }
                         }
                     }
@@ -268,41 +283,35 @@ fun MinutaDetailScreen(
                     errorFoto?.let { errorKey ->
                         Text(
                             text = stringResource(R.string.error_al_subir_foto, mensajeError(errorKey)),
-                            style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
 
-                // WP23: resumen generado por Gemini en el backend y persistido en Room.
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.minuta_resumen_ia),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                // ---- Resumen IA (WP23) -----------------------------------------------
+                SagoCard {
+                    SagoSectionTitle(texto = stringResource(R.string.minuta_resumen_ia))
 
                     val resumen = minuta.resumenIA?.takeIf { it.isNotBlank() }
                     if (resumen != null) {
                         Text(
                             text = resumen,
-                            style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 14.sp,
+                            color = SagoInk,
                         )
                         minuta.resumenIAAt?.takeIf { it.isNotBlank() }?.let { generadoEn ->
                             Text(
                                 text = stringResource(R.string.minuta_resumen_generado, generadoEn),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                                color = SagoGray,
                             )
                         }
                     } else {
                         Text(
                             text = stringResource(R.string.minuta_resumen_vacio),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp,
+                            color = SagoGray,
                         )
                     }
 
@@ -311,29 +320,32 @@ fun MinutaDetailScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp))
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = SagoRed,
+                                strokeWidth = 2.dp,
+                            )
                             Text(
                                 text = stringResource(R.string.minuta_resumen_generando),
-                                style = MaterialTheme.typography.labelMedium,
+                                fontSize = 12.sp,
+                                color = SagoGray,
                             )
                         }
                     }
 
                     val resumenDeshabilitado = state.generandoResumen || minuta.pendienteSync
                     if (resumen == null) {
-                        Button(
+                        SagoPrimaryButton(
+                            texto = stringResource(R.string.minuta_resumen_generar),
                             onClick = { viewModel.generarResumen(minutaId) },
                             enabled = !resumenDeshabilitado,
-                        ) {
-                            Text(text = stringResource(R.string.minuta_resumen_generar))
-                        }
+                        )
                     } else {
-                        OutlinedButton(
+                        SagoSecondaryButton(
+                            texto = stringResource(R.string.minuta_resumen_regenerar),
                             onClick = { viewModel.generarResumen(minutaId, forzar = true) },
                             enabled = !resumenDeshabilitado,
-                        ) {
-                            Text(text = stringResource(R.string.minuta_resumen_regenerar))
-                        }
+                        )
                     }
 
                     state.errorResumen?.let { errorKey ->
@@ -342,28 +354,33 @@ fun MinutaDetailScreen(
                                 R.string.error_al_generar_resumen,
                                 mensajeError(errorKey),
                             ),
-                            style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
                 }
             }
-        }
 
-        if (!state.isLoading && !state.isRefreshing && state.minuta == null && state.error == null) {
-            Text(
-                text = stringResource(R.string.minuta_no_encontrada),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+            if (!state.isLoading && !state.isRefreshing && state.minuta == null && state.error == null) {
+                Text(
+                    text = stringResource(R.string.minuta_no_encontrada),
+                    fontSize = 14.sp,
+                    color = SagoGray,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
 
-        TextButton(
-            onClick = onVolver,
-            modifier = Modifier.align(Alignment.End),
-        ) {
-            Text(text = stringResource(R.string.minuta_boton_volver))
+            TextButton(
+                onClick = onVolver,
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(
+                    text = stringResource(R.string.minuta_boton_volver),
+                    color = SagoGray,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }
