@@ -39,7 +39,7 @@ Authorization: Bearer <Firebase ID token>
 | Método | Ruta | Auth | Rol | Descripción |
 | --- | --- | --- | --- | --- |
 | GET | `/health` | no | — | Estado del proceso (no consulta Firebase) |
-| POST | `/api/v1/auth/google` | no | — | Verifica el token y crea/actualiza `usuarios/{uid}` |
+| POST | `/api/v1/auth/google` | no | - | Verifica el token y vincula el perfil; no crea cuentas nuevas |
 | GET | `/api/v1/auth/me` | Bearer | cualquiera | Perfil del `uid` del token |
 | GET | `/api/v1/minutas` | Bearer | cualquiera | Lista con filtros, orden y paginación |
 | POST | `/api/v1/minutas` | Bearer | operador/gerente | Crea una minuta |
@@ -102,7 +102,14 @@ Respuesta `200`:
 ```
 
 Errores propios: `400` (body inválido), `401` (token inválido/expirado/sin email),
-`403` (usuario inactivo), `413` (body grande), `500`.
+`403 USUARIO_NO_REGISTRADO` (el correo no está dado de alta), `403 FORBIDDEN`
+(usuario inactivo), `413` (body grande), `500`.
+
+**Seguridad (Fase 6):** ya no hay auto-registro. Solo entran los correos que un gerente creó
+con `POST /api/v1/usuarios` (el perfil provisional se vincula al uid real de Google en el
+primer login) y los de `ADMIN_EMAILS`. Cualquier otra cuenta de Google recibe
+`403 USUARIO_NO_REGISTRADO` sin escribir nada. `PERMITIR_AUTO_REGISTRO=true` (solo demos)
+restaura el comportamiento antiguo de crear un `operador` al vuelo.
 
 ### 3.3 GET /api/v1/auth/me
 
@@ -120,6 +127,12 @@ Errores propios: `401` (token ausente/inválido), `403` (inactivo),
 
 ## 4. Minutas
 
+**Autorización por autor (Fase 6):** un `operador` solo lista, consulta, fotografía y resume
+sus propias minutas (se comparan `creadoPor`, `vendedorId` y, para documentos legacy, el
+nombre del vendedor sin acentos ni mayúsculas). Si pide una minuta de otro recibe
+`404 NOT_FOUND` para no revelar que existe. El `gerente` ve y administra todas. Al crear, el
+operador no puede suplantar a otro vendedor: la API usa el nombre y uid de su perfil.
+
 ### 4.1 GET /api/v1/minutas
 
 Parámetros de consulta:
@@ -130,7 +143,7 @@ Parámetros de consulta:
 | `limit` | entero 1..100 | `20` | Tamaño de página |
 | `estatus` | `Pendiente`/`Autorizado`/`Rechazado` | — | Filtro exacto |
 | `cliente` | string | — | Búsqueda case-insensitive |
-| `vendedor` | string | — | Búsqueda case-insensitive |
+| `vendedor` | string | — | Búsqueda case-insensitive. **Ignorado para un operador:** la API siempre lo limita a sus minutas |
 | `fechaDesde` | `yyyy-mm-dd` o `dd/mm/yyyy` | — | Incluyente |
 | `fechaHasta` | `yyyy-mm-dd` o `dd/mm/yyyy` | — | Incluyente |
 | `orderBy` | `fecha`/`hora`/`estatus` | `fecha` | Campo de orden |
@@ -321,6 +334,10 @@ Solo gerente.
 `uid` es opcional. Si se envía, el proveedor es `google`; si se omite, la API genera un uid y el
 proveedor es `legacy`. Respuesta `201`: `{ "usuario": { ... } }`.
 Si el email o el uid ya existen: `409 CONFLICT`.
+
+Este endpoint es el **alta por invitación**: el perfil queda guardado con el email y el rol, y
+en el primer `POST /api/v1/auth/google` con ese correo la API lo vincula al uid real de Google
+(borra el documento provisional). Sin este alta, el login responde `403 USUARIO_NO_REGISTRADO`.
 
 ### 6.3 DELETE /api/v1/usuarios/{uid}
 

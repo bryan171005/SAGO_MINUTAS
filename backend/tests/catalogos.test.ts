@@ -70,7 +70,11 @@ function crearUsuariosAuthFalso(
     async obtenerPorUid(uid) {
       return uid === VERIFICADO.uid ? { ...perfil } : null;
     },
+    async obtenerPorEmail(email) {
+      return email.trim().toLowerCase() === VERIFICADO.email.toLowerCase() ? { ...perfil } : null;
+    },
     async guardar() {},
+    async vincularUid() {},
   };
 }
 

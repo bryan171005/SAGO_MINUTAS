@@ -6,7 +6,17 @@ export const COLECCION_USUARIOS = "usuarios";
 
 export interface UsuariosRepository {
   obtenerPorUid(uid: string): Promise<UsuarioPerfilExistente | null>;
+
+  /** Busca un perfil pre-registrado por un gerente con ese email (aun sin uid de Google). */
+  obtenerPorEmail(email: string): Promise<UsuarioPerfilExistente | null>;
+
   guardar(uid: string, perfil: UsuarioPerfil): Promise<void>;
+
+  /**
+   * Vincula un perfil pre-registrado por email al uid real de Google. Se escribe el perfil
+   * completo bajo el uid real y se borra el documento provisional para no dejar duplicados.
+   */
+  vincularUid(uid: string, uidProvisional: string, perfil: UsuarioPerfil): Promise<void>;
 }
 
 function normalizarPerfil(uid: string, datos: DocumentData): UsuarioPerfilExistente {
@@ -34,11 +44,45 @@ export function crearUsuariosRepository(): UsuariosRepository {
       return normalizarPerfil(uid, snapshot.data() ?? {});
     },
 
+    async obtenerPorEmail(email: string): Promise<UsuarioPerfilExistente | null> {
+      const limpio = email.trim();
+      if (limpio.length === 0) {
+        return null;
+      }
+
+      // Los perfiles creados por la API guardan el email en minusculas, pero los documentos
+      // heredados pueden traerlo con mayusculas: se prueban ambas formas.
+      const candidatos = [...new Set([limpio.toLowerCase(), limpio])];
+      const coleccion = getDb().collection(COLECCION_USUARIOS);
+
+      for (const candidato of candidatos) {
+        const respuesta = await coleccion.where("email", "==", candidato).limit(1).get();
+        const documento = respuesta.docs[0];
+        if (documento) {
+          return normalizarPerfil(documento.id, documento.data() ?? {});
+        }
+      }
+
+      return null;
+    },
+
     async guardar(uid: string, perfil: UsuarioPerfil): Promise<void> {
       await getDb()
         .collection(COLECCION_USUARIOS)
         .doc(uid)
         .set(perfil, { merge: true });
+    },
+
+    async vincularUid(uid: string, uidProvisional: string, perfil: UsuarioPerfil): Promise<void> {
+      const db = getDb();
+      const coleccion = db.collection(COLECCION_USUARIOS);
+
+      await db.runTransaction(async (transaccion) => {
+        transaccion.set(coleccion.doc(uid), perfil);
+        if (uidProvisional !== uid) {
+          transaccion.delete(coleccion.doc(uidProvisional));
+        }
+      });
     },
   };
 }

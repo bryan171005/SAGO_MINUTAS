@@ -26,9 +26,28 @@ function crearRepoFalso(inicial: UsuarioPerfilExistente[] = []) {
       }
       return docs.get(uid) ?? null;
     },
+    async obtenerPorEmail(email) {
+      if (fallarLectura) {
+        throw new Error("firestore caido");
+      }
+      const buscado = email.trim().toLowerCase();
+      for (const documento of docs.values()) {
+        if ((documento.email ?? "").trim().toLowerCase() === buscado) {
+          return { ...documento };
+        }
+      }
+      return null;
+    },
     async guardar(uid, perfil) {
       escrituras += 1;
       docs.set(uid, { ...perfil });
+    },
+    async vincularUid(uid, uidProvisional, perfil) {
+      escrituras += 1;
+      docs.set(uid, { ...perfil });
+      if (uidProvisional !== uid) {
+        docs.delete(uidProvisional);
+      }
     },
   };
 
@@ -56,6 +75,7 @@ interface OpcionesApp {
   documentos?: UsuarioPerfilExistente[];
   adminEmails?: string[];
   fallarVerificacion?: boolean;
+  permitirAutoRegistro?: boolean;
 }
 
 /** App de prueba: mismos middlewares y controladores, pero sin Firebase. */
@@ -65,6 +85,7 @@ function crearAppDePrueba(opciones: OpcionesApp = {}) {
     documentos = [],
     adminEmails = [],
     fallarVerificacion = false,
+    permitirAutoRegistro = false,
   } = opciones;
 
   const falso = crearRepoFalso(documentos);
@@ -74,6 +95,7 @@ function crearAppDePrueba(opciones: OpcionesApp = {}) {
     verificarIdToken: verificar,
     usuarios: falso.repo,
     adminEmails,
+    permitirAutoRegistro,
   });
   const controller = crearAuthController({ service });
   const requiereAuth = crearMiddlewareAuth({ verificarIdToken: verificar });
@@ -127,9 +149,32 @@ describe("POST /api/v1/auth/google", () => {
     expect(res.body.error.message).toBe("Token sin email");
   });
 
-  it("usuario nuevo entra como operador y se guarda con los 8 campos", async () => {
+  it("un email desconocido NO se auto-registra: 403 USUARIO_NO_REGISTRADO sin escribir", async () => {
+    const { app, docs, escrituras } = crearAppDePrueba({
+      token: { uid: "u1", email: "intruso@test.com", name: "Intruso" },
+    });
+    const res = await request(app).post("/api/v1/auth/google").send({ idToken: TOKEN_VALIDO });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("USUARIO_NO_REGISTRADO");
+    expect(escrituras()).toBe(0);
+    expect(docs.size).toBe(0);
+  });
+
+  it("un usuario invitado por el gerente se vincula a su uid de Google al primer login", async () => {
     const { app, docs, escrituras } = crearAppDePrueba({
       token: { uid: "u1", email: "nuevo@test.com", name: "Nuevo" },
+      documentos: [
+        {
+          uid: "provisional-1",
+          nombre: "Nuevo",
+          email: "nuevo@test.com",
+          rol: "operador",
+          activo: true,
+          proveedor: "google",
+          fechaAlta: "2026-01-01T00:00:00.000Z",
+        },
+      ],
     });
     const res = await request(app).post("/api/v1/auth/google").send({ idToken: TOKEN_VALIDO });
 
@@ -143,7 +188,33 @@ describe("POST /api/v1/auth/google", () => {
       proveedor: "google",
     });
     expect(escrituras()).toBe(1);
+    expect(docs.has("u1")).toBe(true);
+    expect(docs.has("provisional-1")).toBe(false);
     expect(Object.keys(docs.get("u1") ?? {})).toHaveLength(8);
+  });
+
+  it("un invitado dado de baja no puede entrar", async () => {
+    const { app, escrituras } = crearAppDePrueba({
+      token: { uid: "u1", email: "nuevo@test.com" },
+      documentos: [{ uid: "provisional-1", email: "nuevo@test.com", activo: false }],
+    });
+    const res = await request(app).post("/api/v1/auth/google").send({ idToken: TOKEN_VALIDO });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.message).toBe("Usuario inactivo");
+    expect(escrituras()).toBe(0);
+  });
+
+  it("con PERMITIR_AUTO_REGISTRO=true el desconocido entra como operador", async () => {
+    const { app, escrituras } = crearAppDePrueba({
+      token: { uid: "u1", email: "nuevo@test.com", name: "Nuevo" },
+      permitirAutoRegistro: true,
+    });
+    const res = await request(app).post("/api/v1/auth/google").send({ idToken: TOKEN_VALIDO });
+
+    expect(res.status).toBe(200);
+    expect(res.body.usuario.rol).toBe("operador");
+    expect(escrituras()).toBe(1);
   });
 
   it("email de ADMIN_EMAILS entra como gerente aunque venga en mayusculas", async () => {

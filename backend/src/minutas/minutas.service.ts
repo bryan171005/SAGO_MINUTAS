@@ -14,6 +14,7 @@ import {
   type MinutasRepository,
   type ResultadoCrearMinuta,
   type ResultadoListaMinutas,
+  type Solicitante,
   type UsuarioCreador,
 } from "./minuta.types";
 
@@ -25,13 +26,53 @@ export interface DependenciasMinutasService {
 }
 
 export interface MinutasService {
-  crear(datos: DatosNuevaMinuta, usuario: UsuarioCreador): Promise<ResultadoCrearMinuta>;
-  listar(filtros: FiltrosMinutas): Promise<ResultadoListaMinutas>;
-  obtener(id: string): Promise<Minuta>;
+  crear(
+    datos: DatosNuevaMinuta,
+    usuario: UsuarioCreador,
+    solicitante: Solicitante,
+  ): Promise<ResultadoCrearMinuta>;
+  listar(filtros: FiltrosMinutas, solicitante: Solicitante): Promise<ResultadoListaMinutas>;
+  obtener(id: string, solicitante: Solicitante): Promise<Minuta>;
   cambiarEstatus(id: string, estatus: EstatusMinuta): Promise<Minuta>;
   guardarFotoUrl(id: string, fotoUrl: string): Promise<Minuta>;
-  resumir(id: string, opciones: { forzar: boolean }): Promise<Minuta>;
+  resumir(id: string, opciones: { forzar: boolean }, solicitante: Solicitante): Promise<Minuta>;
   eliminar(id: string): Promise<Minuta>;
+}
+
+function sinAcentos(valor: string): string {
+  return valor
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Regla de propiedad de una minuta. Un gerente ve todo; un operador solo lo suyo:
+ * - `creadoPor` es la fuente fiable (lo escribe la API desde Fase 2).
+ * - `vendedorId` cubre clientes que lo envian.
+ * - El nombre del vendedor es el respaldo para documentos legacy sin uid.
+ */
+export function esPropietario(minuta: Minuta, solicitante: Solicitante): boolean {
+  if (solicitante.rol === "gerente") {
+    return true;
+  }
+  if (minuta.creadoPor !== null && minuta.creadoPor === solicitante.uid) {
+    return true;
+  }
+  if (minuta.vendedorId !== null && minuta.vendedorId === solicitante.uid) {
+    return true;
+  }
+
+  const nombreMinuta = sinAcentos(minuta.vendedorNombre ?? minuta.vendedor ?? "");
+  const nombrePerfil = sinAcentos(solicitante.nombre);
+  return nombreMinuta.length > 0 && nombreMinuta === nombrePerfil;
+}
+
+/** Recorta la lista a lo que el solicitante puede ver (pura y testeable). */
+export function filtrarPorPropietario(items: Minuta[], solicitante: Solicitante): Minuta[] {
+  return items.filter((minuta) => esPropietario(minuta, solicitante));
 }
 
 function contiene(valor: string | null, busqueda: string): boolean {
@@ -143,9 +184,34 @@ export function crearMinutasService({
   publicador = publicadorEventos,
   ahora = () => new Date().toISOString(),
 }: DependenciasMinutasService): MinutasService {
+  async function obtenerPropia(id: string, solicitante: Solicitante): Promise<Minuta> {
+    const minuta = await repositorio.obtenerPorId(id);
+    // A un operador se le responde 404 (no 403) para no revelar que la minuta existe.
+    if (!minuta || !esPropietario(minuta, solicitante)) {
+      throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
+    }
+    return minuta;
+  }
+
   return {
-    async crear(datos, usuario) {
-      const resultado = await repositorio.crear(datos, usuario, ahora());
+    async crear(datos, usuario, solicitante) {
+      // El operador no puede firmar una minuta a nombre de otro: el vendedor sale de su perfil.
+      const ajustados: DatosNuevaMinuta =
+        solicitante.rol === "operador"
+          ? {
+              ...datos,
+              vendedor: solicitante.nombre.trim() || datos.vendedor,
+              vendedorId: solicitante.uid,
+            }
+          : datos;
+
+      const resultado = await repositorio.crear(ajustados, usuario, ahora());
+
+      // Si el idLocal ya existia y es de otro usuario, nunca se devuelve su contenido.
+      if (!resultado.creada && !esPropietario(resultado.minuta, solicitante)) {
+        throw new HttpError(409, "CONFLICT", "idLocal ya esta en uso");
+      }
+
       // Solo una creacion real emite evento; un reintento idempotente no duplica.
       if (resultado.creada) {
         await publicador.publicar(
@@ -157,17 +223,21 @@ export function crearMinutasService({
       return resultado;
     },
 
-    async listar(filtros) {
+    async listar(filtros, solicitante) {
       const todas = await repositorio.listar();
-      return paginarMinutas(ordenarMinutas(filtrarMinutas(todas, filtros), filtros), filtros);
+      const visibles = filtrarPorPropietario(todas, solicitante);
+      // Para un operador el vendedor ya no es un filtro: la propiedad manda. Asi un cliente
+      // viejo que mande su nombre (o intente pedir el de otro) no puede alterar el resultado.
+      const aplicables: FiltrosMinutas =
+        solicitante.rol === "operador" ? { ...filtros, vendedor: undefined } : filtros;
+      return paginarMinutas(
+        ordenarMinutas(filtrarMinutas(visibles, aplicables), aplicables),
+        aplicables,
+      );
     },
 
-    async obtener(id) {
-      const minuta = await repositorio.obtenerPorId(id);
-      if (!minuta) {
-        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
-      }
-      return minuta;
+    async obtener(id, solicitante) {
+      return obtenerPropia(id, solicitante);
     },
 
     async cambiarEstatus(id, estatus) {
@@ -215,11 +285,8 @@ export function crearMinutasService({
       return actualizada;
     },
 
-    async resumir(id, { forzar }) {
-      const minuta = await repositorio.obtenerPorId(id);
-      if (!minuta) {
-        throw new HttpError(404, "NOT_FOUND", "Minuta no encontrada");
-      }
+    async resumir(id, { forzar }, solicitante) {
+      const minuta = await obtenerPropia(id, solicitante);
 
       // Cache: un resumen ya guardado se reutiliza salvo que el cliente pida regenerarlo.
       if (!forzar && minuta.resumenIA && minuta.resumenIA.trim().length > 0) {

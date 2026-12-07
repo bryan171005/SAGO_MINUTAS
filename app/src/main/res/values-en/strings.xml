@@ -8,6 +8,7 @@
     <string name="login_hint">Your session is used to record and query minutas in the SAGO API.</string>
     <string name="login_error_cancelled">Sign-in cancelled</string>
     <string name="login_error_config">The Google web client is not configured in the app</string>
+    <string name="login_error_no_registrado">Your account is not registered. Ask a manager to add this email.</string>
     <string name="login_error_generic">Could not sign in. Please try again.</string>
 
     <string name="error_network">No connection to the server</string>

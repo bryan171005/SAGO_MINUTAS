@@ -8,6 +8,7 @@
     <string name="login_hint">Tu sesión se usa para registrar y consultar minutas en la API SAGO.</string>
     <string name="login_error_cancelled">Inicio de sesión cancelado</string>
     <string name="login_error_config">Falta configurar el cliente web de Google en la app</string>
+    <string name="login_error_no_registrado">Tu cuenta no está registrada. Pide a un gerente que te dé de alta con este correo.</string>
     <string name="login_error_generic">No se pudo iniciar sesión. Intenta de nuevo.</string>
 
     <string name="error_network">Sin conexión con el servidor</string>

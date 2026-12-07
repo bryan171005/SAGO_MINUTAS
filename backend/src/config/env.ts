@@ -14,6 +14,12 @@ const esquemaEntorno = z.object({
   FIREBASE_SERVICE_ACCOUNT_BASE64: z.string().default(""),
   FIREBASE_STORAGE_BUCKET: z.string().default(""),
   ADMIN_EMAILS: z.string().default("").transform(listaSeparadaPorComas),
+  // Seguridad: por defecto NADIE se auto-registra. Un gerente debe dar de alta el email
+  // (POST /api/v1/usuarios) o estar en ADMIN_EMAILS. Solo para demos se puede activar.
+  PERMITIR_AUTO_REGISTRO: z
+    .string()
+    .default("false")
+    .transform((valor) => valor.trim().toLowerCase() === "true"),
   CORS_ORIGINS: z
     .string()
     .min(1)
