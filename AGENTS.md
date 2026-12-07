@@ -287,8 +287,9 @@ Instrumented tests under `app/src/androidTest/` ran on `Pixel_10` (API 37):
   (`docs/evidencias/fase-4/room-schema.md`).
 - Note: `connectedDebugAndroidTest` does **not** accept `--tests`; use the runner argument above.
 
-`lintDebug` passes with 0 errors / 36 warnings (the 2 new ones are Coil version notices). There is
-no CI workflow yet; `.github/` only contains PR and issue templates.
+`lintDebug` passes with 0 errors / 36 warnings (the 2 new ones are Coil version notices). CI lives in
+`.github/workflows/` (`android-ci.yml`, `backend-ci.yml`, `web-ci.yml`): it runs on `pull_request`, on
+push to `master`/`CopiaHugo`/`jonycopia` and manually with `workflow_dispatch`.
 
 ## Web dashboard (`app/web`)
 
@@ -478,8 +479,9 @@ from the API in parallel, keeping pending rows untouched.
   explicit user confirmation.
 - `.idea/` is tracked, so `git status` is usually dirty (e.g. `M .idea/misc.xml`). Don't include
   unrelated IDE churn in commits.
-- No branch protection, PR merging or CI workflows yet, although `.github/` now has PR/issue
-  templates. The plan proposes Git Flow (`main`/`develop`/`feature/*`); until it exists, don't push,
+- No branch protection or required checks yet (WP31), and PR merging is manual, although
+  `.github/workflows/` already has the three CI workflows (`android-ci`, `backend-ci`, `web-ci`).
+  The plan proposes Git Flow (`main`/`develop`/`feature/*`); until it exists, don't push,
   rewrite history or create release branches without the user's confirmation. Pushes and the
   `--hard` reset on 2026-11-29 were explicitly confirmed. The plan's merge order is still
   `feature/datos-seguros` → `feature/api-minutas` → `feature/api-catalogos` → `feature/contrato-fase2`,
