@@ -11,6 +11,7 @@ function mensajeLogin(error) {
   if (code === "auth/popup-closed-by-user") return "Se cerro la ventana de Google antes de iniciar sesion.";
   if (code === "auth/cancelled-popup-request") return "La solicitud de inicio de sesion fue cancelada.";
   if (code === "auth/popup-blocked") return "El navegador bloqueo la ventana de Google. Permite ventanas emergentes.";
+  if (code === "USUARIO_NO_REGISTRADO") return "Este correo no existe.";
   if (error?.status === 403) return error.message || "No tienes permiso para acceder al panel.";
   if (error?.status === 401) return "No se pudo validar tu sesion con la API.";
   if (error?.status === 0) return error.message || "No se pudo conectar con la API.";
