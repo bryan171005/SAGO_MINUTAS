@@ -593,26 +593,11 @@ function Dashboard({ alSalir, usuario }) {
                                 <button className="action-btn" style={{ borderColor: "#8B141A", color: "#E21C24", padding: "6px 10px" }} disabled={ocupado} onClick={() => cambiarEstatus(minuta, "Rechazado")}>
                                   Rechazar
                                 </button>
-                                <button className="action-btn" style={{ borderColor: "#555", color: "#bbb", padding: "6px 10px" }} disabled={ocupado} onClick={() => eliminarMinutaHandler(minuta)}>
-                                  Eliminar
-                                </button>
                               </>
-                            ) : minuta.estatus === "Autorizado" ? (
-                              <>
-                                <span style={{ color: "#28a745", fontSize: "0.9rem", display: "flex", alignItems: "center" }}>? Listo</span>
-                                <button className="action-btn" style={{ borderColor: "#555", color: "#bbb", padding: "6px 10px" }} disabled={ocupado} onClick={() => eliminarMinutaHandler(minuta)}>
-                                  Eliminar
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <span style={{ color: "#E21C24", fontSize: "0.9rem", display: "flex", alignItems: "center" }}>? Rechazada</span>
-                                <button className="action-btn" style={{ borderColor: "#555", color: "#bbb", padding: "6px 10px" }} disabled={ocupado} onClick={() => eliminarMinutaHandler(minuta)}>
-                                  Eliminar
-                                </button>
-                              </>
-                            )}
-                          </div>
+                            ) : null}
+                            <button className="action-btn" style={{ borderColor: "#555", color: "#bbb", padding: "6px 10px" }} disabled={ocupado} onClick={() => eliminarMinutaHandler(minuta)}>
+                              Eliminar
+                            </button>                          </div>
                         </td>
                       </tr>
                     ))
