@@ -192,7 +192,8 @@ On Windows with PowerShell execution policy blocking `npm.ps1`, use `npm.cmd` / 
   are generated from it; don't hand-maintain a second copy.
 - Tests: `backend/tests/health.test.ts`, `auth.test.ts`, `datos-seguros.test.ts`,
   `minutas.test.ts`, `catalogos.test.ts`, `gemini.test.ts` and `eventos.test.ts` — 7 files,
-  **138 tests passing** as of 2026-12-04 (104 before Fase 5), using fake repositories, fake
+  **152 tests passing** as of 2026-12-06 (138 before the security hardening), using fake
+  repositories, fake
   generators/queues and pure adapter functions (no live Firebase or broker in unit tests). They pass
   from `backend/` and from the repo root via
   `node backend/node_modules/vitest/vitest.mjs run --root backend`.
@@ -211,7 +212,9 @@ On Windows with PowerShell execution policy blocking `npm.ps1`, use `npm.cmd` / 
   `200`) and `firestore.rules` + indexes were deployed (`cloud.firestore` → ruleset `39374cb3…`;
   anonymous read/write `403`; evidence in `docs/evidencias/fase-2/reglas-desplegadas.txt`). The
   OpenAPI contract passes Redocly lint (valid, 3 warnings).
-- Deployed on Render as service `sago-api`, connected to branch `CopiaHugo`. WP6 was merged into
+- Deployed on Render as service `sago-api`, connected to branch **`jonycopia`** since 2026-12-07
+  (PR #8 merged `integracion/fase6` there). Earlier it deployed `CopiaHugo`, which is no longer
+  the deploy branch. WP6 was merged into
   `CopiaHugo` on 2026-11-24, WP7 on 2026-11-25, WP8 on 2026-11-29 and WP9 on 2026-11-29
   (fast-forward merge of `sagochapu` into `CopiaHugo`, pushed). Verified live on 2026-11-30:
   `/health`, `/docs/` and `/openapi.json` return `200`, version `0.3.0-fase2`, 12 paths; the newman
@@ -227,7 +230,7 @@ On Windows with PowerShell execution policy blocking `npm.ps1`, use `npm.cmd` / 
   `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS`, `EVENTOS_MODO`, `RABBITMQ_URL`, `RABBITMQ_EXCHANGE`,
   `RABBITMQ_QUEUE` and `SAGO_CONSUMER`; `amqplib` is a dependency and `firestore.indexes.json` adds
   the `eventos` composite index. Verified locally on 2026-12-04: `typecheck`, `typecheck:scripts`,
-  `build` and `npm test` (7 files, 138 tests). Render now serves `0.5.0-fase5` (14 paths) and the
+  `build` and `npm test` (7 files, 145 tests). Render now serves `0.6.0-fase6` (14 paths) and the
   live checks pass: `/resumen` → `200` with `gemini-3.5-flash-lite` (39 words, cached in 0.36 s),
   `/eventos` → `200` with `origen: "rabbitmq"`, operator `403`, index `READY` and newman 29/29
   requests / 58/58 assertions. Important: `gemini-2.5-flash` is retired for new keys (`404`); the
@@ -385,7 +388,7 @@ from the API in parallel, keeping pending rows untouched.
 ## API contract and evidence
 
 - `backend/openapi.yaml` → Swagger UI at `/docs/` (302/301 to `/docs/`), spec at `/openapi.json`.
-  Version `0.5.0-fase5`: 14 paths and 20+ schemas covering health, auth, minutas, clientes,
+  Version `0.6.0-fase6`: 14 paths and 20+ schemas covering health, auth, minutas, clientes,
   usuarios, metricas and eventos, with `409 CONFLICT`, `413 PAYLOAD_TOO_LARGE` on every JSON-body
   endpoint and `415 UNSUPPORTED_MEDIA_TYPE`. Response examples use the real formats (`fecha`
   `dd/mm/yyyy`, `fechaISO` `yyyy-mm-dd`, `hora` `HH:mm:ss`); `Minuta.ubicacion` is explicitly nullable
@@ -440,7 +443,8 @@ from the API in parallel, keeping pending rows untouched.
   `docs/evidencias/fase-6/README-equipo-wp27.md`. Their web `api/*` and `App.jsx` were replaced by our
   versions. Their legacy Android Firestore screens (`uisago/screens/loginscreen.kt`,
   `minutascreen.kt`) and `services/LocationHelper.kt` were removed (superseded by the API screens and
-  `core/location`). `CopiaHugo` on the remote is untouched; Render still deploys it.
+  `core/location`). `CopiaHugo` on the remote is untouched and is no longer the deploy branch:
+  Render deploys **`jonycopia`** since 2026-12-07.
 - Recent commits on `CopiaHugo` for this closure: `63be3` (modelo `gemini-3.5-flash-lite` + deploy
   docs), `c464c` (verificación en vivo de Gemini/colas/newman) y `a708b` (resumen IA desde la app,
   base del tag `v0.5.0-fase5`).

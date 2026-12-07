@@ -137,7 +137,11 @@ function crearUsuariosFalsos(rol: RolUsuario | undefined): UsuariosRepository {
     async obtenerPorUid() {
       return perfil;
     },
+    async obtenerPorEmail() {
+      return perfil;
+    },
     async guardar() {},
+    async vincularUid() {},
   };
 }
 

@@ -20,8 +20,8 @@ export function crearClientesRouter({
 
   router.use(autenticar); // Toda la ruta requiere token.
 
-  router.get("/", controller.listar);                          // autenticado
-  router.get("/:id", controller.obtener);                      // autenticado
+  router.get("/", exigirRol("operador", "gerente"), controller.listar);
+  router.get("/:id", exigirRol("operador", "gerente"), controller.obtener);
   router.post("/", exigirRol("gerente"), controller.crear);    // gerente
   router.patch("/:id", exigirRol("gerente"), controller.actualizar);
   router.delete("/:id", exigirRol("gerente"), controller.desactivar);

@@ -220,13 +220,20 @@ function crearPublicadorFalso() {
   return { publicador, eventos };
 }
 
-function crearUsuariosFalsos(rol: RolUsuario | undefined): UsuariosRepository {
-  const perfil = { uid: "u1", email: "user@test.com", rol, activo: true };
+function crearUsuariosFalsos(
+  rol: RolUsuario | undefined,
+  nombre = "Bryan",
+): UsuariosRepository {
+  const perfil = { uid: "u1", email: "user@test.com", nombre, rol, activo: true };
   return {
     async obtenerPorUid() {
       return perfil;
     },
+    async obtenerPorEmail() {
+      return perfil;
+    },
     async guardar() {},
+    async vincularUid() {},
   };
 }
 
@@ -243,6 +250,8 @@ interface OpcionesApp {
   sinRol?: boolean;
   generador?: GeneradorResumen;
   fallaStorageAlEliminar?: boolean;
+  /** Nombre del perfil autenticado; por defecto "Bryan" (el vendedor de `minutaBase`). */
+  nombrePerfil?: string;
 }
 
 function crearApp(opciones: OpcionesApp = {}) {
@@ -259,7 +268,7 @@ function crearApp(opciones: OpcionesApp = {}) {
   const rol = opciones.sinRol ? undefined : (opciones.rol ?? "operador");
   const router = crearMinutasRouter({
     requiereAuth: crearMiddlewareAuth({ verificarIdToken: verificar }),
-    requireRol: crearRequiereRol({ usuarios: crearUsuariosFalsos(rol) }),
+    requireRol: crearRequiereRol({ usuarios: crearUsuariosFalsos(rol, opciones.nombrePerfil) }),
     controller,
     subirFoto: uploadFoto.single("foto"),
   });
@@ -293,6 +302,52 @@ describe("GET /api/v1/minutas", () => {
     expect(res.status).toBe(200);
     expect(res.body.items).toHaveLength(2);
     expect(res.body.meta).toEqual({ page: 1, limit: 20, total: 2, totalPages: 1 });
+  });
+
+  it("un operador solo recibe sus minutas aunque pida otro vendedor por query", async () => {
+    const { app } = crearApp({
+      minutas: [
+        minutaBase("mia", { creadoPor: "u1", vendedor: "Bryan", vendedorNombre: "Bryan" }),
+        minutaBase("ajena", {
+          creadoPor: "u2",
+          vendedor: "Otro",
+          vendedorNombre: "Otro",
+          vendedorId: "u2",
+        }),
+      ],
+    });
+    const res = await request(app).get("/api/v1/minutas?vendedor=Otro").set(BEARER);
+
+    expect(res.status).toBe(200);
+    expect(res.body.items.map((m: Minuta) => m.id)).toEqual(["mia"]);
+    expect(res.body.meta.total).toBe(1);
+  });
+
+  it("un operador no puede ver el detalle de una minuta ajena (404, no 403)", async () => {
+    const { app } = crearApp({
+      minutas: [minutaBase("ajena", { creadoPor: "u2", vendedorNombre: "Otro", vendedor: "Otro" })],
+    });
+    const res = await request(app).get("/api/v1/minutas/ajena").set(BEARER);
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe("NOT_FOUND");
+  });
+
+  it("un gerente ve todas las minutas y cualquier detalle", async () => {
+    const { app } = crearApp({
+      rol: "gerente",
+      minutas: [
+        minutaBase("mia", { creadoPor: "u1" }),
+        minutaBase("ajena", { creadoPor: "u2", vendedor: "Otro", vendedorNombre: "Otro" }),
+      ],
+    });
+    const lista = await request(app).get("/api/v1/minutas").set(BEARER);
+    const detalle = await request(app).get("/api/v1/minutas/ajena").set(BEARER);
+
+    expect(lista.status).toBe(200);
+    expect(lista.body.items.map((m: Minuta) => m.id).sort()).toEqual(["ajena", "mia"]);
+    expect(detalle.status).toBe(200);
+    expect(detalle.body.minuta.id).toBe("ajena");
   });
 
   it("filtra por estatus", async () => {
@@ -400,6 +455,17 @@ describe("POST /api/v1/minutas", () => {
       minutaId: res.body.minuta.id,
       payload: { cliente: "Fersa", vendedor: "Bryan", estatus: "Pendiente" },
     });
+  });
+
+  it("el operador no puede suplantar a otro vendedor: manda el cuerpo pero el servidor usa su perfil", async () => {
+    const { app } = crearApp();
+    const res = await request(app)
+      .post("/api/v1/minutas")
+      .set(BEARER)
+      .send({ ...CUERPO_VALIDO, vendedor: "Otro Vendedor" });
+
+    expect(res.status).toBe(201);
+    expect(res.body.minuta).toMatchObject({ vendedor: "Bryan", vendedorNombre: "Bryan" });
   });
 
   it("con idLocal el id de la minuta es ese idLocal y responde 201", async () => {

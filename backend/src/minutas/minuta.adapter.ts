@@ -126,6 +126,7 @@ export function normalizarMinuta(id: string, datos: Datos): Minuta {
 
   return {
     id,
+    creadoPor: texto(datos.creadoPor) ?? null,
     cliente,
     vendedor,
     clienteId: texto(datos.clienteId) ?? null,

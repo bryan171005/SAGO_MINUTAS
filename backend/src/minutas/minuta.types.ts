@@ -17,6 +17,8 @@ export interface UbicacionMinuta {
 /** Minuta normalizada que devuelve la API: campos nuevos y el nombre legible heredado. */
 export interface Minuta {
   id: string;
+  /** uid de Google del usuario que creo la minuta por la API; null en documentos legacy. */
+  creadoPor: string | null;
   cliente: string | null;
   vendedor: string | null;
   clienteId: string | null;
@@ -91,6 +93,16 @@ export interface ResultadoListaMinutas {
 export interface UsuarioCreador {
   uid: string;
   nombre?: string;
+}
+
+/**
+ * Usuario autenticado con perfil verificado. Se usa para decidir que minutas puede ver o
+ * modificar: un operador solo las suyas; un gerente todas.
+ */
+export interface Solicitante {
+  uid: string;
+  nombre: string;
+  rol: "operador" | "gerente";
 }
 
 export interface ArchivoFoto {

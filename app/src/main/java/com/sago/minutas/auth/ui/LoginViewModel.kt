@@ -43,6 +43,7 @@ class LoginViewModel @Inject constructor(
         "CONFIG_GOOGLE" -> UiText.StringResource(R.string.login_error_config)
         "UNAUTHORIZED" -> UiText.StringResource(R.string.error_unauthorized)
         "FORBIDDEN" -> UiText.StringResource(R.string.error_forbidden)
+        "USUARIO_NO_REGISTRADO" -> UiText.StringResource(R.string.login_error_no_registrado)
         else -> if (message.isBlank()) {
             UiText.StringResource(R.string.login_error_generic)
         } else {

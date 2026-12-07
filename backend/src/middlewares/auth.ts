@@ -53,6 +53,11 @@ export function crearMiddlewareAuth({
       return;
     }
 
+    if (verificado.emailVerificado === false) {
+      next(new HttpError(401, "UNAUTHORIZED", "El email de la cuenta no esta verificado"));
+      return;
+    }
+
     req.usuario = { uid: verificado.uid, email, nombre: verificado.name?.trim() };
     next();
   };
@@ -62,7 +67,12 @@ export function crearMiddlewareAuth({
 export const requiereAuth: RequestHandler = crearMiddlewareAuth({
   async verificarIdToken(idToken: string): Promise<TokenVerificado> {
     const decoded = await getAuth().verifyIdToken(idToken);
-    return { uid: decoded.uid, email: decoded.email, name: decoded.name };
+    return {
+      uid: decoded.uid,
+      email: decoded.email,
+      name: decoded.name,
+      emailVerificado: decoded.email_verified,
+    };
   },
 });
 
@@ -97,7 +107,13 @@ export function crearRequiereRol({ usuarios }: DependenciasRequiereRol) {
       }
 
       if (!perfil) {
-        next(new HttpError(404, "NOT_FOUND", "Usuario no registrado"));
+        next(
+          new HttpError(
+            403,
+            "USUARIO_NO_REGISTRADO",
+            "Tu cuenta no esta registrada. Pide a un gerente que te de de alta con este correo",
+          ),
+        );
         return;
       }
 

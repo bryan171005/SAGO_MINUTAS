@@ -12,7 +12,8 @@ export type CodigoError =
   | "NOT_IMPLEMENTED"
   | "PAYLOAD_TOO_LARGE"
   | "AI_UNAVAILABLE"
-  | "STORAGE_UNAVAILABLE";
+  | "STORAGE_UNAVAILABLE"
+  | "USUARIO_NO_REGISTRADO";
 
 export class HttpError extends Error {
   readonly status: number;

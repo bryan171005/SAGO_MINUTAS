@@ -19,6 +19,10 @@
         sync: false
       - key: ADMIN_EMAILS
         sync: false
+      # Seguridad: sin auto-registro. Los operadores se dan de alta desde el panel o con
+      # POST /api/v1/usuarios. Poner true solo para demos.
+      - key: PERMITIR_AUTO_REGISTRO
+        value: "false"
       # Fase 5 (WP20): IA Gemini. Configurar el valor real solo en Render (no en git).
       - key: GEMINI_API_KEY
         sync: false
