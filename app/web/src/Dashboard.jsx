@@ -200,10 +200,18 @@ function Dashboard({ alSalir, usuario }) {
       setNuevoNombre("");
       setNuevoEmail("");
       setNuevoRol("operador");
-      await cargarDatos({ silencioso: true });
-      resolverConAviso("Usuario registrado con éxito. Ya puede entrar con Google.");
+      try {
+        await cargarDatos({ silencioso: true });
+      } catch {
+        // El usuario ya se creo; el refresco de la tabla no debe romper el alta.
+      }
+      resolverConAviso("Usuario registrado con ?xito. Ya puede entrar con Google.");
     } catch (e) {
-      setError(mensajeDeError(e));
+      if (e?.code === "CONFLICT") {
+        setError("Ya existe un usuario con ese correo.");
+      } else {
+        setError(mensajeDeError(e));
+      }
     } finally {
       setOcupado(false);
     }
