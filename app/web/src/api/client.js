@@ -37,9 +37,9 @@ async function parseBody(response) {
 function messageForStatus(status, payload) {
   const serverMessage = payload?.error?.message || payload?.message;
   if (typeof serverMessage === "string" && serverMessage.trim()) return serverMessage;
-  if (status === 401) return "Tu sesion expiro o no es valida. Inicia sesion de nuevo.";
+  if (status === 401) return "Tu sesión expiró o no es válida. Inicia sesión de nuevo.";
   if (status === 403) return "No tienes permiso para acceder a este recurso.";
-  if (status >= 500) return "El servidor tuvo un problema. Intenta mas tarde.";
+  if (status >= 500) return "El servidor tuvo un problema. Intenta más tarde.";
   return "No se pudo completar la solicitud.";
 }
 
@@ -78,7 +78,7 @@ export async function apiRequest(path, { method = "GET", body, auth = true, head
       code,
       details: payload?.error?.details ?? null,
     });
-    // Solo invalidar la sesion en requests autenticados: un 401 de login debe
+    // Solo invalidar la sesión en requests autenticados: un 401 de login debe
     // mostrar el mensaje real (token invalido, usuario inactivo, etc.).
     if (response.status === 401 && auth && unauthorizedHandler) {
       unauthorizedHandler(err);

@@ -8,14 +8,14 @@ import { setTokenProvider, setUnauthorizedHandler } from "./api/client";
 
 function mensajeLogin(error) {
   const code = error?.code || "";
-  if (code === "auth/popup-closed-by-user") return "Se cerro la ventana de Google antes de iniciar sesion.";
+  if (code === "auth/popup-closed-by-user") return "Se cerró la ventana de Google antes de iniciar sesión.";
   if (code === "auth/cancelled-popup-request") return "La solicitud de inicio de sesion fue cancelada.";
   if (code === "auth/popup-blocked") return "El navegador bloqueo la ventana de Google. Permite ventanas emergentes.";
   if (code === "USUARIO_NO_REGISTRADO") return "Este correo no existe.";
   if (error?.status === 403) return error.message || "No tienes permiso para acceder al panel.";
-  if (error?.status === 401) return "No se pudo validar tu sesion con la API.";
+  if (error?.status === 401) return "No se pudo validar tu sesión con la API.";
   if (error?.status === 0) return error.message || "No se pudo conectar con la API.";
-  return error?.message || "No se pudo iniciar sesion.";
+  return error?.message || "No se pudo iniciar sesión.";
 }
 
 function App() {
@@ -39,7 +39,7 @@ function App() {
         .catch(() => {})
         .finally(() => {
           setUsuario(null);
-          setError("Tu sesion expiro. Inicia sesion de nuevo.");
+          setError("Tu sesión expiró. Inicia sesión de nuevo.");
           setCargando(false);
         });
     });
@@ -112,7 +112,7 @@ function App() {
       <div className="sago-container">
         <div className="sago-card">
           <p className="sago-subtitle" style={{ margin: 0 }}>
-            Cargando sesion...
+            Cargando sesión...
           </p>
         </div>
       </div>

@@ -205,7 +205,7 @@ function Dashboard({ alSalir, usuario }) {
       } catch {
         // El usuario ya se creo; el refresco de la tabla no debe romper el alta.
       }
-      resolverConAviso("Usuario registrado con ?xito. Ya puede entrar con Google.");
+      resolverConAviso("Usuario registrado con éxito. Ya puede entrar con Google.");
     } catch (e) {
       if (e?.code === "CONFLICT") {
         setError("Ya existe un usuario con ese correo.");
