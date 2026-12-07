@@ -1,0 +1,121 @@
+Logout explicito — verificacion en runtime (WP12, Checkpoint 2)
+================================================================
+
+Fecha: 2026-12-01 (hora del dispositivo del emulador)
+Dispositivo: emulador Pixel_10 (API 37), AVD arrancado en frio
+             (-no-snapshot-load -no-snapshot-save)
+App: com.sago.minutas (debug), API https://sago-api.onrender.com/api/v1/
+Cuenta: hugoponcegonzalez50@gmail.com (rol gerente)
+
+Precondicion: sesion iniciada con Google. POST /auth/google -> 200
+(ver login-real-google.txt) y DataStore con la sesion guardada.
+
+
+1. Estado ANTES del logout
+---------------------------
+
+$ adb shell run-as com.sago.minutas ls -l files/datastore
+total 8
+-rw------- 1 u0_a235 u0_a235 1328 2026-12-01 19:52 sago_session.preferences_pb
+
+Accion: el usuario pulsa el boton "Cerrar sesion" (abajo a la derecha
+de la pantalla de minuta, junto a "Guardar y Enviar Minuta").
+
+
+2. Estado DESPUES del logout
+----------------------------
+
+$ adb shell run-as com.sago.minutas ls -l files/datastore
+total 4
+-rw------- 1 u0_a235 u0_a235 0 2026-12-01 19:54 sago_session.preferences_pb
+
+El archivo de sesion queda vacio (0 bytes): DataStoreSessionManager.clear()
+borro las claves. No se emitio ninguna peticion al backend durante el
+logout (logout es local: signOut de Firebase Auth + clearCredentialState
+de Credential Manager + borrado de DataStore).
+
+$ adb shell uiautomator dump /sdcard/ui3.xml
+text="SGO MINUTAS"
+text="Sistema de Monitoreo Comercial"
+text="Iniciar sesion"
+text="Accede con tu cuenta de Google para continuar"
+text="Tu sesion se usa para registrar y consultar minutas en la API SAGO."
+
+La app vuelve a la pantalla de login sin crash:
+
+$ adb logcat -d | grep 'FATAL EXCEPTION'
+(sin resultados)
+
+Captura visual: no se incluye. La captura de pantalla tomada en ese momento
+salio corrupta al redirigir el binario desde PowerShell (quedo codificada en
+UTF-16) y se descarto en lugar de commitear un PNG invalido. El estado de la
+pantalla queda probado por el volcado de uiautomator de arriba, tomado
+mientras la app ya mostraba el login.
+
+
+3. La sesion NO se restaura tras reabrir la app
+-----------------------------------------------
+
+$ adb shell am force-stop com.sago.minutas
+$ adb logcat -c
+$ adb shell am start -n com.sago.minutas/.MainActivity
+Starting: Intent { cmp=com.sago.minutas/.MainActivity }
+(espera 12 s)
+
+$ adb shell dumpsys window | grep mCurrentFocus
+mCurrentFocus=Window{9253057 u0 com.sago.minutas/com.sago.minutas.MainActivity}
+
+$ adb shell uiautomator dump /sdcard/ui4.xml
+text="SGO MINUTAS"
+text="Sistema de Monitoreo Comercial"
+text="Iniciar sesion"
+text="Accede con tu cuenta de Google para continuar"
+text="Continuar con Google"
+
+$ adb shell run-as com.sago.minutas ls -l files/datastore
+total 4
+-rw------- 1 u0_a235 u0_a235 0 2026-12-01 19:54 sago_session.preferences_pb
+
+Peticiones registradas por el interceptor OkHttp al arrancar:
+
+$ adb logcat -d | grep -E '(-->|<--)'
+(sin resultados)
+
+Es decir: al no haber sesion guardada, RestaurarSesionUseCase devuelve
+false en el primer if y NO llama a GET /auth/me. La app se queda en login.
+
+$ adb logcat -d | grep 'FATAL EXCEPTION'
+(sin resultados)
+
+
+4. Estado del almacen de Firebase Auth (informativo)
+----------------------------------------------------
+
+$ adb shell run-as com.sago.minutas ls -l shared_prefs
+-rw-rw---- 1 u0_a235 u0_a235 539 2026-12-01 19:57 FirebaseHeartBeatW0RFRkFVTFRd+MTo2NzI4MDc2OTA5MTc6YW5kcm9pZDpkM2NhMmVmNzdmNGNkMGYzOGMyMzRj.xml
+-rw-rw---- 1 u0_a235 u0_a235  65 2026-12-01 19:54 com.google.firebase.auth.api.Store.W0RFRkFVTFRd+MTo2NzI4MDc2OTA5MTc6YW5kcm9pZDpkM2NhMmVmNzdmNGNkMGYzOGMyMzRj.xml
+
+El store de Firebase Auth queda reducido al esqueleto (65 bytes): el
+usuario de Firebase Auth se cerro con signOut() (LogoutUseCase.kt:13).
+El archivo de latido (heartbeat) lo mantiene el SDK y no contiene
+credenciales de sesion.
+
+
+Conclusion
+----------
+
+Logout explicito verificado de extremo a extremo:
+
+  [ok] La sesion persistida se borra (1328 -> 0 bytes).
+  [ok] La UI vuelve a la pantalla de login.
+  [ok] Al reabrir la app NO se auto-entra: no hay llamada a /auth/me.
+  [ok] Sin crash en ninguno de los dos arranques.
+  [ok] Firebase Auth y Credential Manager quedan limpiados.
+
+No se incluye captura de pantalla: la que se tomo salio corrupta (UTF-16) y
+se descarto. La evidencia visual es el volcado de uiautomator con los textos
+del login.
+
+Nota: no se incluye logcat crudo porque el nivel BODY del interceptor
+(debug) registra el idToken de POST /auth/google. Todos los extractos de
+arriba se filtraron para no incluir Authorization ni tokens.

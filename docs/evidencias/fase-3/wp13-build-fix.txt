@@ -1,0 +1,94 @@
+Verificación del arreglo de WP13 (2026-12-02)
+=============================================
+
+Máquina: Windows, Android Studio JBR 21, Gradle 9.3.1, AGP 9.1.1.
+Rama: CopiaHugo. Commit de código arreglado: f925f.
+Origen del problema: fast-forward de sagochapu a CopiaHugo con tip 014f1
+(commit titulado "docs(fase3): agregar evidencias reales...", que en realidad
+solo añadía código de subida de foto).
+
+1. Estado de partida: 014f1 NO compilaba
+----------------------------------------
+
+$ .\gradlew.bat assembleDebug
+> Task :app:compileDebugKotlin FAILED
+e: .../minutas/ui/detail/MinutaDetailScreen.kt:42:5 Unresolved reference 'LaunchedEffect'.
+e: .../minutas/ui/detail/MinutaDetailScreen.kt:148:34 Unresolved reference 'height'.
+e: .../navigation/SagoNavHost.kt:3:26 Unresolved reference 'LocalActivity'.
+e: .../navigation/SagoNavHost.kt:112:28 Unresolved reference 'LocalActivity'.
+e: .../minutas/ui/detail/MinutaDetailViewModel.kt:65:43 None of the following candidates is
+   applicable: fun create(contentType: MediaType?, ...)
+BUILD FAILED in 1m 6s
+
+$ .\gradlew.bat testDebugUnitTest
+> Task :app:compileDebugKotlin FAILED  (los 28 tests ni siquiera llegaban a ejecutarse)
+
+$ .\gradlew.bat assembleDebugAndroidTest
+> Task :app:compileDebugAndroidTestKotlin FAILED
+e: .../ui/form/MinutaFormScreenTest.kt:175:9 Class 'FakeMinutaRepository' is not abstract and
+   does not implement abstract member
+e: .../ui/form/MinutaFormScreenTest.kt:219:5 'subirFoto' overrides nothing
+
+Causa: el commit 014f1 borró "import androidx.compose.runtime.LaunchedEffect" del detalle
+(dejando la llamada), usó "androidx.activity.LocalActivity" en vez de
+"androidx.activity.compose.LocalActivity", llamó a RequestBody.create(bytes, mediaType)
+con el orden viejo de OkHttp 3, y añadió subirFoto(id, foto) a MinutaRepository sin
+actualizar el fake del test. Además el assert de VALIDATION_ERROR era de coincidencia
+exacta contra un texto que lleva prefijo/sufijo, así que tampoco habría pasado.
+
+2. Arreglos aplicados en f925f
+------------------------------
+
+- MinutaDetailScreen.kt: imports LaunchedEffect y height; el selector de foto usa
+  rememberLauncherForActivityResult (sin pasar el Activity a mano).
+- SagoNavHost.kt: eliminado el uso/import de LocalActivity.
+- MinutaDetailViewModel.kt: bytes.toRequestBody("image/*".toMediaType()); el fallo de
+  subida se guarda en fotoError (no en error) y se muestra con error_al_subir_foto.
+- MinutaFormScreenTest.kt: fake con subirFoto(id, foto: MultipartBody.Part) y assert con
+  substring = true.
+- core/ui/MensajeError.kt: traduce error_network, error_unknown, error_foto, 401 y 403;
+  las claves desconocidas (p. ej. VALIDATION_ERROR) se muestran tal cual.
+- uisago/screens/minutascreen.kt eliminado (era el único Firestore directo de app/src).
+  Su único uso era la pantalla de carga; ahora es navigation/PantallaCargando.kt.
+
+3. Verificación final (re-ejecutada, no incremental en tests)
+-------------------------------------------------------------
+
+$ .\gradlew.bat assembleDebug              -> BUILD SUCCESSFUL in 3s
+$ .\gradlew.bat assembleDebugAndroidTest   -> BUILD SUCCESSFUL in 3s
+$ .\gradlew.bat testDebugUnitTest --rerun-tasks -> BUILD SUCCESSFUL in 41s
+$ .\gradlew.bat lintDebug                  -> BUILD SUCCESSFUL in 37s
+
+Errores de compilación (líneas "e:"): 0.
+
+Tests unitarios ejecutados (leídos de app/build/test-results/testDebugUnitTest):
+  AuthRepositoryImplTest                3
+  LoginUseCaseTest                      4
+  RestaurarSesionUseCaseTest            3
+  LoginViewModelTest                    3
+  AuthInterceptorTest                   2
+  HttpClientFactoryTest                 3
+  SafeApiCallTest                       4
+  DataStoreSessionManagerTest           5
+  ExampleUnitTest                       1
+  -----------------------------------------
+  total                                28   fallos 0   omitidos 0
+
+Lint: 0 errores, 34 warnings (UnusedResources=11, GradleDependency=9,
+NewerVersionAvailable=7, UseTomlInstead=2, IconLocation=1, OldTargetApi=1,
+CredentialManagerMisuse=1, AndroidGradlePluginVersion=1, RedundantLabel=1).
+
+Firestore directo en app/src (grep de FirebaseFirestore): 0 coincidencias.
+
+4. Lo que NO se verificó
+------------------------
+
+- connectedDebugAndroidTest no se ejecutó: no había emulador ni dispositivo conectado
+  (adb devices vacío). El APK de tests instrumentados compila, pero los 9 @Test de
+  app/src/androidTest (incluido MinutaFormScreenTest) no se corrieron en esta sesión.
+- Los 4 puntos del Checkpoint 3 de docs/FASE_3_PLAN.md requieren ejecutar la app contra
+  Render con los roles operador y gerente; no se hicieron y siguen sin marcar.
+- La evidencia de runtime del 401 (docs/evidencias/fase-3/401.txt) sigue siendo de la
+  versión anterior de RestaurarSesionUseCase, que ahora devuelve Usuario? en vez de
+  Boolean. La rama del 401 y sessionManager.clear() se conservan, pero no se repitió
+  la prueba con este código.

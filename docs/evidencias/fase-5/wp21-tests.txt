@@ -1,0 +1,53 @@
+
+ RUN  v5.1.0 C:/Users/jonyg/StudioProjects/SAGO_MINUTAS/backend
+
+ Ôåô tests/minutas.test.ts > GET /api/v1/minutas > sin token responde 401
+ Ôåô tests/minutas.test.ts > GET /api/v1/minutas > con token devuelve items y meta de paginacion
+ Ôåô tests/minutas.test.ts > GET /api/v1/minutas > filtra por estatus
+ Ôåô tests/minutas.test.ts > GET /api/v1/minutas > filtra cliente sin distinguir mayusculas
+ Ôåô tests/minutas.test.ts > GET /api/v1/minutas > filtra por rango de fechas usando fechaISO
+ Ôåô tests/minutas.test.ts > GET /api/v1/minutas > ordena y pagina de forma estable
+ Ôåô tests/minutas.test.ts > GET /api/v1/minutas > query invalida responde 400 VALIDATION_ERROR
+ Ôåô tests/minutas.test.ts > GET /api/v1/minutas > id inexistente responde 404
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > sin token responde 401 y no escribe
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > operador crea minuta en Pendiente con campos compatibles
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > con idLocal el id de la minuta es ese idLocal y responde 201
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > repetir el mismo idLocal no duplica: responde 200 con la minuta existente
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > idLocal invalido responde 400 y no escribe
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > sin idLocal sigue creando con id autogenerado y 201
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > gerente tambien puede crear
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > usuario sin rol responde 403
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > body sin cliente responde 400 y no escribe
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > fecha inexistente responde 400
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas > actividades ausentes se default a false
+ Ôåô tests/minutas.test.ts > PATCH /api/v1/minutas/:id/estatus > operador no puede cambiar el estatus (403)
+ Ôåô tests/minutas.test.ts > PATCH /api/v1/minutas/:id/estatus > gerente autoriza una minuta Pendiente
+ Ôåô tests/minutas.test.ts > PATCH /api/v1/minutas/:id/estatus > minuta ya resuelta responde 409 CONFLICT
+ Ôåô tests/minutas.test.ts > PATCH /api/v1/minutas/:id/estatus > conflicto de transaccion concurrente se traduce a 409
+ Ôåô tests/minutas.test.ts > PATCH /api/v1/minutas/:id/estatus > id inexistente responde 404
+ Ôåô tests/minutas.test.ts > PATCH /api/v1/minutas/:id/estatus > estatus no permitido responde 400
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas/:id/foto > sin token responde 401
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas/:id/foto > sin archivo responde 400
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas/:id/foto > sube la foto y guarda la URL
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas/:id/foto > tipo no raster responde 415
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas/:id/foto > archivo mayor a 5 MB responde 413
+ Ôåô tests/minutas.test.ts > POST /api/v1/minutas/:id/foto > minuta inexistente responde 404 sin subir el archivo a Storage
+ Ôåô tests/minutas.test.ts > adaptadores y helpers puros > normaliza fechas en ambos sentidos y rechaza fechas inexistentes
+ Ôåô tests/minutas.test.ts > adaptadores y helpers puros > serializarMinuta escribe campos viejos y nuevos a la vez
+ Ôåô tests/minutas.test.ts > adaptadores y helpers puros > normalizarMinuta lee documentos legacy sin campos nuevos
+ Ôåô tests/minutas.test.ts > adaptadores y helpers puros > filtrar, ordenar y paginar funcionan sin repositorio
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > sin token responde 401 71ms
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > forzar con un tipo invalido responde 400 10ms
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > genera y persiste el resumen en la primera llamada 13ms
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > usa el resumen cacheado en la segunda llamada sin invocar al generador 19ms
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > con forzar=true regenera el resumen 13ms
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > responde 404 si la minuta no existe 6ms
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > traduce el fallo del generador a 502 sin filtrar la respuesta cruda 11ms
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > responde 502 si el generador devuelve texto vacio 6ms
+ Ô£ô tests/minutas.test.ts > POST /api/v1/minutas/:id/resumen > acepta un resumen previo guardado en Firestore sin llamar al generador 9ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed | 35 skipped (44)
+   Start at  12:07:48
+   Duration  3.09s (import 88%, tests 6%, transform 6%)
+

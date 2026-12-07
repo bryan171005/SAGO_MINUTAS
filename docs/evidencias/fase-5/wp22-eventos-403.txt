@@ -1,0 +1,7 @@
+Negativos con token de operador (bryan171005@gmail.com)
+
+GET /api/v1/eventos?limit=5  -> 403
+GET /api/v1/usuarios         -> 403
+GET /api/v1/auth/me          -> 200 (confirma que el token es valido y el rol es operador)
+
+Las peticiones se hicieron con Invoke-WebRequest/curl y solo se registra el codigo HTTP.

@@ -1,0 +1,20 @@
+Captura textual del arbol de accesibilidad (uiautomator) con la app abierta
+Fecha: 2026-12-01
+Dispositivo: emulador Pixel_10 (emulator-5554, API 37)
+Paquete en foco: com.sago.minutas/com.sago.minutas.MainActivity
+Build: app-debug.apk tras WP11 (logging + timeouts + DataStore inyectado)
+
+Comando:
+  adb shell uiautomator dump /sdcard/ui.xml
+  adb shell cat /sdcard/ui.xml
+
+Textos visibles:
+  "SGO MINUTAS"
+  "Sistema de Monitoreo Comercial"
+  "Iniciar sesión"
+  "Accede con tu cuenta de Google para continuar"
+  "Continuar con Google"
+  "Tu sesión se usa para registrar y consultar minutas en la API SAGO."
+
+Nota: no se inicio sesion; el flujo de Google sigue pendiente de eleccion de cuenta.
+La captura de pantalla equivalente es login-pantalla.png.

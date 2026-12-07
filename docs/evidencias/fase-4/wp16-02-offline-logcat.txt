@@ -1,0 +1,13 @@
+﻿== am instrument ==
+Time: 1.898
+OK (3 tests)
+
+== logcat filtrado (WP16 / peticiones OkHttp) ==
+12-03 05:36:01.515 I/WP16    ( 9555): crear en modo offline: no se llama a POST /api/v1/minutas
+12-03 05:36:01.614 I/WP16    ( 9555): minuta local id=5c171b27-b5a6-4536-bb13-1f8d41cb9291 pendienteSync=true estatus=Pendiente
+12-03 05:36:01.622 I/WP16    ( 9555): refresco con IOException: la lista conserva la fila local
+12-03 05:36:01.680 I/WP16    ( 9555): tras el refresco sin red siguen 1 filas, pendienteSync=true
+
+== peticiones POST encontradas: 0
+== ocurrencias de Authorization: 0
+== ocurrencias de token JWT (eyJ): 0

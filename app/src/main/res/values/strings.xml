@@ -1,3 +1,116 @@
 <resources>
     <string name="app_name">SGO MINUTAS</string>
+    <string name="app_tagline">Sistema de Monitoreo Comercial</string>
+
+    <string name="login_title">Iniciar sesión</string>
+    <string name="login_subtitle">Accede con tu cuenta de Google para continuar</string>
+    <string name="login_button">Continuar con Google</string>
+    <string name="login_hint">Tu sesión se usa para registrar y consultar minutas en la API SAGO.</string>
+    <string name="login_error_cancelled">Inicio de sesión cancelado</string>
+    <string name="login_error_config">Falta configurar el cliente web de Google en la app</string>
+    <string name="login_error_generic">No se pudo iniciar sesión. Intenta de nuevo.</string>
+
+    <string name="error_network">Sin conexión con el servidor</string>
+    <string name="error_unknown">Ocurrió un error inesperado</string>
+    <string name="error_unauthorized">Tu sesión expiró. Inicia sesión de nuevo.</string>
+    <string name="error_forbidden">No tienes permiso para realizar esta acción</string>
+    <string name="error_conflict">El registro ya cambió de estado en el servidor</string>
+    <string name="error_not_found">No se encontró el registro solicitado</string>
+    <string name="error_internal">Error interno del servidor</string>
+    <string name="error_payload_too_large">El archivo es demasiado grande</string>
+
+    <string name="idioma_selector">Idioma:</string>
+    <string name="logout">Cerrar sesión</string>
+    <string name="sesion_restaurando">Restaurando sesión…</string>
+
+    <!-- Minutas: lista -->
+    <string name="minuta_lista_titulo">Mis minutas</string>
+    <string name="minuta_lista_rol">Rol</string>
+    <string name="rol_gerente">Gerente</string>
+    <string name="rol_operador">Operador</string>
+    <string name="rol_desconocido">Desconocido</string>
+    <string name="error_al_cargar_minutas">No se pudieron cargar las minutas (%s)</string>
+    <string name="error_al_cambiar_estatus">No se pudo cambiar el estatus (%s)</string>
+    <string name="minuta_lista_vacia">No hay minutas registradas.</string>
+    <string name="minuta_sin_cliente">Sin cliente</string>
+    <string name="minuta_estatus">Estatus</string>
+    <string name="minuta_fecha">Fecha</string>
+    <string name="minuta_nueva">Nueva minuta</string>
+
+    <!-- Minutas: formulario -->
+    <string name="minuta_formulario_titulo">Nueva minuta</string>
+    <string name="minuta_campo_cliente">Cliente</string>
+    <string name="minuta_campo_vendedor">Vendedor</string>
+    <string name="minuta_campo_fecha">Fecha (yyyy-mm-dd o dd/mm/yyyy)</string>
+    <string name="minuta_campo_hora">Hora (HH:mm)</string>
+    <string name="minuta_campo_detalles">Detalles</string>
+    <string name="minuta_campo_actividades">Actividades</string>
+    <string name="minuta_actividad_talachear">Talachear</string>
+    <string name="minuta_actividad_semaforear">Semaforear</string>
+    <string name="minuta_actividad_recolectar_desecho">Recolección de desecho</string>
+    <string name="minuta_actividad_recolectar_renovado">Recolección de renovado</string>
+    <string name="error_al_crear_minuta">No se pudo crear la minuta (%s)</string>
+    <string name="minuta_boton_crear">Crear minuta</string>
+    <string name="minuta_boton_volver">Volver</string>
+
+    <!-- Minutas: detalle -->
+    <string name="minuta_detalle_titulo">Detalle de minuta %s</string>
+
+    <!-- Resumen IA (WP23) -->
+    <string name="minuta_resumen_ia">Resumen IA</string>
+    <string name="minuta_resumen_vacio">Aún no hay resumen generado</string>
+    <string name="minuta_resumen_generar">Generar resumen</string>
+    <string name="minuta_resumen_regenerar">Regenerar resumen</string>
+    <string name="minuta_resumen_generando">Generando resumen con IA…</string>
+    <string name="minuta_resumen_generado">Generado: %s</string>
+    <string name="error_al_generar_resumen">No se pudo generar el resumen (%s)</string>
+    <string name="error_resumen_local">La minuta aún no se ha sincronizado; sincronízala para generar el resumen</string>
+    <string name="error_ai_unavailable">La IA no está disponible en este momento; inténtalo más tarde</string>
+
+    <!-- Clientes -->
+    <string name="cliente_seleccionar">Seleccionar cliente</string>
+    <string name="cliente_label">Cliente</string>
+    <string name="error_al_cargar_clientes">No se pudieron cargar los clientes (%s)</string>
+
+    <!-- Estatus -->
+    <string name="minuta_autorizar">Autorizar</string>
+    <string name="minuta_rechazar">Rechazar</string>
+    <string name="minuta_cambio_estatus_exitoso">Estatus actualizado</string>
+    <string name="minuta_sin_permiso_estatus">No tienes permiso para cambiar el estatus</string>
+
+    <!-- Bandeja gerente -->
+    <string name="minuta_bandeja_gerente_titulo">Bandeja de autorización</string>
+    <string name="minuta_bandeja_vacia">No hay minutas pendientes</string>
+    <string name="minuta_no_encontrada">Minuta no encontrada</string>
+
+    <!-- Ubicacion GPS -->
+    <string name="minuta_ubicacion">Ubicación GPS</string>
+    <string name="minuta_ubicacion_capturar">Capturar ubicación</string>
+    <string name="minuta_ubicacion_actualizar">Actualizar ubicación</string>
+    <string name="minuta_ubicacion_capturando">Obteniendo ubicación…</string>
+    <string name="minuta_ubicacion_quitar">Quitar ubicación</string>
+    <string name="minuta_ubicacion_sin">Sin ubicación registrada</string>
+    <string name="minuta_ubicacion_error">No se pudo obtener la ubicación. Revisa el permiso de GPS e inténtalo de nuevo.</string>
+    <string name="minuta_ubicacion_abrir_mapa">Abrir en mapas</string>
+
+    <!-- Foto de minuta -->
+    <string name="minuta_subir_foto">Subir foto</string>
+    <string name="minuta_capturar_foto">Capturar foto</string>
+    <string name="minuta_elegir_galeria">Elegir de galería</string>
+    <string name="minuta_foto">Foto de la minuta</string>
+    <string name="minuta_foto_vacia">Aún no hay foto</string>
+    <string name="minuta_foto_opcional">Opcional: adjunta una foto de evidencia</string>
+    <string name="minuta_foto_subiendo">Guardando y subiendo la foto…</string>
+    <string name="minuta_foto_pendiente">Foto guardada en el dispositivo, pendiente de subir</string>
+    <string name="minuta_reintentar_foto">Reintentar subida</string>
+    <string name="minuta_sin_sincronizar">Sin sincronizar</string>
+    <string name="minuta_error_sync">Error al sincronizar: %s</string>
+    <string name="minuta_reintentar">Reintentar</string>
+    <string name="minuta_refrescar">Refrescar</string>
+    <string name="minuta_hay_pendientes">Hay minutas sin sincronizar</string>
+    <string name="minuta_foto_espera_sync">La foto se subirá cuando la minuta se sincronice</string>
+    <string name="minuta_lista_vacia_sin_red">Sin conexión y sin minutas guardadas</string>
+    <string name="error_minuta_local">La minuta aún no se ha sincronizado; no se puede subir la foto</string>
+    <string name="error_al_subir_foto">No se pudo subir la foto (%s)</string>
+    <string name="error_al_leer_foto">No se pudo leer la imagen seleccionada</string>
 </resources>

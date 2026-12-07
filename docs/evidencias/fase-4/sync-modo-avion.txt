@@ -1,0 +1,79 @@
+﻿# WP17 - Prueba de sincronizacion en modo avion
+# Fecha: 2026-12-03/04 (hora local UTC-6)
+# Dispositivo: Pixel_10(AVD) - 17 (emulator-5554, API 37)
+# App: com.sago.minutas 1.0 (debug), backend https://sago-api.onrender.com
+# Cuenta: bryan171005@gmail.com (operador)
+# Log filtrado: solo lineas de OkHttp (metodo, URL, codigo). No hay tokens ni cabeceras.
+
+## 1) Modo avion activo
+airplane_mode_on=1
+ping 8.8.8.8 -> connect: Network is unreachable
+
+## 2) Minuta D creada sin red: estado de la lista
+  UI: Mis minutas
+  UI: Refrescar
+  UI: Rol: Operador
+  UI: bryan171005
+  UI: No se pudieron cargar las minutas (Sin conexión con el servidor)
+  UI: Hay minutas sin sincronizar
+  UI: Reintentar
+  UI: Fersa
+  UI: Vendedor: bryan171005
+  UI: Estatus: Pendiente
+  UI: Sin sincronizar
+  UI: Fecha: 2026-12-04 09:25
+  UI: Fecha: 2026-12-04 09:15
+  UI: Fecha: 2026-12-04 09:05
+  UI: Fecha: 04/12/2026 08:15:00
+  UI: Fecha: 02/12/2026 20:15:00
+  UI: Cerrar sesión
+  UI: Nueva minuta
+
+## 3) Peticiones HTTP durante la creacion offline
+  (ninguna peticion HTTP)
+
+## 4) Se reactiva la red (sin tocar la app)
+airplane_mode_on=0
+
+## 5) Peticiones del worker al recuperar la red
+  --> POST https://sago-api.onrender.com/api/v1/minutas
+  {"cliente":"Fersa","vendedor":"bryan171005","clienteId":"538gT8slms32NBRrhERX","vendedorId":"oTka4MBDsoTGe9BDlH1PTqOR8Zm1","fecha":"2026-12-04","hora":"09:25","detalles":"WP17 Offline D","actividades":{"talachear":true},"idLocal":"1695159f-a6c2-433a-b45d-45782a169d40"}
+  <-- 201 https://sago-api.onrender.com/api/v1/minutas (1281ms)
+
+## 6) Lista tras la sincronizacion automatica
+  UI: Mis minutas
+  UI: Refrescar
+  UI: Rol: Operador
+  UI: bryan171005
+  UI: No se pudieron cargar las minutas (Sin conexión con el servidor)
+  UI: Fersa
+  UI: Vendedor: bryan171005
+  UI: Estatus: Pendiente
+  UI: Fecha: 2026-12-04 09:25
+  UI: Fecha: 2026-12-04 09:15
+  UI: Fecha: 2026-12-04 09:05
+  UI: Fecha: 04/12/2026 08:15:00
+  UI: Fecha: 02/12/2026 20:15:00
+  UI: Cerrar sesión
+  UI: Nueva minuta
+
+## 7) Refresco manual ya con red (GET /minutas 200)
+  UI: Mis minutas
+  UI: Refrescar
+  UI: Rol: Operador
+  UI: bryan171005
+  UI: Fersa
+  UI: Vendedor: bryan171005
+  UI: Estatus: Pendiente
+  UI: Fecha: 04/12/2026 09:25:00
+  UI: Fecha: 04/12/2026 09:15:00
+  UI: Fecha: 04/12/2026 09:05:00
+  UI: Fecha: 04/12/2026 08:15:00
+  UI: Fecha: 02/12/2026 20:15:00
+  UI: Cerrar sesión
+  UI: Nueva minuta
+
+## 8) Reenvio manual del MISMO idLocal (idempotencia)
+  POST repetido idLocal=1695159f-a6c2-433a-b45d-45782a169d40 -> HTTP 200, minuta.id=1695159f-a6c2-433a-b45d-45782a169d40
+  GET /minutas/1695159f-a6c2-433a-b45d-45782a169d40 -> HTTP 200, creada=2026-12-04T00:58:33.585Z
+  GET lista -> total=5, filas con ese id=1

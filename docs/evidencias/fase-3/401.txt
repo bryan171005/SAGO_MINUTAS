@@ -1,0 +1,112 @@
+Camino 401 en runtime — verificacion (WP12, Checkpoint 2)
+=========================================================
+
+Fecha: 2026-12-01 (hora del dispositivo del emulador)
+Dispositivo: emulador Pixel_10 (API 37)
+App: com.sago.minutas (debug), API https://sago-api.onrender.com/api/v1/
+
+Objetivo: comprobar que, cuando el backend rechaza el token con 401 y no
+hay forma de renovarlo, la app borra la sesion local y vuelve al login
+sin crash, en lugar de quedarse colgada en la pantalla de minuta.
+
+
+Como se forzo el 401 (sin tocar codigo ni backend)
+---------------------------------------------------
+
+El servidor devuelve 401 cuando el ID token no es verificable. Se
+preparo el estado en el dispositivo con la app DETENIDA:
+
+1. Sesion valida guardada (login real, 1328 bytes en DataStore).
+2. Se invalido la firma del ID token dentro del propio DataStore,
+   sobrescribiendo los 342 bytes de la firma con 'A' y conservando el
+   tamano y la estructura del archivo. El token sigue presente, pero ya
+   no es verificable -> el backend responde 401.
+3. Se borro el usuario persistido de Firebase Auth:
+      $ adb shell run-as com.sago.minutas \
+          rm -f shared_prefs/com.google.firebase.auth.api.Store.<id>.xml
+   Con currentUser == null, FirebaseTokenRefresher.refresh() devuelve
+   null (FirebaseTokenRefresher.kt:11) y el repositorio no puede
+   reintentar con un token nuevo.
+
+Estado antes de arrancar:
+
+  $ adb shell run-as com.sago.minutas ls -l files/datastore
+  -rw------- 1 u0_a235 u0_a235 1328 20:00 sago_session.preferences_pb   (firma invalidada)
+
+  $ adb shell run-as com.sago.minutas ls -l shared_prefs
+  -rw-rw---- 1 u0_a235 u0_a235 539 19:59 FirebaseHeartBeat...xml
+  (el store de Firebase Auth ya no existe)
+
+
+Resultado: el flujo esperado se cumple
+---------------------------------------
+
+  $ adb logcat -c
+  $ adb shell am start -n com.sago.minutas/.MainActivity
+  Starting: Intent { cmp=com.sago.minutas/.MainActivity }
+
+Peticiones registradas por el interceptor OkHttp:
+
+  20:01:00.396  --> GET https://sago-api.onrender.com/api/v1/auth/me
+  20:01:01.755  <-- 401 https://sago-api.onrender.com/api/v1/auth/me (1357ms)
+
+Una sola peticion: al no poder renovar el token, AuthRepositoryImpl
+toma la rama `refresh() == null` y ejecuta sessionManager.clear()
+(AuthRepositoryImpl.kt:45). RestaurarSesionUseCase recibe el 401 y
+tambien limpia (RestaurarSesionUseCase.kt:20).
+
+Sesion local despues del 401:
+
+  $ adb shell run-as com.sago.minutas ls -l files/datastore
+  -rw------- 1 u0_a235 u0_a235 0 20:01 sago_session.preferences_pb
+
+  (1328 -> 0 bytes: la sesion se borro)
+
+Pantalla despues del 401:
+
+  $ adb shell uiautomator dump /sdcard/ui6.xml
+  text="SGO MINUTAS"
+  text="Sistema de Monitoreo Comercial"
+  text="Iniciar sesion"
+  text="Accede con tu cuenta de Google para continuar"
+  text="Continuar con Google"
+
+  Captura: 401-pantalla.png (96334 bytes). Se tomo tras el reinicio descrito
+  en el apartado siguiente: mismo login, ya con la app en estado limpio.
+
+Sin crash:
+
+  $ adb logcat -d | grep 'FATAL EXCEPTION'
+  (sin resultados)
+
+
+La app queda en un estado limpio y reutilizable
+------------------------------------------------
+
+  $ adb shell am force-stop com.sago.minutas
+  $ adb logcat -c
+  $ adb shell am start -n com.sago.minutas/.MainActivity
+  (espera 10 s)
+
+  Peticiones: ninguna (sin sesion no se llama a /auth/me)
+  Pantalla:   login ("Continuar con Google" visible)
+  DataStore:  0 bytes
+  Crashes:    ninguno
+
+Es decir: tras el 401, la app no entra en bucle de reintentos ni vuelve
+a intentar restaurar una sesion inexistente.
+
+
+Conclusion
+----------
+
+  [ok] El backend respondio 401 a GET /auth/me con el token invalidado.
+  [ok] La app no reintento con un token invalido (refresh devolvio null).
+  [ok] La sesion persistida se borro (1328 -> 0 bytes).
+  [ok] La UI volvio a la pantalla de login.
+  [ok] Sin crash, ni antes ni despues de reiniciar la app.
+  [ok] Arranque posterior limpio: no hay llamadas de red ni bucle.
+
+Nota: no se incluye logcat crudo porque el nivel BODY del interceptor
+(debug) registra el idToken de POST /auth/google. Los extractos de
+arriba se filtraron para excluir Authorization, tokens y cuerpos.

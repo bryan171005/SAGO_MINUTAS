@@ -1,0 +1,104 @@
+# A1 — lint + tests instrumentados (F4.0)
+
+**Fecha de la corrida:** 2026-12-03 01:11:59 (timestamp que escribe el runner de Gradle; hora local
+de la máquina al ejecutar).
+**Dispositivo:** `Pixel_10(AVD) - 17` (`emulator-5554`, API 37), arrancado en frío
+(`-no-snapshot-load`), animaciones a escala 0.
+**Motivo:** los 9 tests instrumentados no se habían ejecutado nunca (WP11 solo corrió 6), y esta es
+la primera vez que se corre la suite completa tras WP13.
+
+## Estado inicial (antes de tocar nada)
+
+`.\gradlew.bat connectedDebugAndroidTest` → **FAILED**: los 3 tests de `MinutaFormScreenTest`
+fallaban con
+
+```
+android.view.ViewRootImpl$CalledFromWrongThreadException: Only the original thread that created a
+view hierarchy can touch its views. Expected: main Calling: Instr: androidx.test.runner.AndroidJUnitRunner
+  at com.sago.minutas.minutas.ui.form.MinutaFormScreenTest.crear_minuta_exitoso_envia_datos_al_use_case(MinutaFormScreenTest.kt:38)
+```
+
+Causa: el test llamaba `composeRule.activity.setContent { ... }` dentro de `runTest`; `runTest`
+cambia el hilo y la vista solo se puede tocar desde el hilo principal.
+
+## Correcciones aplicadas
+
+### 1. Test de Compose (`app/src/androidTest/.../MinutaFormScreenTest.kt`)
+
+- `composeRule.activity.setContent { ... }` → `composeRule.setContent { ... }` (API del
+  `AndroidComposeTestRule`, que programa la composición en el hilo principal).
+- Se quitaron los `runTest { }` de los 3 tests (no hay llamadas `suspend` en el cuerpo) y el import
+  de `kotlinx.coroutines.test.runTest`.
+
+### 2. Bugs reales de la app que destapó el test
+
+El test dejó de fallar por hilos y entonces falló de verdad: tras abrir el dropdown no existía
+ningún ítem "Acme". Eran dos defectos de WP13, no del test:
+
+1. **`cargarClientes()` no se llamaba en ningún sitio** (`grep cargarClientes` en `app/src` solo
+   encontraba la definición). El dropdown de clientes quedaba siempre vacío y, como "Crear minuta"
+   exige `clienteId`, el botón quedaba **deshabilitado para siempre**.
+   Arreglo: `LaunchedEffect(Unit) { viewModel.cargarClientes() }` en
+   `clientes/ui/ClienteDropdown.kt`.
+2. **Faltaba `Modifier.menuAnchor(...)` en el `OutlinedTextField`** del `ExposedDropdownMenuBox`.
+   Sin ese modificador, Material3 no conecta el toque del campo con `onExpandedChange`, así que el
+   menú no se abría al tocar el campo (solo con el botón ▼).
+   Arreglo: `.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)` (Material3 1.4.0; el
+   alias `MenuAnchorType` está deprecado).
+
+Además, las filas de actividades del formulario solo se podían marcar tocando el `Checkbox`
+exacto; se movieron a `FilaActividad` con `Modifier.toggleable(role = Role.Checkbox)` y
+`Checkbox(onCheckedChange = null)`, de modo que la fila completa (texto incluido) alterna el valor.
+
+## Resultado final
+
+```
+> Task :app:connectedDebugAndroidTest
+Starting 9 tests on Pixel_10(AVD) - 17
+Pixel_10(AVD) - 17 Tests 9/9 completed. (0 skipped) (0 failed)
+Finished 9 tests on Pixel_10(AVD) - 17
+BUILD SUCCESSFUL
+```
+
+Detalle por clase (leído de
+`app/build/outputs/androidTest-results/connected/debug/TEST-Pixel_10(AVD) - 17-_app-.xml`):
+
+```
+tests=9 failures=0 errors=0 skipped=0 time=10.965s
+
+--- com.sago.minutas.ExampleInstrumentedTest                       tests=1 fallos=0 errores=0  0.019s
+      ok  useAppContext
+
+--- com.sago.minutas.core.session.DataStoreSessionManagerInstrumentedTest  tests=5 fallos=0 errores=0  0.455s
+      ok  sinDatosGuardadosLaSesionEsNula
+      ok  savePersisteTodosLosCamposDeLaSesion
+      ok  updateTokenCambiaSoloElToken
+      ok  updateProfileCambiaElPerfilYConservaElToken
+      ok  clearBorraLaSesion
+
+--- com.sago.minutas.minutas.ui.form.MinutaFormScreenTest        tests=3 fallos=0 errores=0  9.356s
+      ok  crear_minuta_exitoso_envia_datos_al_use_case
+      ok  error_http_se_muestra_en_pantalla
+      ok  boton_crear_esta_deshabilitado_sin_campos
+```
+
+## Verificación JVM y lint (misma sesión)
+
+```
+.\gradlew.bat testDebugUnitTest
+clases=11 tests=34 fallos=0
+
+.\gradlew.bat lintDebug
+0 errors, 34 warnings
+```
+
+Los 34 warnings no están en archivos modificados por F4.0/A1:
+`UnusedResources` 11, `GradleDependency` 9, `NewerVersionAvailable` 7, `UseTomlInstead` 2,
+`IconLocation`, `OldTargetApi`, `CredentialManagerMisuse`, `AndroidGradlePluginVersion`,
+`RedundantLabel`.
+
+## Qué NO cubre esta evidencia
+
+- No se probó aún el flujo real en la app (login, bandeja → detalle, crear minuta, foto, `PATCH`,
+  `409`): eso es A2 y requiere manejar la app a mano en el emulador.
+- El rol operador (A3) sigue sin verificar: requiere la cuenta `bryan171005@gmail.com`.

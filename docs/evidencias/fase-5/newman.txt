@@ -1,0 +1,177 @@
+newman
+
+SAGO Minutas API ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Fase 2
+
+□ Health
+└ GET /health
+  GET https://sago-api.onrender.com/health [200 OK, 485B, 258ms]
+  √  status 200
+  √  body.status = ok
+
+□ Auth
+└ POST /api/v1/auth/google
+  POST https://sago-api.onrender.com/api/v1/auth/google [200 OK, 669B, 304ms]
+  √  status 200
+  √  usuario con uid y rol
+
+└ GET /api/v1/auth/me
+  GET https://sago-api.onrender.com/api/v1/auth/me [200 OK, 669B, 179ms]
+  √  status 200
+  √  perfil del token
+
+□ Minutas
+└ POST /api/v1/minutas (crear y guardar minutaId)
+  POST https://sago-api.onrender.com/api/v1/minutas [201 Created, 1.03kB, 441ms]
+  √  status 201
+  √  minuta con id y estatus Pendiente
+
+└ POST /api/v1/minutas con idLocal (1/2: 201)
+  POST https://sago-api.onrender.com/api/v1/minutas [201 Created, 985B, 728ms]
+  √  status 201 la primera vez
+  √  id igual al idLocal
+
+└ POST /api/v1/minutas con idLocal repetido (2/2: 200)
+  POST https://sago-api.onrender.com/api/v1/minutas [200 OK, 980B, 1158ms]
+  √  status 200 en el reintento
+  √  mismo id que el primer envio
+
+└ GET /api/v1/minutas (filtros y paginacion)
+  GET https://sago-api.onrender.com/api/v1/minutas?page=1&limit=2&estatus=Pendiente&orderBy=fecha&order=desc [200 OK, 1.84kB, 340ms]
+  √  status 200
+  √  items y meta
+
+└ GET /api/v1/minutas/{{minutaId}}
+  GET https://sago-api.onrender.com/api/v1/minutas/iOzVfc0NVtgQviRy4k5a [200 OK, 1.03kB, 171ms]
+  √  status 200
+  √  mismo id
+
+└ PATCH /api/v1/minutas/{{minutaId}}/estatus
+  PATCH https://sago-api.onrender.com/api/v1/minutas/iOzVfc0NVtgQviRy4k5a/estatus [200 OK, 1.03kB, 713ms]
+  √  status 200
+  √  estatus Autorizado
+
+└ POST /api/v1/minutas/{{minutaId}}/foto
+  POST https://sago-api.onrender.com/api/v1/minutas/iOzVfc0NVtgQviRy4k5a/foto (node:32236) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[200 OK, 1.15kB, 643ms]
+  √  status 200
+  √  fotoUrl presente
+
+└ POST /api/v1/minutas/{{minutaId}}/resumen
+  POST https://sago-api.onrender.com/api/v1/minutas/iOzVfc0NVtgQviRy4k5a/resumen [200 OK, 1.5kB, 1377ms]
+  √  status 200
+  √  resumenIA presente
+
+□ Catalogos
+└ GET /api/v1/clientes
+  GET https://sago-api.onrender.com/api/v1/clientes [200 OK, 1.05kB, 232ms]
+  √  status 200
+  √  clientes es un array
+
+└ POST /api/v1/clientes (crear y guardar clienteId)
+  POST https://sago-api.onrender.com/api/v1/clientes [201 Created, 774B, 342ms]
+  √  status 201
+  √  cliente activo
+
+└ GET /api/v1/clientes/{{clienteId}}
+  GET https://sago-api.onrender.com/api/v1/clientes/GJkFDGZ7P9XfYN9N2YcH [200 OK, 769B, 247ms]
+  √  status 200
+  √  mismo id
+
+└ PATCH /api/v1/clientes/{{clienteId}}
+  PATCH https://sago-api.onrender.com/api/v1/clientes/GJkFDGZ7P9XfYN9N2YcH [200 OK, 769B, 443ms]
+  √  status 200
+  √  telefono actualizado
+
+└ DELETE /api/v1/clientes/{{clienteId}} (baja logica)
+  DELETE https://sago-api.onrender.com/api/v1/clientes/GJkFDGZ7P9XfYN9N2YcH [200 OK, 770B, 438ms]
+  √  status 200
+  √  cliente inactivo
+
+└ GET /api/v1/usuarios
+  GET https://sago-api.onrender.com/api/v1/usuarios [200 OK, 989B, 329ms]
+  √  status 200
+  √  usuarios es un array
+
+└ POST /api/v1/usuarios (crear y guardar usuarioUid)
+  POST https://sago-api.onrender.com/api/v1/usuarios [201 Created, 628B, 442ms]
+  √  status 201
+  √  usuario activo y proveedor legacy
+
+└ DELETE /api/v1/usuarios/{{usuarioUid}} (baja logica)
+  DELETE https://sago-api.onrender.com/api/v1/usuarios/527805b4-47c7-439d-97f7-0100a9c8a563 [200 OK, 624B, 641ms]
+  √  status 200
+  √  usuario inactivo
+
+□ Metricas
+└ GET /api/v1/metricas/resumen
+  GET https://sago-api.onrender.com/api/v1/metricas/resumen [200 OK, 989B, 333ms]
+  √  status 200
+  √  resumen con totales
+
+□ Eventos
+└ GET /api/v1/eventos
+  GET https://sago-api.onrender.com/api/v1/eventos?limit=5 [200 OK, 1.84kB, 435ms]
+  √  status 200
+  √  items con eventos
+
+□ Negativos
+└ GET /api/v1/minutas sin token -> 401
+  GET https://sago-api.onrender.com/api/v1/minutas [401 Unauthorized, 500B, 131ms]
+  √  status 401
+  √  code UNAUTHORIZED
+
+└ GET /api/v1/minutas/no-existe -> 404
+  GET https://sago-api.onrender.com/api/v1/minutas/no-existe [404 Not Found, 485B, 253ms]
+  √  status 404
+  √  code NOT_FOUND
+
+└ POST /api/v1/minutas body vacio -> 400
+  POST https://sago-api.onrender.com/api/v1/minutas [400 Bad Request, 499B, 221ms]
+  √  status 400
+  √  code VALIDATION_ERROR
+
+└ PATCH /api/v1/minutas/{{minutaId}}/estatus invalido -> 400
+  PATCH https://sago-api.onrender.com/api/v1/minutas/iOzVfc0NVtgQviRy4k5a/estatus [400 Bad Request, 513B, 232ms]
+  √  status 400
+  √  code VALIDATION_ERROR
+
+└ PATCH /api/v1/minutas/{{minutaId}}/estatus repetido -> 409
+  PATCH https://sago-api.onrender.com/api/v1/minutas/iOzVfc0NVtgQviRy4k5a/estatus [409 Conflict, 530B, 429ms]
+  √  status 409
+  √  code CONFLICT
+
+└ POST /api/v1/minutas/{{minutaId}}/foto con SVG -> 415
+  POST https://sago-api.onrender.com/api/v1/minutas/iOzVfc0NVtgQviRy4k5a/foto [415 Unsupported Media Type, 575B, 252ms]
+  √  status 415
+  √  code UNSUPPORTED_MEDIA_TYPE
+
+└ GET /api/v1/usuarios con tokenOperador -> 403
+  GET https://sago-api.onrender.com/api/v1/usuarios [403 Forbidden, 481B, 242ms]
+  √  status 403
+  √  code FORBIDDEN
+
+└ GET /api/v1/eventos con tokenOperador -> 403
+  GET https://sago-api.onrender.com/api/v1/eventos?limit=5 [403 Forbidden, 481B, 251ms]
+  √  status 403
+  √  code FORBIDDEN
+
+┌─────────────────────────┬─────────────────────┬─────────────────────┐
+│                         │            executed │              failed │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│              iterations │                   1 │                   0 │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│                requests │                  29 │                   0 │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│            test-scripts │                  29 │                   0 │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│      prerequest-scripts │                  26 │                   0 │
+├─────────────────────────┼─────────────────────┼─────────────────────┤
+│              assertions │                  58 │                   0 │
+├─────────────────────────┴─────────────────────┴─────────────────────┤
+│ total run duration: 14.2s                                           │
+├─────────────────────────────────────────────────────────────────────┤
+│ total data received: 12.45kB (approx)                               │
+├─────────────────────────────────────────────────────────────────────┤
+│ average response time: 420ms [min: 131ms, max: 1377ms, s.d.: 279ms] │
+└─────────────────────────────────────────────────────────────────────┘

@@ -1,0 +1,83 @@
+SAGO Minutas - Fase 2 - despliegue de reglas e indices
+=====================================================================
+Fecha UTC del deploy : 2026-12-01T01:34:04Z
+Evidencia generada   : 2026-12-01T01:35:41Z
+Proyecto Firebase    : sago-minutas
+CLI                  : firebase-tools 15.37.0 (npx)
+Sesion               : hugoponcegonzalez50@gmail.com
+Comando              : npx --no-install firebase-tools deploy --only firestore:rules,firestore:indexes
+                       --project sago-minutas --config firebase.json
+
+== Salida del deploy ==
+=== Deploying to 'sago-minutas'...
+i  deploying firestore
+i  firestore: ensuring required API firestore.googleapis.com is enabled...
++  firestore: required API firestore.googleapis.com is enabled
+i  firestore: reading indexes from firestore.indexes.json...
+i  cloud.firestore: checking firestore.rules for compilation errors...
++  cloud.firestore: rules file firestore.rules compiled successfully
+i  firestore: uploading rules firestore.rules...
+i  firestore: deploying indexes...
++  firestore: deployed indexes in firestore.indexes.json successfully for (default) database
++  released rules firestore.rules to cloud.firestore
++  Deploy complete!
+
+== Releases activos (Firebase Rules API) ==
+projects/sago-minutas/releases/cloud.firestore
+  -> projects/sago-minutas/rulesets/39374cb3-72f6-4f7a-9126-f08e2fa495ba
+  updated=2026-12-01T01:34:04.511260Z
+projects/sago-minutas/releases/firebase.storage/sago-minutas.firebasestorage.app
+  -> projects/sago-minutas/rulesets/0eafc3bf-2d2d-4873-8ebc-db257dcbb142
+  updated=2026-12-01T01:26:51.224749Z
+
+== Fuente desplegada de cloud.firestore (ruleset 39374cb3...) ==
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // El cliente (Android/web) no accede directamente: toda lectura y
+    // escritura pasa por la API, que usa Firebase Admin SDK y no está
+    // sujeta a estas reglas.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
+== Sondeo de cliente anonimo (Firestore REST con la API key web publica) ==
+GET  .../databases/(default)/documents/minutas?pageSize=1   -> 403
+POST .../databases/(default)/documents/_rules_probe         -> 403
+{"error":{"code":403,"message":"Missing or insufficient permissions.","status":"PERMISSION_DENIED"}}
+
+== Indices compuestos (npx firebase-tools firestore:indexes) ==
+minutas: clienteId ASC, fecha ASC  (+ __name__ ASC, density SPARSE_ALL)
+minutas: estatus ASC, fecha ASC    (+ __name__ ASC, density SPARSE_ALL)
+minutas: vendedorId ASC, fecha ASC (+ __name__ ASC, density SPARSE_ALL)
+
+== Backend con Admin SDK (no sujeto a las reglas) ==
+admin_read_ok docs=3
+admin_read_clientes=1
+
+== Produccion Render tras el despliegue ==
+GET https://sago-api.onrender.com/health                     -> 200
+GET https://sago-api.onrender.com/openapi.json               -> 200
+GET https://sago-api.onrender.com/api/v1/minutas (sin token) -> 401
+
+== Validacion del contrato OpenAPI ==
+npx @redocly/cli@latest lint backend/openapi.yaml
+  -> valido; 3 warnings: info sin license, server localhost, /health sin respuesta 4XX.
+
+Nota: a partir de este despliegue Android y el panel web ya no pueden leer ni escribir
+Firestore directamente; deberan usar la API en Fase 3. Es el comportamiento buscado.
+
+== Cierre: ADMIN_EMAILS y prueba end-to-end (2026-12-01) ==
+ADMIN_EMAILS=qa@sagominutas.test configurado en el dashboard de Render por el usuario.
+Redeploy verificado: GET /health -> 200, uptime=154.25s a las 2026-12-01T01:43:44Z
+(servicio reiniciado tras el cambio de variable).
+
+Prueba con el gerente qa@sagominutas.test usando tokens reales (no se imprimen):
+  login (Identity Toolkit)             -> 200
+  GET /api/v1/auth/me                  -> 200, rol=gerente
+  GET /api/v1/minutas?limit=1          -> 200
+El backend sigue operando con Admin SDK aunque firestore.rules deniegue al cliente.
+

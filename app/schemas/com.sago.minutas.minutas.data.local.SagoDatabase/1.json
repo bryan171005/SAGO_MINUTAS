@@ -1,0 +1,167 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "472ab07b6a6cfc2d33875aeeb046df73",
+    "entities": [
+      {
+        "tableName": "minutas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `cliente` TEXT, `vendedor` TEXT, `clienteId` TEXT, `clienteNombre` TEXT, `vendedorId` TEXT, `vendedorNombre` TEXT, `fecha` TEXT NOT NULL, `fechaISO` TEXT, `hora` TEXT NOT NULL, `detalles` TEXT NOT NULL, `talachear` INTEGER NOT NULL, `semaforear` INTEGER NOT NULL, `recolectarDesecho` INTEGER NOT NULL, `recolectarRenovado` INTEGER NOT NULL, `estatus` TEXT NOT NULL, `fotoUrl` TEXT, `latitud` REAL, `longitud` REAL, `ubicacionTexto` TEXT, `createdAt` TEXT, `updatedAt` TEXT, `pendienteSync` INTEGER NOT NULL, `fotoLocal` TEXT, `fotoPendiente` INTEGER NOT NULL, `intentosSync` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cliente",
+            "columnName": "cliente",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "vendedor",
+            "columnName": "vendedor",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "clienteId",
+            "columnName": "clienteId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "clienteNombre",
+            "columnName": "clienteNombre",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "vendedorId",
+            "columnName": "vendedorId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "vendedorNombre",
+            "columnName": "vendedorNombre",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fecha",
+            "columnName": "fecha",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaISO",
+            "columnName": "fechaISO",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hora",
+            "columnName": "hora",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detalles",
+            "columnName": "detalles",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "talachear",
+            "columnName": "talachear",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "semaforear",
+            "columnName": "semaforear",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recolectarDesecho",
+            "columnName": "recolectarDesecho",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recolectarRenovado",
+            "columnName": "recolectarRenovado",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estatus",
+            "columnName": "estatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fotoUrl",
+            "columnName": "fotoUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "latitud",
+            "columnName": "latitud",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "longitud",
+            "columnName": "longitud",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "ubicacionTexto",
+            "columnName": "ubicacionTexto",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pendienteSync",
+            "columnName": "pendienteSync",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fotoLocal",
+            "columnName": "fotoLocal",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fotoPendiente",
+            "columnName": "fotoPendiente",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intentosSync",
+            "columnName": "intentosSync",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '472ab07b6a6cfc2d33875aeeb046df73')"
+    ]
+  }
+}

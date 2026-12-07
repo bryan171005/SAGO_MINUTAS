@@ -1,0 +1,15 @@
+Resumen real con Gemini (POST /api/v1/minutas/9ClV8vPOYYfv0aG8MSDP/resumen)
+Fecha: 2026-12-04 hora local (2026-12-05T01:00:21Z en la respuesta)
+Servicio: https://sago-api.onrender.com (0.5.0-fase5)
+HTTP: 200
+resumenIAModelo: gemini-3.5-flash-lite
+resumenIAAt: 2026-12-05T01:00:21.271Z
+Palabras: 39
+
+Texto generado:
+El 04/12/2026 a las 10:00:00, el vendedor Hugo Ponce atendió al Cliente demo Fase 5 realizando actividades de talacheo. Durante el servicio se revisaron cuatro llantas, emitiendo la recomendación formal de cambiar dos de ellas en la próxima visita.
+
+Segunda llamada con {"forzar":false} devolvio 200 en 0.36 s con el mismo resumenIAAt
+(cache en Firestore, sin volver a llamar a Gemini).
+
+Archivo con la respuesta completa (sin tokens): wp21-resumen.json
