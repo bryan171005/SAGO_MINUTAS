@@ -309,6 +309,38 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
+    delete:
+      tags: [Minutas]
+      operationId: eliminarMinuta
+      summary: Eliminar una minuta
+      description: |
+        Solo gerente. Elimina el documento de Firestore y, si la minuta tenia foto, tambien
+        borra el objeto de Storage para no dejar la imagen accesible por su URL publica.
+        La foto se borra antes que el documento: si Storage falla responde `502
+        STORAGE_UNAVAILABLE` y la minuta se conserva (la operacion es reintentable).
+      parameters:
+        - $ref: "#/components/parameters/IdMinuta"
+      responses:
+        "200":
+          description: Minuta eliminada (devuelve el documento que se borro)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [minuta]
+                properties:
+                  minuta:
+                    $ref: "#/components/schemas/Minuta"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "502":
+          $ref: "#/components/responses/StorageUnavailable"
+        "500":
+          $ref: "#/components/responses/InternalError"
   "/api/v1/minutas/{id}/estatus":
     patch:
       tags: [Minutas]
@@ -1309,6 +1341,7 @@ components:
                 - NOT_IMPLEMENTED
                 - PAYLOAD_TOO_LARGE
                 - AI_UNAVAILABLE
+                - STORAGE_UNAVAILABLE
             message:
               type: string
   responses:
@@ -1356,6 +1389,12 @@ components:
             $ref: "#/components/schemas/Error"
     AIUnavailable:
       description: El proveedor de IA no respondio o devolvio un resumen inutilizable
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    StorageUnavailable:
+      description: No se pudo eliminar la foto de la minuta en Storage; la minuta se conserva
       content:
         application/json:
           schema:

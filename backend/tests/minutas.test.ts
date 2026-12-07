@@ -173,15 +173,22 @@ function crearRepoFalso(inicial: Minuta[] = []) {
   };
 }
 
-function crearSubidorFalso() {
+function crearSubidorFalso(opciones: { fallaAlEliminar?: boolean } = {}) {
   const llamadas: Array<{ id: string; archivo: ArchivoFoto }> = [];
+  const eliminadas: string[] = [];
   const subidor: SubidorFotos = {
     async subir(id, archivo) {
       llamadas.push({ id, archivo });
       return `https://storage.test/fotos/${id}.png?alt=media`;
     },
+    async eliminar(id) {
+      if (opciones.fallaAlEliminar) {
+        throw new Error("Storage no disponible");
+      }
+      eliminadas.push(id);
+    },
   };
-  return { subidor, llamadas };
+  return { subidor, llamadas, eliminadas };
 }
 
 function crearGeneradorFalso(opciones: { falla?: boolean; texto?: string } = {}) {
@@ -235,11 +242,12 @@ interface OpcionesApp {
   rol?: RolUsuario;
   sinRol?: boolean;
   generador?: GeneradorResumen;
+  fallaStorageAlEliminar?: boolean;
 }
 
 function crearApp(opciones: OpcionesApp = {}) {
   const falso = crearRepoFalso(opciones.minutas);
-  const subida = crearSubidorFalso();
+  const subida = crearSubidorFalso({ fallaAlEliminar: opciones.fallaStorageAlEliminar });
   const publicacion = crearPublicadorFalso();
   const service = crearMinutasService({
     repositorio: falso.repo,
@@ -878,5 +886,79 @@ describe("POST /api/v1/minutas/:id/resumen", () => {
     expect(res.status).toBe(200);
     expect(res.body.minuta.resumenIA).toBe("Resumen ya guardado.");
     expect(llamadas).toHaveLength(0);
+  });
+});
+
+describe("DELETE /api/v1/minutas/:id", () => {
+  it("sin token responde 401", async () => {
+    const { app } = crearApp({ minutas: [minutaBase("m1")], rol: "gerente" });
+    const res = await request(app).delete("/api/v1/minutas/m1");
+
+    expect(res.status).toBe(401);
+  });
+
+  it("un operador no puede eliminar (403) y no toca Storage", async () => {
+    const { app, eliminadas, docs } = crearApp({ minutas: [minutaBase("m1")], rol: "operador" });
+    const res = await request(app).delete("/api/v1/minutas/m1").set(BEARER);
+
+    expect(res.status).toBe(403);
+    expect(eliminadas).toHaveLength(0);
+    expect(docs.has("m1")).toBe(true);
+  });
+
+  it("el gerente elimina la minuta y su documento desaparece", async () => {
+    const { app, docs } = crearApp({ minutas: [minutaBase("m1")], rol: "gerente" });
+    const res = await request(app).delete("/api/v1/minutas/m1").set(BEARER);
+
+    expect(res.status).toBe(200);
+    expect(res.body.minuta.id).toBe("m1");
+    expect(docs.has("m1")).toBe(false);
+  });
+
+  it("si la minuta tiene foto, tambien se borra de Storage", async () => {
+    const { app, eliminadas, docs } = crearApp({
+      minutas: [
+        minutaBase("m1", { fotoUrl: "https://storage.test/fotos/m1.jpg?alt=media" }),
+      ],
+      rol: "gerente",
+    });
+
+    const res = await request(app).delete("/api/v1/minutas/m1").set(BEARER);
+
+    expect(res.status).toBe(200);
+    expect(eliminadas).toEqual(["m1"]);
+    expect(docs.has("m1")).toBe(false);
+  });
+
+  it("sin foto no se llama a Storage", async () => {
+    const { app, eliminadas } = crearApp({ minutas: [minutaBase("m1")], rol: "gerente" });
+    const res = await request(app).delete("/api/v1/minutas/m1").set(BEARER);
+
+    expect(res.status).toBe(200);
+    expect(eliminadas).toHaveLength(0);
+  });
+
+  it("id inexistente responde 404 y no toca Storage", async () => {
+    const { app, eliminadas } = crearApp({ rol: "gerente" });
+    const res = await request(app).delete("/api/v1/minutas/no-existe").set(BEARER);
+
+    expect(res.status).toBe(404);
+    expect(eliminadas).toHaveLength(0);
+  });
+
+  it("si Storage falla responde 502 y conserva la minuta", async () => {
+    const { app, docs } = crearApp({
+      minutas: [
+        minutaBase("m1", { fotoUrl: "https://storage.test/fotos/m1.jpg?alt=media" }),
+      ],
+      rol: "gerente",
+      fallaStorageAlEliminar: true,
+    });
+
+    const res = await request(app).delete("/api/v1/minutas/m1").set(BEARER);
+
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe("STORAGE_UNAVAILABLE");
+    expect(docs.has("m1")).toBe(true);
   });
 });

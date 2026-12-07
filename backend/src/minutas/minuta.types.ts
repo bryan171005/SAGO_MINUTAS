@@ -102,6 +102,13 @@ export interface ArchivoFoto {
 
 export interface SubidorFotos {
   subir(minutaId: string, archivo: ArchivoFoto): Promise<string>;
+
+  /**
+   * Borra de Storage todas las fotos de la minuta. Se llama al eliminar la minuta para no dejar
+   * objetos huerfanos: la foto sigue siendo accesible por su URL publica aunque el documento ya
+   * no exista.
+   */
+  eliminar(minutaId: string): Promise<void>;
 }
 
 /** Se lanza dentro de la transaccion de Firestore y el servicio la traduce a HTTP 409. */

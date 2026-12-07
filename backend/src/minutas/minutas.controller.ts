@@ -79,8 +79,25 @@ export function crearMinutasController({ service, subirFoto }: DependenciasMinut
     },
 
     async eliminar(req: Request, res: Response): Promise<void> {
-      const minuta = await service.eliminar(idDe(req.params.id));
-      res.status(200).json({ minuta });
+      const id = idDe(req.params.id);
+
+      // Primero la foto y despues el documento: si Storage falla la minuta se conserva. Al
+      // contrario quedaria una foto publica accesible por su URL aunque la minuta ya no exista.
+      const minuta = await service.obtener(id);
+      if (minuta.fotoUrl) {
+        try {
+          await subirFoto.eliminar(id);
+        } catch {
+          throw new HttpError(
+            502,
+            "STORAGE_UNAVAILABLE",
+            "No se pudo eliminar la foto de la minuta; la minuta no se elimino",
+          );
+        }
+      }
+
+      const eliminada = await service.eliminar(id);
+      res.status(200).json({ minuta: eliminada });
     },
   };
 }

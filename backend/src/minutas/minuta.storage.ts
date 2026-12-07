@@ -71,6 +71,17 @@ export function crearSubidorFotos(): SubidorFotos {
 
       return urlPublicaFoto(ruta);
     },
+
+    async eliminar(minutaId) {
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(minutaId)) {
+        throw new HttpError(400, "VALIDATION_ERROR", "id de minuta invalido");
+      }
+
+      // La extension depende del tipo que se subio (jpg, png, heic...), asi que se listan por
+      // prefijo en lugar de adivinarla. Si no hay foto, la lista viene vacia y no pasa nada.
+      const [archivos] = await getBucket().getFiles({ prefix: `fotos/${minutaId}.` });
+      await Promise.all(archivos.map((archivo) => archivo.delete({ ignoreNotFound: true })));
+    },
   };
 }
 
