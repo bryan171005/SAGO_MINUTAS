@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Idiomas soportados por la app. Android 13+ usa este archivo en Ajustes > Apps > SAGO Minutas >
+  Idioma; AppCompat lo usa como fuente de verdad para AppCompatDelegate.setApplicationLocales().
+  El idioma por defecto es español (values/); inglés vive en values-en/.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="es" />
+    <locale android:name="en" />
+</locale-config>

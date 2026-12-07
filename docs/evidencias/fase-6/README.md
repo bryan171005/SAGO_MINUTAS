@@ -19,6 +19,7 @@ Estado: panel web contra la API en vivo, GPS en la app Android, idioma español/
 | `deploy-verificacion.txt` | `/health`, `/openapi.json`, CORS desde `localhost:5173` y `401` sin token |
 | `wp30-i18n.md`, `wp30-persistencia.txt` | Idioma español/inglés: selector, cambio sin reiniciar y persistencia tras `force-stop` |
 | `wp30-es.png`, `wp30-en.png` | Login en español y en inglés (emulador) |
+| `login-credential-manager.md`, `login-telefono-selector.png` | Causa y arreglo del error `Failed to launch the selector UI`; selector de Google en un teléfono físico |
 | `tests.txt` | Salida de Android (unitarios, lint, instrumentados), backend y web |
 
 ## Comandos de reproducción

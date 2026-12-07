@@ -46,6 +46,8 @@ Authorization: Bearer <Firebase ID token>
 | GET | `/api/v1/minutas/{id}` | Bearer | cualquiera | Obtiene una minuta |
 | PATCH | `/api/v1/minutas/{id}/estatus` | Bearer | gerente | Cambia `Pendiente → Autorizado/Rechazado` |
 | POST | `/api/v1/minutas/{id}/foto` | Bearer | operador/gerente | Sube la foto a Storage |
+| POST | `/api/v1/minutas/{id}/resumen` | Bearer | operador/gerente | Resumen con Gemini (cache, `502 AI_UNAVAILABLE`) |
+| DELETE | `/api/v1/minutas/{id}` | Bearer | gerente | Borra la minuta y su foto de Storage |
 | GET | `/api/v1/clientes` | Bearer | cualquiera | Lista clientes activos |
 | POST | `/api/v1/clientes` | Bearer | gerente | Crea un cliente |
 | GET | `/api/v1/clientes/{id}` | Bearer | cualquiera | Obtiene un cliente |
@@ -55,10 +57,11 @@ Authorization: Bearer <Firebase ID token>
 | POST | `/api/v1/usuarios` | Bearer | gerente | Crea un usuario de catálogo |
 | DELETE | `/api/v1/usuarios/{uid}` | Bearer | gerente | Baja lógica (`activo: false`) |
 | GET | `/api/v1/metricas/resumen` | Bearer | gerente | Totales por estatus, cliente y día |
+| GET | `/api/v1/eventos` | Bearer | gerente | Eventos de minutas publicados por RabbitMQ |
 
-Hay **14 endpoints de negocio** además de `health` y los dos de autenticación. El plan indicaba
-13; el código implementa 14. Se documenta lo implementado y la diferencia queda registrada como
-desviación (el plan no enumera cuáles son esos 13).
+Hay **17 endpoints de negocio** además de `health` y los dos de autenticación: 14 de la Fase 2 más
+`POST /minutas/{id}/resumen`, `DELETE /minutas/{id}` y `GET /eventos` de las fases 5 y 6. El detalle
+de cada uno (schemas, códigos y ejemplos) está en `backend/openapi.yaml`.
 
 Cualquier otra ruta responde `404 NOT_FOUND`.
 
@@ -403,7 +406,7 @@ Se conservan `nombreEmpresa`, `ciudad` y `contactoPrincipal` por compatibilidad 
 Orígenes permitidos según `CORS_ORIGINS` (local por defecto): `http://localhost:5173`,
 `http://localhost:3000`. En Render se ajusta al origen real del panel web.
 
-## 11. Ejemplo para Android (Fase 3, aún no implementado)
+## 11. Cliente Android (implementado desde Fase 3)
 
 Base URL de Retrofit: `https://sago-api.onrender.com/api/v1/`.
 
@@ -429,8 +432,9 @@ data class LoginResponse(val usuario: Usuario)
 data class ListaMinutas(val items: List<Minuta>, val meta: MetaPaginacion)
 ```
 
-> Hoy la app Android **no** consume esta API: sigue con Firestore directo y login por contraseña.
-> Este bloque es la guía para la Fase 3.
+> La app Android **sí** consume esta API desde la Fase 3: `auth/data/AuthApi.kt` y
+> `minutas/data/remote/MinutaApi.kt` son el cliente real (Retrofit + kotlinx.serialization), y la
+> sesión se guarda en DataStore. El bloque anterior es solo una versión resumida del contrato.
 
 ## 12. Verificación rápida
 
@@ -441,3 +445,15 @@ curl.exe -s -w "`n-> %{http_code}`n" --noproxy "*" http://127.0.0.1:3000/api/v1/
 ```
 
 Esperado: `200`, `401` y `401` respectivamente.
+
+## 13. Adiciones de las fases 5 y 6
+
+| Endpoint | Rol | Notas |
+| --- | --- | --- |
+| `POST /api/v1/minutas/{id}/resumen` | operador/gerente | Cuerpo opcional `{ "forzar": false }`. Reutiliza el resumen guardado salvo `forzar`; si Gemini falla responde `502 AI_UNAVAILABLE`. |
+| `DELETE /api/v1/minutas/{id}` | gerente | Borra el documento y la foto de Storage. La foto se elimina primero: si Storage falla responde `502 STORAGE_UNAVAILABLE` y la minuta se conserva. |
+| `GET /api/v1/eventos?limit=20&tipo=minuta.creada` | gerente | Eventos de minutas; `origen` indica `rabbitmq` o `firestore` (respaldo). |
+
+Para altas y bajas de usuarios y clientes se mantiene la **baja lógica** (`activo: false`). El
+borrado de minutas es físico porque su evidencia (la foto) debe desaparecer con el registro.
+

@@ -126,3 +126,28 @@ con `origen: "rabbitmq"` (`wp22-eventos*.json`) y newman **29/29 requests con 58
 El uso de IA en el proyecto y dentro del producto se documenta en
 [`AI_USAGE.md`](AI_USAGE.md), con la política del equipo, los casos reales con su commit y la sección
 de Gemini (prompt, límites, privacidad y errores detectados).
+
+## 10. Fase 6
+
+Las evidencias de la Fase 6 viven en
+[`evidencias/fase-6/README.md`](evidencias/fase-6/README.md):
+
+- **Panel web contra la API** (sin Firestore directo ni claves de IA en el navegador): login real de
+  gerente, 31 minutas y 2 clientes cargados desde Render `0.5.0-fase5`, validación y rechazo con
+  `PATCH /estatus`, detalle con GPS, resumen IA pedido al servidor, PDF (236 400 bytes) y CSV
+  (3 891 bytes). Ver `wp27-login.md`, `wp28-panel.md`, `wp28-aprobar.md`, `wp27-grep.txt`,
+  `reporte-pdf.pdf` y `reporte.csv`.
+- **GPS en Android**: permisos en runtime, coordenadas enviadas en la creación de la minuta y mapa en
+  el detalle. `ProveedorUbicacionTest` se ejecutó con un punto simulado del sistema.
+- **Idioma español/inglés** con AppCompat: selector en el login, cambio en vivo y persistencia tras
+  `force-stop`. Ver `wp30-i18n.md`, `wp30-persistencia.txt`, `wp30-es.png` y `wp30-en.png`.
+- **Login con Google en teléfono físico**: corrección del error `Failed to launch the selector UI`
+  (Credential Manager necesita una `Activity`). Ver `login-credential-manager.md` y
+  `login-telefono-selector.png`.
+- **Suites**: Android 73 unitarias (0 fallos, verificadas el 2026-12-06) y 34 instrumentadas con 1 GPS
+  omitido en la suite completa, backend 145, lint 0 errores y web lint/build en verde (`tests.txt`).
+
+Los tres workflows de GitHub Actions (`android-ci`, `backend-ci`, `web-ci`) están escritos y
+validados como YAML, pero **aún no se han ejecutado**: se disparan al abrir el PR de la fase. Quedan
+pendientes la protección de ramas, el dominio público del panel y su origen en `CORS_ORIGINS`.
+
