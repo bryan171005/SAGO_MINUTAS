@@ -5,11 +5,12 @@
     <string name="login_title">Iniciar sesión</string>
     <string name="login_subtitle">Accede con tu cuenta de Google para continuar</string>
     <string name="login_button">Continuar con Google</string>
-    <string name="login_hint">Tu sesión se usa para registrar y consultar minutas en la API SAGO.</string>
+    <string name="login_hint">La primera vez necesitas internet para iniciar sesión; después la app funciona sin conexión.</string>
     <string name="login_error_cancelled">Inicio de sesión cancelado</string>
     <string name="login_error_config">Falta configurar el cliente web de Google en la app</string>
     <string name="login_error_no_registrado">Tu cuenta no está registrada. Pide a un gerente que te dé de alta con este correo.</string>
     <string name="login_error_generic">No se pudo iniciar sesión. Intenta de nuevo.</string>
+    <string name="login_error_google">No se pudo iniciar sesión con Google. Comprueba tu conexión a internet e inténtalo de nuevo.</string>
 
     <string name="error_network">Sin conexión con el servidor</string>
     <string name="error_unknown">Ocurrió un error inesperado</string>
@@ -72,6 +73,10 @@
     <string name="cliente_seleccionar">Seleccionar cliente</string>
     <string name="cliente_label">Cliente</string>
     <string name="error_al_cargar_clientes">No se pudieron cargar los clientes (%s)</string>
+    <string name="cliente_cargando">Cargando clientes…</string>
+    <string name="cliente_sin_disponibles">No hay clientes disponibles.</string>
+    <string name="cliente_sin_cache">Sin conexión y sin catálogo guardado. Conecta a internet una vez para descargar los clientes.</string>
+    <string name="cliente_reintentar">Reintentar</string>
 
     <!-- Estatus -->
     <string name="minuta_autorizar">Autorizar</string>

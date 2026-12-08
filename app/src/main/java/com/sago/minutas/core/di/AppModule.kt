@@ -15,6 +15,10 @@ import com.sago.minutas.core.session.DataStoreSessionManager
 import com.sago.minutas.core.session.SessionManager
 import com.sago.minutas.core.session.sagoSessionDataStore
 import com.sago.minutas.clientes.data.ClienteRepositoryImpl
+import com.sago.minutas.clientes.data.local.ClienteCache
+import com.sago.minutas.clientes.data.local.ClienteDataStore
+import com.sago.minutas.clientes.data.local.DataStoreClienteCache
+import com.sago.minutas.clientes.data.local.sagoClienteDataStore
 import com.sago.minutas.clientes.domain.ClienteRepository
 import com.sago.minutas.minutas.data.MinutaRepositoryImpl
 import com.sago.minutas.minutas.data.local.AlmacenFotos
@@ -80,6 +84,10 @@ abstract class AppModule {
     @Singleton
     abstract fun bindClienteRepository(impl: ClienteRepositoryImpl): ClienteRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindClienteCache(impl: DataStoreClienteCache): ClienteCache
+
     companion object {
         @Provides
         @Singleton
@@ -90,5 +98,12 @@ abstract class AppModule {
         fun provideSessionDataStore(
             @ApplicationContext context: Context,
         ): DataStore<Preferences> = context.sagoSessionDataStore
+
+        @Provides
+        @Singleton
+        @ClienteDataStore
+        fun provideClienteDataStore(
+            @ApplicationContext context: Context,
+        ): DataStore<Preferences> = context.sagoClienteDataStore
     }
 }

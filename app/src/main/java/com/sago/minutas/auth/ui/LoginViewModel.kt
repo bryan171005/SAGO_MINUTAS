@@ -41,6 +41,7 @@ class LoginViewModel @Inject constructor(
 
     private fun LoginResult.Error.toUiText(): UiText = when (code) {
         "CONFIG_GOOGLE" -> UiText.StringResource(R.string.login_error_config)
+        "GOOGLE_ERROR", "FIREBASE_ERROR" -> UiText.StringResource(R.string.login_error_google)
         "UNAUTHORIZED" -> UiText.StringResource(R.string.error_unauthorized)
         "FORBIDDEN" -> UiText.StringResource(R.string.error_forbidden)
         "USUARIO_NO_REGISTRADO" -> UiText.StringResource(R.string.login_error_no_registrado)

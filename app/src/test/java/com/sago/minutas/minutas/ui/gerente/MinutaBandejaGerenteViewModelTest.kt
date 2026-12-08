@@ -4,6 +4,7 @@ import com.sago.minutas.core.network.ApiResult
 import com.sago.minutas.minutas.domain.CambiarEstatusMinutaUseCase
 import com.sago.minutas.minutas.domain.ListaMinutas
 import com.sago.minutas.minutas.domain.ListarMinutasUseCase
+import com.sago.minutas.minutas.domain.ObservarMinutasUseCase
 import com.sago.minutas.testing.FakeMinutaRepository
 import com.sago.minutas.testing.MainDispatcherRule
 import kotlinx.coroutines.CompletableDeferred
@@ -21,7 +22,25 @@ class MinutaBandejaGerenteViewModelTest {
     private fun viewModel(repo: FakeMinutaRepository) = MinutaBandejaGerenteViewModel(
         listarMinutasUseCase = ListarMinutasUseCase(repo),
         cambiarEstatusMinutaUseCase = CambiarEstatusMinutaUseCase(repo),
+        observarMinutasUseCase = ObservarMinutasUseCase(repo),
     )
+
+    @Test
+    fun sin_red_pinta_las_pendientes_que_ya_estan_en_room() = runTest {
+        val repo = FakeMinutaRepository().apply {
+            listarResult = ApiResult.NetworkError
+            minutasFlow.value = listOf(
+                FakeMinutaRepository.minuta(id = "m-1", pendienteSync = true),
+            )
+        }
+
+        val vm = viewModel(repo)
+        vm.cargarMinutasPendientes()
+
+        assertEquals(1, vm.uiState.value.items.size)
+        assertEquals("error_network", vm.uiState.value.error)
+        assertEquals(false, vm.uiState.value.isLoading)
+    }
 
     @Test
     fun cargar_pendientes_muestra_items_y_limpia_error() = runTest {

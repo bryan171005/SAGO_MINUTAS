@@ -1,0 +1,23 @@
+﻿== Prueba manual offline en Pixel_10 (API 37) ==
+fecha: 2026-12-07 18:47:45
+Sesion y catalogo sembrados en el DataStore real de la app (token offline de prueba).
+La app estaba configurada en ingles; los textos de la UI se muestran en ese idioma.
+
+modo avion: 1
+app cerrada (force-stop); se abre sin red
+Starting: Intent { cmp=com.sago.minutas/.MainActivity }
+Status: ok
+LaunchState: COLD
+
+PANTALLA 1 (lista): SAGO | My minutas | Refresh | Role | Operator | Hugo Offline | Could not load minutas (No connection to the server) | No connection and no saved minutas | Sign out | New minuta
+tap New minuta: True
+PANTALLA 2 (formulario): SAGO | Control de Minutas de Actividades | Operador Activo: | Hugo Offline | Fecha y Hora (Auto) | 2026-12-07 â€¢ 18:48 | Select client | Client | â–¼ | Actividades Realizadas | Tire repair | Traffic light check | Scrap collection | Retread collection | Detalles Adicionales (Minuta) | Evidencia FotogrÃ¡fica | Ninguna fotografÃ­a capturada | Tomar Foto | Choose from gallery | UbicaciÃ³n de la Visita (GPS) | Sin ubicaciÃ³n capturada | Capturar UbicaciÃ³n Actual
+tap Select client: True
+PANTALLA 3 (desplegable de clientes): Cliente Offline DEMO
+tap Cliente Offline DEMO: True
+tap Guardar y Enviar Minuta: True
+
+PANTALLA 4 (despues de guardar): SAGO | My minutas | Refresh | Role | Operator | Hugo Offline | Could not load minutas (No connection to the server) | There are minutas not synced yet | Retry | Cliente Offline DEMO | Pendiente | Salesperson: Hugo Offline | Date: 2026-12-07 18:48 | Not synced | Sign out | New minuta
+
+modo avion desactivado: 0
+FIN

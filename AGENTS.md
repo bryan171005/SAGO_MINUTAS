@@ -270,24 +270,29 @@ $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
 .\gradlew.bat lintDebug
 ```
 
-Android has **68 unit tests in 16 classes** under `app/src/test/` (verified 2026-12-04 with
+Android has **84 unit tests in 19 classes** under `app/src/test/` (verified 2026-12-07 with
 `testDebugUnitTest`, 0 failures; they include the auth, session, HTTP, repository, mappers, photo
-scaling, `AdjuntarFotoUseCase`/`MinutaDetailViewModel` and the WP23 `GenerarResumenUseCase` suites).
+scaling, `AdjuntarFotoUseCase`/`MinutaDetailViewModel`, the WP23 `GenerarResumenUseCase` suites and
+the offline ones: `RestaurarSesionUseCaseTest`, `ClienteRepositoryImplTest`,
+`DataStoreClienteCacheTest`).
 
 Instrumented tests under `app/src/androidTest/` ran on `Pixel_10` (API 37):
 
-- `connectedDebugAndroidTest` full run: **32 tests in 8 classes, 0 failures** (2026-12-04). The
+- `connectedDebugAndroidTest` full run: **35 tests in 9 classes, 0 failures** (2026-12-07). The
   classes are `DataStoreSessionManagerInstrumentedTest` (5, real file-backed DataStore),
   `MinutaOfflineIntegrationTest` (3), `MinutaDaoTest` (9, in-memory Room),
   `SincronizadorPendientesTest` (7, Room + fake remote, includes the deferred photo),
   `MinutaMigracionTest` (2, `MigrationTestHelper` v1→v2 and WP23 v2→v3), `MinutaFormScreenTest`
-  (3, Compose UI), `MinutaListScreenTest` (2) and `ExampleInstrumentedTest` (1).
-- Earlier runs: 31/31 after WP18 and before WP23 (2026-12-04), 29/29 before WP18 (2026-12-04), 9/9
-  on 2026-12-03 (`docs/evidencias/fase-3/androidtest-9-9.txt`) and `MinutaDaoTest` alone
-  (`docs/evidencias/fase-4/room-schema.md`).
+  (3, Compose UI), `MinutaListScreenTest` (2), `ExampleInstrumentedTest` (1) and
+  `OfflineArranqueTest` (4: session restore without network, `401` clears it, catalog cache on real
+  DataStore). `ProveedorUbicacionTest` (2) is run alone because it needs GPS.
+- Earlier runs: 32/32 (2026-12-04), 31/31 after WP18 and before WP23 (2026-12-04), 29/29 before WP18
+  (2026-12-04), 9/9 on 2026-12-03 (`docs/evidencias/fase-3/androidtest-9-9.txt`) and
+  `MinutaDaoTest` alone (`docs/evidencias/fase-4/room-schema.md`).
 - Note: `connectedDebugAndroidTest` does **not** accept `--tests`; use the runner argument above.
+  It also uninstalls the app when it finishes, so the emulator ends with no saved session.
 
-`lintDebug` passes with 0 errors / 36 warnings (the 2 new ones are Coil version notices). CI lives in
+`lintDebug` passes with 0 errors / 45 warnings. CI lives in
 `.github/workflows/` (`android-ci.yml`, `backend-ci.yml`, `web-ci.yml`): it runs on `pull_request`, on
 push to `master`/`CopiaHugo`/`jonycopia` and manually with `workflow_dispatch`.
 
@@ -359,8 +364,19 @@ from the API in parallel, keeping pending rows untouched.
   retry rules. Detalle and lista paint `fotoLocal` first and `fotoUrl` as fallback with Coil
   `AsyncImage`; the detalle shows «Foto guardada…, pendiente de subir», the error and «Reintentar
   subida».
-- Offline gap: the client catalog (`GET /clientes`) is not cached, so creating a minuta without network
-  only works if the form was opened online in the same session.
+- Offline startup (2026-12-07): `RestaurarSesionUseCase` keeps the DataStore session on
+  `NetworkError`/`UnknownError`/`5xx` and rebuilds the `Usuario` from it (`Session.toUsuarioOffline`),
+  so an operator who already signed in opens straight into the minuta list with no network. Only
+  `401` clears the session. The very first login still needs internet (Google Credential Manager +
+  Firebase), and the login screen says so.
+- Client catalog cache (2026-12-07): `clientes/data/local/` holds `ClienteCache` backed by its own
+  DataStore (`sago_clientes`, qualifier `@ClienteDataStore` so logout does not wipe it).
+  `ClienteRepositoryImpl` saves every successful `GET /clientes` and serves the copy on
+  `NetworkError`/`UnknownError`; `SagoApplication` prefetches it whenever there is a session, so
+  after one online run the form works offline even if it was never opened online. `ClienteDropdown`
+  now explains when there is no cache and offers «Reintentar». Evidence in
+  `docs/evidencias/offline/` (manual run on `Pixel_10` in airplane mode: session restored, form,
+  cached client and pending minuta; log in `verificacion-manual.txt` plus four screenshots).
 - Room rules: one table with a `pendienteSync` flag (not two lists). Any schema change needs a bump
   of `version` and a `Migration`; never edit `app/schemas/` by hand. The `id` of a local minuta is
   the same id the server stores (`idLocal`, implemented in WP17).

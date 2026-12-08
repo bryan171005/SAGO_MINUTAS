@@ -21,6 +21,7 @@ Estado: panel web contra la API en vivo, GPS en la app Android, idioma español/
 | `wp30-es.png`, `wp30-en.png` | Login en español y en inglés (emulador) |
 | `login-credential-manager.md`, `login-telefono-selector.png` | Causa y arreglo del error `Failed to launch the selector UI`; selector de Google en un teléfono físico |
 | `tests.txt` | Salida de Android (unitarios, lint, instrumentados), backend y web |
+| `../offline/` | Arranque sin red con sesión guardada, catálogo de clientes cacheado y minuta creada offline (`README.md`, `verificacion-manual.txt`, capturas) |
 
 ## Comandos de reproducción
 
@@ -49,4 +50,6 @@ npm run build
 - **Login de Google:** el popup requirió intervención humana. El resto de las pruebas del panel se hizo sobre esa sesión real.
 - **CORS:** Render solo permite `http://localhost:5173`. Para desplegar el panel hay que añadir su dominio real.
 - **Rotación de la API key web:** no se hizo porque requiere la consola de Google Cloud.
+- **Primer login offline:** imposible por diseño (Google Credential Manager + Firebase exigen
+  red). El arranque sin red solo funciona con una sesión ya guardada; ver `../offline/`.
 - **Eliminar:** la API no borra minutas ni usuarios físicamente. El panel usa baja lógica y «Rechazar».

@@ -5,11 +5,12 @@
     <string name="login_title">Sign in</string>
     <string name="login_subtitle">Sign in with your Google account to continue</string>
     <string name="login_button">Continue with Google</string>
-    <string name="login_hint">Your session is used to record and query minutas in the SAGO API.</string>
+    <string name="login_hint">The first time you need internet to sign in; after that the app works offline.</string>
     <string name="login_error_cancelled">Sign-in cancelled</string>
     <string name="login_error_config">The Google web client is not configured in the app</string>
     <string name="login_error_no_registrado">Your account is not registered. Ask a manager to add this email.</string>
     <string name="login_error_generic">Could not sign in. Please try again.</string>
+    <string name="login_error_google">Could not sign in with Google. Check your internet connection and try again.</string>
 
     <string name="error_network">No connection to the server</string>
     <string name="error_unknown">An unexpected error occurred</string>
@@ -72,6 +73,10 @@
     <string name="cliente_seleccionar">Select client</string>
     <string name="cliente_label">Client</string>
     <string name="error_al_cargar_clientes">Could not load clients (%s)</string>
+    <string name="cliente_cargando">Loading clients…</string>
+    <string name="cliente_sin_disponibles">No clients available.</string>
+    <string name="cliente_sin_cache">No connection and no saved client list. Connect to the internet once to download the clients.</string>
+    <string name="cliente_reintentar">Retry</string>
 
     <!-- Status -->
     <string name="minuta_autorizar">Approve</string>

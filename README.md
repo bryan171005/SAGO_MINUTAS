@@ -65,6 +65,16 @@ flowchart TD
 Room guarda la minuta y la foto local; `WorkManager` sube lo pendiente cuando vuelve la red. El
 `idLocal` hace que el `POST` sea idempotente (un reintento responde `200`, no duplica).
 
+Para que lo anterior funcione sin red:
+
+- **Sesión:** la sesión guardada en DataStore se restaura aunque no haya internet; solo un `401`
+  del servidor cierra la sesión. El **primer** inicio de sesión sí necesita internet (Google), y
+  la pantalla de login lo indica.
+- **Clientes:** el catálogo de `GET /clientes` se guarda en un DataStore propio (`sago_clientes`)
+  y se sirve desde ahí cuando falla la red. La app lo descarga al arrancar en cuanto hay sesión,
+  así que basta con haber abierto la app una vez conectado; no hace falta abrir el formulario en
+  línea antes.
+
 ## Estructura del repositorio
 
 ```

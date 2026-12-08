@@ -1,0 +1,84 @@
+# Salida de las comprobaciones — 2026-12-07
+
+Equipo: Windows, Gradle wrapper, `JAVA_HOME=C:\Program Files\Android\Android Studio\jbr`.
+Dispositivo: `Pixel_10` (AVD, API 37), `emulator-5554`.
+
+## Android — build, unitarios y lint
+
+Comando:
+
+```powershell
+.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+```
+
+Salida (extracto):
+
+```
+BUILD SUCCESSFUL in 36s
+```
+
+Unitarios (recuento real de `app/build/test-results/testDebugUnitTest/*.xml`):
+
+```
+84 pruebas en 19 clases, 0 fallos
+  AuthRepositoryImplTest = 3
+  LoginUseCaseTest = 4
+  RestaurarSesionUseCaseTest = 5
+  LoginViewModelTest = 3
+  ClienteRepositoryImplTest = 4
+  DataStoreClienteCacheTest = 4
+  AuthInterceptorTest = 2
+  HttpClientFactoryTest = 3
+  SafeApiCallTest = 4
+  DataStoreSessionManagerTest = 5
+  IdiomaAppTest = 2
+  ExampleUnitTest = 1
+  EscaladoFotoTest = 5
+  MinutaMappersTest = 5
+  MinutaRepositoryImplTest = 10
+  AdjuntarFotoUseCaseTest = 5
+  MinutaDetailViewModelTest = 9
+  MinutaBandejaGerenteViewModelTest = 4
+  MinutaListViewModelTest = 6
+```
+
+Lint (`app/build/reports/lint-results-debug.txt`):
+
+```
+0 errors, 45 warnings
+```
+
+## Android — instrumentados
+
+Comando:
+
+```powershell
+.\gradlew.bat connectedDebugAndroidTest
+```
+
+Salida:
+
+```
+Starting 35 tests on Pixel_10(AVD) - 17
+Finished 35 tests on Pixel_10(AVD) - 17
+BUILD SUCCESSFUL in 39s
+```
+
+Incluye `OfflineArranqueTest` (4): restauración de sesión sin red, `401` que limpia la sesión y
+catálogo de clientes cacheado sobre DataStore real.
+
+## `assembleDebugAndroidTest`
+
+```
+BUILD SUCCESSFUL in 19s
+```
+
+## `git diff --check`
+
+```
+sin errores (solo avisos LF→CRLF de Git)
+```
+
+## Prueba manual offline
+
+Ver `verificacion-manual.txt` y las capturas `offline-0*.png` en esta misma carpeta.

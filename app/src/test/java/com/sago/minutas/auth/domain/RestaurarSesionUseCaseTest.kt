@@ -8,9 +8,9 @@ import com.sago.minutas.testing.FakeSessionManager
 import com.sago.minutas.testing.testUsuario
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RestaurarSesionUseCaseTest {
@@ -35,13 +35,31 @@ class RestaurarSesionUseCaseTest {
     }
 
     @Test
-    fun `error de red conserva la sesion y devuelve null`() = runTest {
+    fun `sin red conserva la sesion y deja trabajar offline con el rol cacheado`() = runTest {
         val sessionManager = FakeSessionManager(session)
         val repository = FakeAuthRepository(meResult = ApiResult.NetworkError)
 
         val result = RestaurarSesionUseCase(sessionManager, repository)()
 
-        assertNull(result)
+        assertNotNull(result)
+        assertEquals(Rol.OPERADOR, result?.rol)
+        assertEquals("Hugo Ponce", result?.nombre)
+        assertEquals("qa@sagominutas.test", result?.email)
+        // La sesion NO se borra: la app sigue abierta y sincronizara al volver la red.
+        assertNotNull(sessionManager.session.firstOrNull())
+    }
+
+    @Test
+    fun `un 500 del backend tampoco expulsa al usuario`() = runTest {
+        val sessionManager = FakeSessionManager(session)
+        val repository = FakeAuthRepository(
+            meResult = ApiResult.HttpError(503, "SERVICE_UNAVAILABLE", "Render reiniciando"),
+        )
+
+        val result = RestaurarSesionUseCase(sessionManager, repository)()
+
+        assertNotNull(result)
+        assertEquals(Rol.OPERADOR, result?.rol)
         assertNotNull(sessionManager.session.firstOrNull())
     }
 
@@ -56,5 +74,18 @@ class RestaurarSesionUseCaseTest {
 
         assertNull(result)
         assertNull(sessionManager.session.firstOrNull())
+    }
+
+    @Test
+    fun `un 403 de usuario inactivo no borra la sesion ni entra`() = runTest {
+        val sessionManager = FakeSessionManager(session)
+        val repository = FakeAuthRepository(
+            meResult = ApiResult.HttpError(403, "FORBIDDEN", "Usuario inactivo"),
+        )
+
+        val result = RestaurarSesionUseCase(sessionManager, repository)()
+
+        assertNull(result)
+        assertNotNull(sessionManager.session.firstOrNull())
     }
 }
